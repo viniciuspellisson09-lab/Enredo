@@ -1,0 +1,33 @@
+//! Pastas do aplicativo no sistema.
+
+use std::path::PathBuf;
+
+use tauri::{AppHandle, Manager};
+
+/// Variável de ambiente que redireciona os dados do aplicativo.
+/// Usada pelos testes de ponta a ponta para isolar cada execução.
+pub const DATA_DIR_OVERRIDE: &str = "ENREDO_DATA_DIR";
+
+#[derive(Debug, Clone)]
+pub struct AppPaths {
+    /// Onde fica o `app.db`.
+    pub data_dir: PathBuf,
+    /// Onde ficam os arquivos de log.
+    pub log_dir: PathBuf,
+}
+
+impl AppPaths {
+    pub fn resolve(app: &AppHandle) -> tauri::Result<Self> {
+        if let Some(root) = std::env::var_os(DATA_DIR_OVERRIDE).filter(|value| !value.is_empty()) {
+            let root = PathBuf::from(root);
+            return Ok(Self {
+                log_dir: root.join("logs"),
+                data_dir: root,
+            });
+        }
+        Ok(Self {
+            data_dir: app.path().app_data_dir()?,
+            log_dir: app.path().app_log_dir()?,
+        })
+    }
+}

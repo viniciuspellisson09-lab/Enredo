@@ -1,0 +1,68 @@
+//! Contrato tipado: gera `src/shared/api/bindings.ts` a partir dos tipos Rust.
+//!
+//! O teste falha quando o arquivo versionado difere do que os tipos atuais
+//! geram, o que impede a interface de compilar contra um contrato antigo.
+//! Para regenerar: `pnpm bindings:write`.
+
+use std::path::{Path, PathBuf};
+
+use author_core::ErrorCode;
+use author_core::application::diagnostics::DatabaseDiagnostics;
+use author_core::domain::settings::{AppearanceSettings, Theme};
+use ts_rs::{Config, TS};
+
+use crate::commands::app::BootstrapInfo;
+use crate::commands::diagnostics::DiagnosticsReport;
+use crate::error::CommandError;
+
+const WRITE_SWITCH: &str = "ENREDO_WRITE_BINDINGS";
+
+const HEADER: &str = "\
+// Arquivo gerado a partir dos tipos Rust. Não edite à mão.
+// Fonte: crates/author-core e src-tauri/src/commands.
+// Para regenerar: pnpm bindings:write
+";
+
+fn bindings_path() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../src/shared/api/bindings.ts")
+}
+
+fn generate() -> String {
+    let config = Config::new();
+    let declarations = [
+        Theme::decl(&config),
+        AppearanceSettings::decl(&config),
+        ErrorCode::decl(&config),
+        CommandError::decl(&config),
+        BootstrapInfo::decl(&config),
+        DatabaseDiagnostics::decl(&config),
+        DiagnosticsReport::decl(&config),
+    ];
+
+    let mut output = String::from(HEADER);
+    for declaration in declarations {
+        output.push_str("\nexport ");
+        output.push_str(&declaration);
+        output.push('\n');
+    }
+    output
+}
+
+#[test]
+fn bindings_are_up_to_date() {
+    let path = bindings_path();
+    let generated = generate();
+
+    if std::env::var_os(WRITE_SWITCH).is_some() {
+        std::fs::write(&path, &generated).unwrap();
+        return;
+    }
+
+    let current = std::fs::read_to_string(&path)
+        .unwrap_or_default()
+        .replace("\r\n", "\n");
+    assert_eq!(
+        current, generated,
+        "src/shared/api/bindings.ts está desatualizado; rode `pnpm bindings:write`"
+    );
+}

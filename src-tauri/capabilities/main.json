@@ -1,0 +1,13 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "main",
+  "description": "Janela principal: apenas os comandos do próprio aplicativo. Nenhum acesso a SQL, shell, sistema de arquivos ou rede.",
+  "windows": ["main"],
+  "permissions": [
+    "allow-app-bootstrap",
+    "allow-settings-get-appearance",
+    "allow-settings-set-theme",
+    "allow-diagnostics-get",
+    "allow-diagnostics-open-logs-folder"
+  ]
+}
