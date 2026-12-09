@@ -1,0 +1,91 @@
+//! Erros do núcleo, com códigos estáveis para a interface.
+
+use std::path::PathBuf;
+
+use serde::{Deserialize, Serialize};
+
+/// Código estável de erro. É o que a interface usa para escolher a mensagem
+/// traduzida; a mensagem de [`CoreError`] serve para logs e diagnóstico.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "SCREAMING_SNAKE_CASE")]
+#[cfg_attr(feature = "ts-export", derive(ts_rs::TS))]
+pub enum ErrorCode {
+    Validation,
+    DatabaseCorrupted,
+    DatabaseNewerThanApp,
+    MigrationFailed,
+    Database,
+    Io,
+    StoredDataInvalid,
+    Internal,
+}
+
+#[derive(Debug, thiserror::Error)]
+pub enum CoreError {
+    #[error("invalid value for `{field}`: {reason}")]
+    Validation { field: &'static str, reason: String },
+
+    #[error("database at `{path}` is corrupted or is not a SQLite database")]
+    DatabaseCorrupted {
+        path: PathBuf,
+        #[source]
+        source: sqlx::Error,
+    },
+
+    #[error(
+        "database at `{path}` was created by a newer version of the app \
+         (schema {found}, this build supports up to {supported})"
+    )]
+    DatabaseNewerThanApp {
+        path: PathBuf,
+        found: i64,
+        supported: i64,
+    },
+
+    #[error("failed to migrate database at `{path}`")]
+    MigrationFailed {
+        path: PathBuf,
+        #[source]
+        source: sqlx::migrate::MigrateError,
+    },
+
+    #[error("database operation failed")]
+    Database(#[from] sqlx::Error),
+
+    #[error("I/O failure at `{path}`")]
+    Io {
+        path: PathBuf,
+        #[source]
+        source: std::io::Error,
+    },
+
+    #[error("stored data is invalid in {context}")]
+    StoredDataInvalid {
+        context: String,
+        #[source]
+        source: serde_json::Error,
+    },
+}
+
+impl CoreError {
+    pub fn code(&self) -> ErrorCode {
+        match self {
+            Self::Validation { .. } => ErrorCode::Validation,
+            Self::DatabaseCorrupted { .. } => ErrorCode::DatabaseCorrupted,
+            Self::DatabaseNewerThanApp { .. } => ErrorCode::DatabaseNewerThanApp,
+            Self::MigrationFailed { .. } => ErrorCode::MigrationFailed,
+            Self::Database(_) => ErrorCode::Database,
+            Self::Io { .. } => ErrorCode::Io,
+            Self::StoredDataInvalid { .. } => ErrorCode::StoredDataInvalid,
+        }
+    }
+
+    pub(crate) fn io(path: impl Into<PathBuf>, source: std::io::Error) -> Self {
+        Self::Io {
+            path: path.into(),
+            source,
+        }
+    }
+}
+
+pub type CoreResult<T> = Result<T, CoreError>;
