@@ -1,0 +1,367 @@
+use std::path::Path;
+
+use sqlx::migrate::Migrator;
+use tempfile::TempDir;
+
+use super::*;
+
+/// Cria um conjunto de migrações em disco a partir de pares (arquivo, SQL).
+async fn migrator_from(directory: &Path, migrations: &[(&str, &str)]) -> Migrator {
+    std::fs::create_dir_all(directory).unwrap();
+    for (file_name, sql) in migrations {
+        std::fs::write(directory.join(file_name), sql).unwrap();
+    }
+    Migrator::new(directory).await.unwrap()
+}
+
+const V1: (&str, &str) = (
+    "0001_notes.sql",
+    "CREATE TABLE notes (id INTEGER PRIMARY KEY, body TEXT NOT NULL) STRICT;",
+);
+const V2: (&str, &str) = (
+    "0002_tags.sql",
+    "CREATE TABLE tags (id INTEGER PRIMARY KEY, name TEXT NOT NULL) STRICT;",
+);
+const V2_BROKEN: (&str, &str) = (
+    "0002_broken.sql",
+    "CREATE TABLE tags (id INTEGER PRIMARY KEY) STRICT; INSERT INTO table_that_does_not_exist VALUES (1);",
+);
+
+async fn table_exists(database: &Database, table: &str) -> bool {
+    sqlx::query_scalar::<_, i64>("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?1")
+        .bind(table)
+        .fetch_optional(database.pool())
+        .await
+        .unwrap()
+        .is_some()
+}
+
+fn backups_in(directory: &Path) -> Vec<std::path::PathBuf> {
+    let backups = directory.join(BACKUP_DIR);
+    if !backups.exists() {
+        return Vec::new();
+    }
+    std::fs::read_dir(backups)
+        .unwrap()
+        .map(|entry| entry.unwrap().path())
+        .collect()
+}
+
+#[tokio::test]
+async fn fresh_app_database_is_created_and_migrated() {
+    let dir = TempDir::new().unwrap();
+    let path = dir.path().join("nested").join("app.db");
+
+    let database = Database::open(&path, DatabaseKind::App).await.unwrap();
+
+    assert!(path.exists());
+    assert_eq!(
+        database.schema_version().await.unwrap(),
+        database.latest_known_version()
+    );
+    assert!(database.latest_known_version() >= 1);
+    assert!(table_exists(&database, "app_settings").await);
+    assert!(
+        backups_in(path.parent().unwrap()).is_empty(),
+        "a fresh database needs no backup"
+    );
+}
+
+#[tokio::test]
+async fn connections_use_the_required_pragmas() {
+    let dir = TempDir::new().unwrap();
+    let database = Database::open(&dir.path().join("app.db"), DatabaseKind::App)
+        .await
+        .unwrap();
+
+    let foreign_keys: i64 = sqlx::query_scalar("PRAGMA foreign_keys")
+        .fetch_one(database.pool())
+        .await
+        .unwrap();
+    let synchronous: i64 = sqlx::query_scalar("PRAGMA synchronous")
+        .fetch_one(database.pool())
+        .await
+        .unwrap();
+    let busy_timeout: i64 = sqlx::query_scalar("PRAGMA busy_timeout")
+        .fetch_one(database.pool())
+        .await
+        .unwrap();
+
+    assert_eq!(foreign_keys, 1, "foreign_keys must be ON");
+    assert_eq!(synchronous, 2, "synchronous must be FULL");
+    assert_eq!(busy_timeout, 5000);
+    assert_eq!(database.journal_mode().await.unwrap(), "wal");
+}
+
+#[tokio::test]
+async fn reopening_does_not_reapply_migrations_nor_create_backups() {
+    let dir = TempDir::new().unwrap();
+    let path = dir.path().join("app.db");
+
+    let first = Database::open(&path, DatabaseKind::App).await.unwrap();
+    let installed_on: Vec<String> =
+        sqlx::query_scalar("SELECT installed_on FROM _sqlx_migrations ORDER BY version")
+            .fetch_all(first.pool())
+            .await
+            .unwrap();
+    first.close().await;
+
+    let second = Database::open(&path, DatabaseKind::App).await.unwrap();
+    let installed_on_after: Vec<String> =
+        sqlx::query_scalar("SELECT installed_on FROM _sqlx_migrations ORDER BY version")
+            .fetch_all(second.pool())
+            .await
+            .unwrap();
+
+    assert_eq!(installed_on, installed_on_after);
+    assert!(backups_in(dir.path()).is_empty());
+}
+
+#[tokio::test]
+async fn pending_migration_on_existing_database_backs_up_first_and_keeps_data() {
+    let dir = TempDir::new().unwrap();
+    let path = dir.path().join("data.db");
+    let v1 = migrator_from(&dir.path().join("m1"), &[V1]).await;
+    let v2 = migrator_from(&dir.path().join("m2"), &[V1, V2]).await;
+
+    let old = Database::open_with_migrator(&path, &v1).await.unwrap();
+    sqlx::query("INSERT INTO notes (body) VALUES ('primeiro capítulo')")
+        .execute(old.pool())
+        .await
+        .unwrap();
+    old.close().await;
+
+    let upgraded = Database::open_with_migrator(&path, &v2).await.unwrap();
+
+    assert_eq!(upgraded.schema_version().await.unwrap(), 2);
+    assert!(table_exists(&upgraded, "tags").await);
+    let body: String = sqlx::query_scalar("SELECT body FROM notes")
+        .fetch_one(upgraded.pool())
+        .await
+        .unwrap();
+    assert_eq!(body, "primeiro capítulo");
+
+    let backups = backups_in(dir.path());
+    assert_eq!(backups.len(), 1, "exactly one backup before migrating");
+    let name = backups[0]
+        .file_name()
+        .unwrap()
+        .to_string_lossy()
+        .into_owned();
+    assert!(
+        name.starts_with("data-pre-migration-v1-"),
+        "unexpected backup name: {name}"
+    );
+
+    // O backup é um banco íntegro, na versão anterior, com os dados originais.
+    let backup = Database::open_with_migrator(&backups[0], &v1)
+        .await
+        .unwrap();
+    assert_eq!(backup.schema_version().await.unwrap(), 1);
+    assert!(!table_exists(&backup, "tags").await);
+    let backup_body: String = sqlx::query_scalar("SELECT body FROM notes")
+        .fetch_one(backup.pool())
+        .await
+        .unwrap();
+    assert_eq!(backup_body, "primeiro capítulo");
+}
+
+#[tokio::test]
+async fn failed_migration_leaves_database_at_previous_version_with_data_intact() {
+    let dir = TempDir::new().unwrap();
+    let path = dir.path().join("data.db");
+    let v1 = migrator_from(&dir.path().join("m1"), &[V1]).await;
+    let broken = migrator_from(&dir.path().join("m2"), &[V1, V2_BROKEN]).await;
+
+    let old = Database::open_with_migrator(&path, &v1).await.unwrap();
+    sqlx::query("INSERT INTO notes (body) VALUES ('texto que não pode sumir')")
+        .execute(old.pool())
+        .await
+        .unwrap();
+    old.close().await;
+
+    let error = Database::open_with_migrator(&path, &broken)
+        .await
+        .unwrap_err();
+    assert!(
+        matches!(error, CoreError::MigrationFailed { .. }),
+        "got: {error:?}"
+    );
+
+    // Reabrir com o conjunto antigo mostra que nada da migração quebrada ficou para trás.
+    let reopened = Database::open_with_migrator(&path, &v1).await.unwrap();
+    assert_eq!(reopened.schema_version().await.unwrap(), 1);
+    assert!(
+        !table_exists(&reopened, "tags").await,
+        "the failed migration must roll back"
+    );
+    let body: String = sqlx::query_scalar("SELECT body FROM notes")
+        .fetch_one(reopened.pool())
+        .await
+        .unwrap();
+    assert_eq!(body, "texto que não pode sumir");
+    assert!(reopened.integrity_check().await.unwrap().is_ok());
+    assert_eq!(
+        backups_in(dir.path()).len(),
+        1,
+        "the pre-migration backup must exist"
+    );
+}
+
+#[tokio::test]
+async fn database_from_a_newer_app_version_is_refused_and_untouched() {
+    let dir = TempDir::new().unwrap();
+    let path = dir.path().join("data.db");
+    let v1 = migrator_from(&dir.path().join("m1"), &[V1]).await;
+    let v2 = migrator_from(&dir.path().join("m2"), &[V1, V2]).await;
+
+    let newer = Database::open_with_migrator(&path, &v2).await.unwrap();
+    newer.close().await;
+    let before = std::fs::read(&path).unwrap();
+
+    let error = Database::open_with_migrator(&path, &v1).await.unwrap_err();
+
+    match error {
+        CoreError::DatabaseNewerThanApp {
+            found, supported, ..
+        } => {
+            assert_eq!(found, 2);
+            assert_eq!(supported, 1);
+        }
+        other => panic!("expected DatabaseNewerThanApp, got: {other:?}"),
+    }
+    assert_eq!(
+        std::fs::read(&path).unwrap(),
+        before,
+        "the file must not be modified"
+    );
+    assert!(backups_in(dir.path()).is_empty());
+}
+
+#[tokio::test]
+async fn file_that_is_not_a_database_is_reported_as_corrupted_and_preserved() {
+    let dir = TempDir::new().unwrap();
+    let path = dir.path().join("app.db");
+    let garbage = b"isto nao e um banco SQLite, e sim um arquivo qualquer com bytes suficientes \
+                    para passar do tamanho do cabecalho de cem bytes que o SQLite verifica ao abrir."
+        .to_vec();
+    std::fs::write(&path, &garbage).unwrap();
+
+    let error = Database::open(&path, DatabaseKind::App).await.unwrap_err();
+
+    assert!(
+        matches!(error, CoreError::DatabaseCorrupted { .. }),
+        "got: {error:?}"
+    );
+    assert_eq!(error.code(), crate::ErrorCode::DatabaseCorrupted);
+    assert_eq!(
+        std::fs::read(&path).unwrap(),
+        garbage,
+        "the original file must be preserved"
+    );
+}
+
+#[tokio::test]
+async fn project_baseline_creates_project_meta_with_constraints() {
+    let dir = TempDir::new().unwrap();
+    let database = Database::open(&dir.path().join("project.db"), DatabaseKind::Project)
+        .await
+        .unwrap();
+
+    assert!(table_exists(&database, "project_meta").await);
+    assert!(
+        !table_exists(&database, "app_settings").await,
+        "migration sets must not mix"
+    );
+
+    let insert = "INSERT INTO project_meta (id, name, format_version, created_with, created_at, updated_at) \
+                  VALUES (?1, ?2, ?3, '0.1.0', '2026-12-09T20:00:00.000Z', '2026-12-09T20:00:00.000Z')";
+
+    sqlx::query(insert)
+        .bind("0193a1b2-0000-7000-8000-000000000001")
+        .bind("Meu romance")
+        .bind(1_i64)
+        .execute(database.pool())
+        .await
+        .unwrap();
+
+    let blank_name = sqlx::query(insert)
+        .bind("0193a1b2-0000-7000-8000-000000000002")
+        .bind("   ")
+        .bind(1_i64)
+        .execute(database.pool())
+        .await;
+    assert!(blank_name.is_err(), "a blank project name must be rejected");
+
+    let wrong_type = sqlx::query(insert)
+        .bind("0193a1b2-0000-7000-8000-000000000003")
+        .bind("Outro")
+        .bind("não é número")
+        .execute(database.pool())
+        .await;
+    assert!(wrong_type.is_err(), "STRICT tables must reject wrong types");
+}
+
+#[tokio::test]
+async fn integrity_check_reports_ok_for_a_healthy_database() {
+    let dir = TempDir::new().unwrap();
+    let database = Database::open(&dir.path().join("app.db"), DatabaseKind::App)
+        .await
+        .unwrap();
+
+    let report = database.integrity_check().await.unwrap();
+
+    assert!(report.is_ok(), "problems: {:?}", report.problems);
+    assert!(database.size_bytes().unwrap() > 0);
+    assert!(!database.sqlite_version().await.unwrap().is_empty());
+}
+
+#[tokio::test]
+async fn integrity_check_reports_foreign_key_violations() {
+    let dir = TempDir::new().unwrap();
+    let migrator = migrator_from(
+        &dir.path().join("m"),
+        &[(
+            "0001_fk.sql",
+            "CREATE TABLE parents (id INTEGER PRIMARY KEY) STRICT; \
+             CREATE TABLE children (id INTEGER PRIMARY KEY, parent_id INTEGER NOT NULL REFERENCES parents (id)) STRICT;",
+        )],
+    )
+    .await;
+    let database = Database::open_with_migrator(&dir.path().join("fk.db"), &migrator)
+        .await
+        .unwrap();
+
+    // Com as chaves ativas, a violação é recusada na escrita.
+    let rejected = sqlx::query("INSERT INTO children (id, parent_id) VALUES (1, 999)")
+        .execute(database.pool())
+        .await;
+    assert!(
+        rejected.is_err(),
+        "foreign keys must be enforced on every connection"
+    );
+
+    // Simula um arquivo adulterado por fora: a verificação precisa apontar o problema.
+    let mut connection = database.pool().acquire().await.unwrap();
+    sqlx::query("PRAGMA foreign_keys = OFF")
+        .execute(&mut *connection)
+        .await
+        .unwrap();
+    sqlx::query("INSERT INTO children (id, parent_id) VALUES (1, 999)")
+        .execute(&mut *connection)
+        .await
+        .unwrap();
+    sqlx::query("PRAGMA foreign_keys = ON")
+        .execute(&mut *connection)
+        .await
+        .unwrap();
+    drop(connection);
+
+    let report = database.integrity_check().await.unwrap();
+    assert!(!report.is_ok());
+    assert!(
+        report.problems[0].contains("children"),
+        "problems: {:?}",
+        report.problems
+    );
+}

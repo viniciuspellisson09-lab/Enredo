@@ -1,0 +1,27 @@
+# Changelog
+
+Mudanças visíveis de cada versão. O formato segue o
+[Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e as versões seguem o
+[Versionamento Semântico](https://semver.org/lang/pt-BR/).
+
+## [Não lançado]
+
+### Adicionado
+
+- Aplicativo de desktop Enredo, com janela principal, navegação lateral e as telas Início e
+  Configurações.
+- Tema escuro (padrão) e tema claro. A escolha fica salva e é aplicada antes de a janela aparecer.
+- Tela de Diagnóstico, com versões do aplicativo e do sistema, pasta de dados, estado e integridade
+  do banco, e botão para abrir a pasta de logs.
+- Banco de dados local do aplicativo (`app.db`), criado na primeira execução.
+- Proteção dos dados: backup automático antes de atualizar a estrutura de um banco que já tem
+  dados; bancos corrompidos ou criados por uma versão mais nova não são alterados e o problema é
+  mostrado na tela.
+- Logs diários em arquivo, guardados por 14 dias.
+- Instância única: abrir o aplicativo de novo traz a janela existente para a frente.
+- Configuração do instalador para Windows (NSIS, instalação por usuário, em português).
+
+### Observações
+
+- Nenhuma versão foi lançada. O aplicativo foi executado e testado somente no Linux; compilação,
+  instalador e instância única ainda não foram verificados no Windows.
