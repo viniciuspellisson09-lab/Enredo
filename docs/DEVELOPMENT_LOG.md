@@ -56,16 +56,38 @@ não inclui a etapa de ligação nem a execução. Ela confirma apenas que o có
 compila. A tentativa com o alvo MSVC (`cargo xwin`) não pôde rodar: o ambiente não alcança os
 servidores de onde o SDK do Windows é baixado.
 
+### Verificações no Windows (CI do GitHub)
+
+Executadas no GitHub Actions, em `windows-latest` (Windows Server 2025, WebView2 158), no branch
+`fase-0/fundacao`.
+
+| Verificação                                                                             | Resultado                        |
+| --------------------------------------------------------------------------------------- | -------------------------------- |
+| Compilação com o alvo MSVC (depuração e distribuição)                                   | Passou                           |
+| `cargo test --workspace`                                                                | Passou                           |
+| Instalador NSIS (`Enredo_0.1.0_x64-setup.exe`, cerca de 4 MB)                           | Gerado e publicado como artefato |
+| Ponta a ponta com WebView2: abertura, tema, diagnóstico, persistência, banco corrompido | 7 de 7                           |
+| Ponta a ponta: instância única                                                          | Passou                           |
+
+O job de Linux do mesmo pipeline (formatação, lint, tipagem, testes, auditorias e ponta a ponta)
+passou em todas as execuções.
+
+A primeira execução no Windows falhou nos testes de ponta a ponta com "DevToolsActivePort file
+doesn't exist": o msedgedriver informa a porta de depuração e a pasta de perfil por variáveis de
+ambiente do WebView2, e a janela do Tauri, ao definir os seus próprios argumentos, impedia que elas
+chegassem ao WebView2. A correção repassa essas configurações de forma explícita, só em builds de
+depuração (`src-tauri/src/window.rs`). O build de distribuição não foi alterado.
+
 ### Não verificado
 
-- Compilação com o alvo MSVC, execução e testes no Windows.
-- Geração e instalação do instalador NSIS, inclusive em máquina sem WebView2.
-- Instância única (depende do Windows; o teste é ignorado no Linux).
-- O pipeline de CI, que nunca foi executado porque o repositório ainda não está no GitHub.
-- Comportamento em Windows 10 e em Windows 11.
+- Instalação do instalador em uma máquina real, inclusive sem WebView2.
+- Comportamento em Windows 10 e em Windows 11 de uso comum (o CI usa Windows Server 2025).
 
 ### Problemas conhecidos
 
+- O `main` recebeu o pull request #1 antes das duas correções dos testes de ponta a ponta no
+  Windows. Enquanto o branch `fase-0/fundacao` não for mesclado de novo, o CI do `main` falha nesse
+  passo. O aplicativo em si é o mesmo nos dois.
 - No Linux de teste, o WebKitWebDriver devolve texto vazio para os itens da navegação em
   `getText()`, embora estejam visíveis. Os testes de ponta a ponta leem `textContent` e conferem a
   visibilidade em separado. Pode não ocorrer no WebView2.
@@ -81,6 +103,5 @@ tempo de execução.
 
 ### Próximos passos
 
-1. Publicar o repositório no GitHub, executar o CI e corrigir o que falhar no Windows.
-2. Instalar e conferir o aplicativo no Windows 10 e no Windows 11.
-3. Com a FASE 0 aceita, apresentar o plano da FASE 1 para aprovação.
+1. Instalar e conferir o aplicativo no Windows 10 e no Windows 11, com o instalador gerado pelo CI.
+2. Com a FASE 0 aceita, apresentar o plano da FASE 1 para aprovação.
