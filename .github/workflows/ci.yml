@@ -91,11 +91,24 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
 
       - uses: Swatinem/rust-cache@v2
+        with:
+          cache-on-failure: true
 
       - run: pnpm install --frozen-lockfile
 
       - name: Testes Rust
         run: cargo test --workspace
+
+      # O instalador vem antes dos testes de ponta a ponta para ficar disponível
+      # como artefato mesmo quando eles falham.
+      - name: Instalador
+        run: pnpm tauri build
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: enredo-instalador-windows
+          path: target/release/bundle/nsis/*.exe
+          if-no-files-found: error
 
       - name: Driver do WebView2 para os testes
         shell: pwsh
@@ -105,16 +118,8 @@ jobs:
           & "$HOME/.cargo/bin/msedgedriver-tool.exe"
           $PWD.Path >> $env:GITHUB_PATH
 
+      - name: Binário para os testes de ponta a ponta
+        run: pnpm build:e2e
+
       - name: Ponta a ponta
-        run: |
-          pnpm build:e2e
-          pnpm e2e
-
-      - name: Instalador
-        run: pnpm tauri build
-
-      - uses: actions/upload-artifact@v4
-        with:
-          name: enredo-instalador-windows
-          path: target/release/bundle/nsis/*.exe
-          if-no-files-found: error
+        run: pnpm e2e
