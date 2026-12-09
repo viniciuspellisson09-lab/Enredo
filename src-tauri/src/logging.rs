@@ -2,9 +2,13 @@
 
 use std::path::Path;
 
+use tracing::Level;
 use tracing_appender::non_blocking::WorkerGuard;
 use tracing_appender::rolling::{RollingFileAppender, Rotation};
+use tracing_subscriber::filter::Targets;
 use tracing_subscriber::fmt::writer::MakeWriterExt;
+use tracing_subscriber::layer::SubscriberExt;
+use tracing_subscriber::util::SubscriberInitExt;
 
 const LOG_FILE_PREFIX: &str = "enredo";
 const LOG_FILE_SUFFIX: &str = "log";
@@ -17,10 +21,15 @@ const MAX_LOG_FILES: usize = 14;
 /// mensagens vão apenas para a saída de erro.
 pub fn init(log_dir: &Path) -> Option<WorkerGuard> {
     let level = if cfg!(debug_assertions) {
-        tracing::Level::DEBUG
+        Level::DEBUG
     } else {
-        tracing::Level::INFO
+        Level::INFO
     };
+    // O SQLx registra cada comando SQL em DEBUG. Só os avisos (como consultas
+    // lentas) interessam ao log; o texto dos comandos fica de fora.
+    let filter = Targets::new()
+        .with_default(level)
+        .with_target("sqlx", Level::WARN);
 
     let appender = std::fs::create_dir_all(log_dir).ok().and_then(|()| {
         RollingFileAppender::builder()
@@ -35,17 +44,20 @@ pub fn init(log_dir: &Path) -> Option<WorkerGuard> {
     match appender {
         Some(appender) => {
             let (file_writer, guard) = tracing_appender::non_blocking(appender);
-            let result = tracing_subscriber::fmt()
-                .with_max_level(level)
+            let layer = tracing_subscriber::fmt::layer()
                 .with_ansi(false)
-                .with_writer(file_writer.and(std::io::stderr))
+                .with_writer(file_writer.and(std::io::stderr));
+            let result = tracing_subscriber::registry()
+                .with(layer)
+                .with(filter)
                 .try_init();
             result.ok().map(|()| guard)
         }
         None => {
-            let _ = tracing_subscriber::fmt()
-                .with_max_level(level)
-                .with_writer(std::io::stderr)
+            let layer = tracing_subscriber::fmt::layer().with_writer(std::io::stderr);
+            let _ = tracing_subscriber::registry()
+                .with(layer)
+                .with(filter)
                 .try_init();
             None
         }

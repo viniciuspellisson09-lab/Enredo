@@ -1,0 +1,117 @@
+# Arquitetura
+
+Este documento descreve a arquitetura **efetivamente implementada**. O que ainda é plano está em
+[ROADMAP.md](ROADMAP.md) e [DECISIONS.md](DECISIONS.md). Última atualização: FASE 0.
+
+## Visão geral
+
+```
+┌───────────────────────────────────────────────────────────────┐
+│ WebView · React + TypeScript (apresentação)          src/     │
+│   módulos de interface · design system · cliente de comandos  │
+└───────────────────────────────┬───────────────────────────────┘
+                                │ comandos tipados (IPC do Tauri)
+┌───────────────────────────────▼───────────────────────────────┐
+│ Casca do aplicativo                               src-tauri/  │
+│   comandos (adaptadores finos) · estado · janela · logs       │
+│   permissões: capabilities mínimas e CSP restrita             │
+└───────────────────────────────┬───────────────────────────────┘
+                                │ chamadas Rust
+┌───────────────────────────────▼───────────────────────────────┐
+│ Núcleo, sem dependência do Tauri         crates/author-core/  │
+│   application (casos de uso) → domain (regras e contratos)    │
+│   infrastructure (SQLx/SQLite) ───────────┘                   │
+└───────────────────────────────┬───────────────────────────────┘
+                                │ SQL
+                        app.db (pasta de dados do usuário)
+```
+
+Regra central: **a interface nunca alcança o banco, o sistema de arquivos ou a rede por conta
+própria.** Toda leitura e escrita passa por um comando declarado, que delega ao núcleo.
+
+## Camadas
+
+| Camada         | Onde                             | Responsabilidade                      | Não pode                                                          |
+| -------------- | -------------------------------- | ------------------------------------- | ----------------------------------------------------------------- |
+| Apresentação   | `src/`                           | Telas, estado de interface, textos    | Conter regra de negócio; chamar `invoke` fora de `shared/api`     |
+| Aplicação      | `author-core/src/application`    | Casos de uso; orquestra o domínio     | Conhecer SQL ou Tauri                                             |
+| Domínio        | `author-core/src/domain`         | Entidades, regras, contratos (traits) | Depender de qualquer outra camada                                 |
+| Infraestrutura | `author-core/src/infrastructure` | SQLite, migrações, arquivos           | Ser usada diretamente pela casca, exceto na montagem em `core.rs` |
+
+`src-tauri` é a casca: adapta comandos, guarda o estado e cria a janela. Não contém regras.
+
+## Núcleo (`author-core`)
+
+- `AppCore::open(data_dir)` abre o `app.db`, aplica migrações e monta os serviços.
+- `SettingsService<R: SettingsRepository>` lê e grava preferências. Um valor salvo ilegível nunca
+  impede o aplicativo de abrir: vale o padrão e o problema vai para o log.
+- `Database` (infraestrutura) concentra as regras de segurança dos dados:
+  1. um arquivo que não é SQLite válido nunca é alterado (`DatabaseCorrupted`);
+  2. um banco de versão mais nova que o aplicativo é recusado (`DatabaseNewerThanApp`);
+  3. antes de migrar um banco que já tem dados, é feita uma cópia íntegra com `VACUUM INTO` em
+     `backups/`, ao lado do arquivo;
+  4. cada migração roda em transação; se falhar, o banco fica na versão anterior.
+- Toda conexão usa `foreign_keys=ON`, `journal_mode=WAL`, `synchronous=FULL` e
+  `busy_timeout=5000`.
+- `CoreError` carrega um `ErrorCode` estável. A mensagem (em inglês) serve para logs; a interface
+  traduz pelo código.
+
+O crate não depende do Tauri, então compila e é testado em qualquer sistema, sem janela.
+
+## Casca (`src-tauri`)
+
+- **Inicialização** (`lib.rs`): resolve as pastas, inicia os logs, abre o núcleo, lê o tema e cria
+  a janela. Se o núcleo falha, o aplicativo abre mesmo assim: o estado guarda o erro, e a
+  interface o explica em tela cheia.
+- **Janela** (`window.rs`): criada em Rust com um script de inicialização que aplica o tema salvo
+  antes do primeiro quadro, para não piscar com o tema errado.
+- **Instância única**: uma segunda execução apenas traz a janela existente para a frente.
+- **Logs** (`logging.rs`): arquivo diário rotativo (14 arquivos) na pasta de logs do aplicativo.
+  Comandos SQL não são registrados. Nunca registrar texto de manuscrito nem segredos.
+- **Pasta de dados**: `%APPDATA%\com.enredo.desktop`. A variável `ENREDO_DATA_DIR` redireciona
+  dados e logs; existe para isolar os testes de ponta a ponta.
+
+### Segurança
+
+- `build.rs` declara os comandos do aplicativo no manifesto de permissões; nenhum é acessível à
+  interface sem ser concedido em `capabilities/main.json`.
+- A capability concede apenas os comandos do próprio aplicativo, para a janela `main`. Não há
+  permissões de `core:` nem de plugins.
+- Não existem os plugins `sql`, `shell`, `fs`, `http` ou `process`.
+- CSP: `default-src 'self'`, sem `unsafe-eval` e sem origens remotas.
+- O comando que abre a pasta de logs não recebe caminho da interface.
+- Testes em `src-tauri/src/security.rs` falham se qualquer um desses pontos mudar.
+
+## Interface (`src/`)
+
+- `shared/api`: único lugar que chama o Tauri. `bindings.ts` é gerado a partir do Rust
+  (`ts-rs`) e conferido por teste; `client.ts` expõe os comandos tipados e converte falhas em
+  `AppError`. Uma regra de lint proíbe `invoke` fora daqui.
+- `shared/ui`: design system. Componentes no padrão do shadcn/ui (Radix + Tailwind), escritos no
+  repositório. Tokens de cor em `styles/globals.css`, com contraste AA verificado por teste.
+- `shared/i18n`: textos em `locales/pt-BR.ts`, com chaves tipadas.
+- `app/`: provedores, portão de inicialização, sincronização de tema, rotas e shell.
+- `app/modules.ts`: registro de módulos. A barra lateral mostra só o que está registrado.
+- `modules/<nome>/`: telas e hooks de cada módulo. Na FASE 0: `home` e `settings`.
+
+Estado: dados vindos do núcleo ficam no TanStack Query; rotas tipadas com TanStack Router
+(histórico por hash). Ainda não há estado global de interface, então nenhuma biblioteca foi
+adicionada para isso.
+
+## Fluxo de exemplo: trocar o tema
+
+1. `AppearanceSection` chama `useSetTheme().mutate('light')`.
+2. O cache é atualizado de forma otimista; `ThemeSync` aplica a classe ao documento.
+3. `commands.settingsSetTheme` invoca `settings_set_theme`.
+4. O comando desserializa `Theme` (valores inválidos são recusados) e chama `SettingsService`.
+5. O repositório grava em `app_settings` e o resultado volta para a interface.
+6. Se falhar, o cache volta ao valor anterior e a tela mostra o erro com nova tentativa.
+
+## Desvios em relação ao plano da FASE 0
+
+| Plano                                        | Implementado                                                   | Motivo                                                                      |
+| -------------------------------------------- | -------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| `tauri-specta` para gerar tipos e chamadas   | `ts-rs` para os tipos e chamadas escritas à mão em `client.ts` | `tauri-specta` 2 ainda é release candidate (rc.30 em dez/2026)              |
+| `zustand` e `zod`                            | Não instalados                                                 | Nenhum uso real na FASE 0                                                   |
+| Componentes instalados pela CLI do shadcn/ui | Escritos à mão no mesmo padrão                                 | O registro do shadcn não era alcançável do ambiente de desenvolvimento      |
+| Consultas SQLx verificadas em compilação     | Consultas em tempo de execução, cobertas por testes            | Evita exigir um banco de desenvolvimento para compilar; reavaliar na FASE 1 |
