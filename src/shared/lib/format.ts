@@ -1,0 +1,31 @@
+const LOCALE = 'pt-BR';
+
+const UNITS = ['byte', 'kilobyte', 'megabyte', 'gigabyte'] as const;
+
+/** Formata um tamanho em bytes para leitura humana, em português. */
+export function formatBytes(bytes: number): string {
+  if (!Number.isFinite(bytes) || bytes < 0) return '';
+  let value = bytes;
+  let unitIndex = 0;
+  while (value >= 1024 && unitIndex < UNITS.length - 1) {
+    value /= 1024;
+    unitIndex += 1;
+  }
+  return new Intl.NumberFormat(LOCALE, {
+    style: 'unit',
+    unit: UNITS[unitIndex] ?? 'byte',
+    unitDisplay: 'short',
+    maximumFractionDigits: unitIndex === 0 ? 0 : 1,
+  }).format(value);
+}
+
+const OS_NAMES: Record<string, string> = {
+  windows: 'Windows',
+  linux: 'Linux',
+  macos: 'macOS',
+};
+
+/** Nome legível do sistema, por exemplo `Windows (x86_64)`. */
+export function formatSystem(os: string, arch: string): string {
+  return `${OS_NAMES[os] ?? os} (${arch})`;
+}
