@@ -1,0 +1,12 @@
+node_modules
+dist
+target
+*.tsbuildinfo
+.DS_Store
+Thumbs.db
+*.log
+.env
+.env.*
+e2e/.wdio
+e2e/logs
+src-tauri/gen/schemas
