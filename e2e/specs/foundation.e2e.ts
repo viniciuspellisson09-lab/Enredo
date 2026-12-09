@@ -62,15 +62,20 @@ describe('fundação do aplicativo', () => {
   });
 
   it('uma segunda execução não abre outra janela nem outro processo duradouro', async function () {
+    // O caminho vem das capacidades pedidas: as devolvidas pelo driver do
+    // Windows não repetem `tauri:options`.
+    const requested = browser.requestedCapabilities as Record<
+      string,
+      { application?: string } | undefined
+    >;
+    const binary = requested['tauri:options']?.application;
+    if (!binary) throw new Error('caminho do aplicativo ausente nas capacidades pedidas');
+
     // No Linux a instância única depende de uma sessão D-Bus, ausente em
     // contêineres. O comportamento é verificado no Windows, que é o alvo.
     if (process.platform !== 'win32') {
       this.skip();
     }
-    const binary = (browser.capabilities as Record<string, { application: string }>)[
-      'tauri:options'
-    ]?.application;
-    if (!binary) throw new Error('caminho do aplicativo ausente nas capacidades');
 
     const second = spawnSync(binary, [], { timeout: 15_000, env: process.env });
 

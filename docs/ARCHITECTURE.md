@@ -81,6 +81,10 @@ O crate não depende do Tauri, então compila e é testado em qualquer sistema, 
 - CSP: `default-src 'self'`, sem `unsafe-eval` e sem origens remotas.
 - O comando que abre a pasta de logs não recebe caminho da interface.
 - Testes em `src-tauri/src/security.rs` falham se qualquer um desses pontos mudar.
+- Em builds de depuração no Windows, quando o driver de testes está presente
+  (`TAURI_WEBVIEW_AUTOMATION=true`), a janela repassa ao WebView2 a porta de depuração e a pasta de
+  perfil pedidas pelo msedgedriver (`src-tauri/src/window.rs`). Esse código não é compilado no
+  build de distribuição, em que variáveis de ambiente não ligam a depuração remota.
 
 ## Interface (`src/`)
 

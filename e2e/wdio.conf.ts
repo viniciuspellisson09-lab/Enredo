@@ -44,6 +44,8 @@ export const config: WebdriverIO.Config = {
   mochaOpts: { ui: 'bdd', timeout: 60_000 },
   logLevel: 'warn',
   waitforTimeout: 10_000,
+  // Se a sessão não abre, repetir várias vezes só atrasa o diagnóstico.
+  connectionRetryCount: 1,
 
   onPrepare: () => {
     for (const [label, file] of [

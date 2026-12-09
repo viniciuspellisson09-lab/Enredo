@@ -23,5 +23,5 @@ Mudanças visíveis de cada versão. O formato segue o
 
 ### Observações
 
-- Nenhuma versão foi lançada. O aplicativo foi executado e testado somente no Linux; compilação,
-  instalador e instância única ainda não foram verificados no Windows.
+- Nenhuma versão foi lançada. O CI compila, testa e gera o instalador no Windows; a instalação em
+  uma máquina real com Windows 10 ou 11 ainda não foi conferida.
