@@ -6,7 +6,7 @@ export type Theme = "dark" | "light";
 
 export type AppearanceSettings = { theme: Theme, };
 
-export type ErrorCode = "VALIDATION" | "NOT_FOUND" | "DATABASE_CORRUPTED" | "DATABASE_NEWER_THAN_APP" | "MIGRATION_FAILED" | "DATABASE" | "IO" | "STORED_DATA_INVALID" | "INTERNAL";
+export type ErrorCode = "VALIDATION" | "NOT_FOUND" | "CONFLICT" | "DATABASE_CORRUPTED" | "DATABASE_NEWER_THAN_APP" | "MIGRATION_FAILED" | "DATABASE" | "IO" | "STORED_DATA_INVALID" | "INTERNAL";
 
 export type CommandError = { code: ErrorCode, message: string, };
 
@@ -68,7 +68,11 @@ archivedAt: string | null, createdAt: string, updatedAt: string,
 /**
  * Quantos itens de cada tipo o livro tem, fora da lixeira.
  */
-partCount: number, chapterCount: number, sceneCount: number, };
+partCount: number, chapterCount: number, sceneCount: number, 
+/**
+ * Palavras dos textos do livro, fora da lixeira.
+ */
+wordCount: number, };
 
 export type NodeDetails = { title: string, summary: string, };
 
@@ -82,7 +86,12 @@ export type ManuscriptNode = { id: string, bookId: string, parentId: string | nu
 /**
  * Ordem entre os irmãos, a partir de zero.
  */
-position: number, createdAt: string, updatedAt: string, };
+position: number, createdAt: string, updatedAt: string, 
+/**
+ * Palavras do texto do próprio item. Zero para quem não tem texto:
+ * partes e capítulos divididos em cenas.
+ */
+wordCount: number, };
 
 export type BookOutline = { book: Book, nodes: Array<ManuscriptNode>, };
 
@@ -107,6 +116,27 @@ descendantCount: number,
  */
 restorable: boolean, };
 
-export type StructureProblemKind = "MISSING_BOOK" | "MISSING_PARENT" | "PARENT_IN_ANOTHER_BOOK" | "INVALID_PLACEMENT" | "UNKNOWN_KIND" | "CYCLE" | "PARENT_IN_TRASH" | "POSITION_OUT_OF_SEQUENCE";
+export type StructureProblemKind = "MISSING_BOOK" | "MISSING_PARENT" | "PARENT_IN_ANOTHER_BOOK" | "INVALID_PLACEMENT" | "UNKNOWN_KIND" | "CYCLE" | "PARENT_IN_TRASH" | "POSITION_OUT_OF_SEQUENCE" | "TEXT_OUTSIDE_LEAF" | "TEXT_INTEGRITY";
 
 export type StructureProblem = { kind: StructureProblemKind, nodeId: string, };
+
+export type TextDocument = { nodeId: string, 
+/**
+ * JSON do editor.
+ */
+content: unknown, schemaVersion: number, 
+/**
+ * Sobe a cada salvamento. Zero significa que o texto nunca foi salvo.
+ */
+revision: number, wordCount: number, charCount: number, 
+/**
+ * Nulo enquanto o texto nunca foi salvo.
+ */
+updatedAt: string | null, 
+/**
+ * Falso quando o conteúdo gravado não confere com o hash guardado junto
+ * com ele, sinal de que o arquivo foi alterado fora do aplicativo.
+ */
+intact: boolean, };
+
+export type DocumentSaved = { nodeId: string, revision: number, wordCount: number, charCount: number, updatedAt: string, };

@@ -491,3 +491,70 @@ async fn project_database_from_step_1_1_gains_books_and_structure_and_keeps_its_
     assert_eq!(backups_in(dir.path()).len(), 1);
     assert!(upgraded.integrity_check().await.unwrap().is_ok());
 }
+
+/// As migrações do projeto na etapa 1.2 da FASE 1.
+const PROJECT_STEP_1_2: [(&str, &str); 3] = [
+    PROJECT_STEP_1_1[0],
+    PROJECT_STEP_1_1[1],
+    (
+        "0003_manuscript_structure.sql",
+        include_str!("../../../migrations/project/0003_manuscript_structure.sql"),
+    ),
+];
+
+#[tokio::test]
+async fn project_database_from_step_1_2_gains_documents_and_keeps_its_structure() {
+    let dir = TempDir::new().unwrap();
+    let path = dir.path().join("project.db");
+
+    let step_1_2 = migrator_from(&dir.path().join("step-1-2"), &PROJECT_STEP_1_2).await;
+    let old = Database::open_with_migrator(&path, &step_1_2)
+        .await
+        .unwrap();
+    sqlx::query(
+        "INSERT INTO books (id, title, position, created_at, updated_at) \
+         VALUES ('b-1', 'O Farol', 0, '2026-12-10T03:00:00.000Z', '2026-12-10T03:00:00.000Z')",
+    )
+    .execute(old.pool())
+    .await
+    .unwrap();
+    for (id, parent, kind, title) in [
+        ("c-1", None, "chapter", "Capítulo 1"),
+        ("s-1", Some("c-1"), "scene", "Cena A"),
+    ] {
+        sqlx::query(
+            "INSERT INTO manuscript_nodes \
+             (id, book_id, parent_id, kind, title, position, created_at, updated_at) \
+             VALUES (?1, 'b-1', ?2, ?3, ?4, 0, '2026-12-10T03:00:00.000Z', '2026-12-10T03:00:00.000Z')",
+        )
+        .bind(id)
+        .bind(parent)
+        .bind(kind)
+        .bind(title)
+        .execute(old.pool())
+        .await
+        .unwrap();
+    }
+    old.close().await;
+
+    let upgraded = Database::open(&path, DatabaseKind::Project).await.unwrap();
+
+    assert_eq!(
+        upgraded.schema_version().await.unwrap(),
+        upgraded.latest_known_version()
+    );
+    assert!(table_exists(&upgraded, "documents").await);
+    let titles: Vec<String> = sqlx::query_scalar("SELECT title FROM manuscript_nodes ORDER BY id")
+        .fetch_all(upgraded.pool())
+        .await
+        .unwrap();
+    assert_eq!(titles, ["Capítulo 1", "Cena A"]);
+    // Os itens que já existiam ficam sem texto até o primeiro salvamento.
+    let documents: i64 = sqlx::query_scalar("SELECT count(*) FROM documents")
+        .fetch_one(upgraded.pool())
+        .await
+        .unwrap();
+    assert_eq!(documents, 0);
+    assert_eq!(backups_in(dir.path()).len(), 1);
+    assert!(upgraded.integrity_check().await.unwrap().is_ok());
+}

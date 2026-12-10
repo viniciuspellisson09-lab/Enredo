@@ -5,6 +5,7 @@
   "windows": ["main"],
   "permissions": [
     "allow-app-bootstrap",
+    "allow-app-close-window",
     "allow-settings-get-appearance",
     "allow-settings-set-theme",
     "allow-diagnostics-get",
@@ -32,6 +33,8 @@
     "allow-trash-restore",
     "allow-trash-purge",
     "allow-trash-empty",
-    "allow-project-check-structure"
+    "allow-project-check-structure",
+    "allow-document-get",
+    "allow-document-save"
   ]
 }

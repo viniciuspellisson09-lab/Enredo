@@ -1,7 +1,11 @@
 //! Janela principal.
 
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::time::Duration;
+
 use author_core::domain::settings::Theme;
-use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindowBuilder};
+use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindow, WebviewWindowBuilder, WindowEvent};
 
 pub const MAIN_WINDOW: &str = "main";
 
@@ -29,8 +33,51 @@ pub fn create_main(app: &AppHandle, theme: Theme) -> tauri::Result<()> {
         None => builder,
     };
 
-    builder.build()?;
+    let window = builder.build()?;
+    save_before_closing(&window);
     Ok(())
+}
+
+/// Tempo que a interface tem para salvar o que está pendente antes de a
+/// janela fechar de qualquer jeito.
+const CLOSE_GRACE: Duration = Duration::from_secs(5);
+
+/// Avisa a interface de que a janela vai fechar. Ela salva o que falta e
+/// chama `app_close_window`. Se a interface não registrou quem cuide disso
+/// (por exemplo, na tela de erro de inicialização), o fechamento é imediato.
+const CLOSE_REQUEST_SCRIPT: &str = "(function(){\
+    var handler=window.__ENREDO_CLOSE_REQUESTED__;\
+    if(typeof handler==='function'){handler();}\
+    else{window.__TAURI_INTERNALS__.invoke('app_close_window');}\
+    })();";
+
+/// Faz o fechamento da janela esperar o último salvamento.
+///
+/// O primeiro pedido de fechamento é segurado e repassado à interface. A
+/// janela fecha quando a interface confirma, quando a pessoa pede de novo ou
+/// quando o prazo acaba: uma interface travada nunca prende a janela aberta.
+fn save_before_closing(window: &WebviewWindow) {
+    let target = window.clone();
+    let asked = Arc::new(AtomicBool::new(false));
+    window.on_window_event(move |event| {
+        let WindowEvent::CloseRequested { api, .. } = event else {
+            return;
+        };
+        if asked.swap(true, Ordering::SeqCst) {
+            return;
+        }
+        if target.eval(CLOSE_REQUEST_SCRIPT).is_err() {
+            return;
+        }
+        api.prevent_close();
+        let fallback = target.clone();
+        std::thread::spawn(move || {
+            std::thread::sleep(CLOSE_GRACE);
+            if fallback.destroy().is_ok() {
+                tracing::warn!("window closed after the grace period, without confirmation");
+            }
+        });
+    });
 }
 
 /// Argumentos que o wry passa ao WebView2 por padrão. Quando a janela define
@@ -106,6 +153,14 @@ fn theme_script(theme: Theme) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn close_request_script_calls_the_ui_handler_or_closes_directly() {
+        assert!(CLOSE_REQUEST_SCRIPT.contains("window.__ENREDO_CLOSE_REQUESTED__"));
+        assert!(CLOSE_REQUEST_SCRIPT.contains("invoke('app_close_window')"));
+        // Uma linha só, sem quebras que o avaliador de script possa rejeitar.
+        assert!(!CLOSE_REQUEST_SCRIPT.contains('\n'));
+    }
 
     #[test]
     fn theme_script_applies_the_saved_theme() {

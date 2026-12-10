@@ -1010,3 +1010,5 @@ async fn structure_survives_closing_and_reopening_the_project() {
     assert_eq!(manuscript.trash().await.unwrap().len(), 1);
     reopened.close().await;
 }
+
+mod documents;

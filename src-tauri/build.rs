@@ -6,6 +6,7 @@
 
 const APP_COMMANDS: &[&str] = &[
     "app_bootstrap",
+    "app_close_window",
     "settings_get_appearance",
     "settings_set_theme",
     "diagnostics_get",
@@ -34,6 +35,8 @@ const APP_COMMANDS: &[&str] = &[
     "trash_purge",
     "trash_empty",
     "project_check_structure",
+    "document_get",
+    "document_save",
 ];
 
 fn main() {

@@ -34,6 +34,7 @@ function node(
     position,
     createdAt: '2026-11-02T14:30:00Z',
     updatedAt: '2026-11-02T14:30:00Z',
+    wordCount: 0,
   };
 }
 

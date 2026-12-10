@@ -12,6 +12,7 @@ use serde::{Deserialize, Serialize};
 pub enum ErrorCode {
     Validation,
     NotFound,
+    Conflict,
     DatabaseCorrupted,
     DatabaseNewerThanApp,
     MigrationFailed,
@@ -28,6 +29,18 @@ pub enum CoreError {
 
     #[error("{entity} `{id}` was not found")]
     NotFound { entity: &'static str, id: String },
+
+    /// O registro mudou desde que a interface o leu: gravar por cima
+    /// apagaria uma alteração sem aviso.
+    #[error(
+        "{entity} `{id}` is at revision {found}, but the change was based on revision {expected}"
+    )]
+    Conflict {
+        entity: &'static str,
+        id: String,
+        expected: u32,
+        found: u32,
+    },
 
     #[error("database at `{path}` is corrupted or is not a SQLite database")]
     DatabaseCorrupted {
@@ -76,6 +89,7 @@ impl CoreError {
         match self {
             Self::Validation { .. } => ErrorCode::Validation,
             Self::NotFound { .. } => ErrorCode::NotFound,
+            Self::Conflict { .. } => ErrorCode::Conflict,
             Self::DatabaseCorrupted { .. } => ErrorCode::DatabaseCorrupted,
             Self::DatabaseNewerThanApp { .. } => ErrorCode::DatabaseNewerThanApp,
             Self::MigrationFailed { .. } => ErrorCode::MigrationFailed,

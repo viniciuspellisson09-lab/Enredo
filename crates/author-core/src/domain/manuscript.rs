@@ -117,6 +117,8 @@ pub struct Book {
     pub part_count: u32,
     pub chapter_count: u32,
     pub scene_count: u32,
+    /// Palavras dos textos do livro, fora da lixeira.
+    pub word_count: u32,
 }
 
 /// Título e resumo de um item da estrutura. O título pode ficar vazio: a
@@ -164,6 +166,9 @@ pub struct ManuscriptNode {
     pub position: u32,
     pub created_at: String,
     pub updated_at: String,
+    /// Palavras do texto do próprio item. Zero para quem não tem texto:
+    /// partes e capítulos divididos em cenas.
+    pub word_count: u32,
 }
 
 /// Um livro com a sua estrutura. `nodes` vem na ordem de leitura: cada item
@@ -228,6 +233,8 @@ pub struct StoredNode {
     pub kind: String,
     pub position: i64,
     pub deleted: bool,
+    /// Se há um texto gravado para o item.
+    pub has_text: bool,
 }
 
 /// Tipo de problema encontrado pelo verificador de estrutura.
@@ -251,6 +258,11 @@ pub enum StructureProblemKind {
     ParentInTrash,
     /// Dois itens visíveis disputam a mesma posição, ou há um salto na ordem.
     PositionOutOfSequence,
+    /// O item tem texto próprio, mas não é uma folha: é uma parte, ou um
+    /// capítulo que também tem cenas visíveis.
+    TextOutsideLeaf,
+    /// O texto gravado não confere com o hash guardado junto com ele.
+    TextIntegrity,
 }
 
 /// Um problema na estrutura gravada de um projeto.
@@ -325,6 +337,19 @@ pub fn check_structure(book_ids: &HashSet<String>, nodes: &[StoredNode]) -> Vec<
         }
     }
 
+    // Só as folhas têm texto: uma cena, ou um capítulo sem cenas visíveis.
+    let with_visible_children: HashSet<&str> = nodes
+        .iter()
+        .filter(|node| !node.deleted)
+        .filter_map(|node| node.parent_id.as_deref())
+        .collect();
+    for node in nodes.iter().filter(|node| node.has_text && !node.deleted) {
+        let is_part = NodeKind::parse(&node.kind) == Some(NodeKind::Part);
+        if is_part || with_visible_children.contains(node.id.as_str()) {
+            report(StructureProblemKind::TextOutsideLeaf, node);
+        }
+    }
+
     // Entre irmãos visíveis, as posições formam a sequência 0, 1, 2…
     let mut siblings: HashMap<(&str, Option<&str>), Vec<&StoredNode>> = HashMap::new();
     for node in nodes.iter().filter(|node| !node.deleted) {
@@ -381,6 +406,7 @@ mod tests {
             kind: kind.to_owned(),
             position,
             deleted: false,
+            has_text: false,
         }
     }
 
@@ -486,6 +512,38 @@ mod tests {
             .collect();
         // `below` está pendurado no ciclo, mas não faz parte dele.
         assert_eq!(cycles, ["a", "b"]);
+    }
+
+    #[test]
+    fn reports_text_on_items_that_are_not_leaves() {
+        let with_text = |mut node: StoredNode| {
+            node.has_text = true;
+            node
+        };
+        let mut trashed_scene = node("trashed-scene", Some("leaf-chapter"), "scene", 0);
+        trashed_scene.deleted = true;
+        let nodes = vec![
+            with_text(node("part", None, "part", 0)),
+            with_text(node("split-chapter", Some("part"), "chapter", 0)),
+            with_text(node("scene", Some("split-chapter"), "scene", 0)),
+            // Um capítulo cujas cenas estão todas na lixeira é uma folha.
+            with_text(node("leaf-chapter", Some("part"), "chapter", 1)),
+            trashed_scene,
+        ];
+
+        assert_eq!(
+            check_structure(&books(), &nodes),
+            vec![
+                StructureProblem {
+                    kind: StructureProblemKind::TextOutsideLeaf,
+                    node_id: String::from("part"),
+                },
+                StructureProblem {
+                    kind: StructureProblemKind::TextOutsideLeaf,
+                    node_id: String::from("split-chapter"),
+                },
+            ]
+        );
     }
 
     #[test]

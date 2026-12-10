@@ -223,6 +223,13 @@ dentro de uma parte) e confere que soltar em lugar inválido não muda nada; exc
 restaura pela lixeira, apaga de vez com confirmação; roda a verificação de estrutura; e confere
 tudo depois de fechar e reabrir o aplicativo.
 
+### Verificação no Windows (CI do GitHub)
+
+Execução 48462002683 do CI, no commit `fdb7d00`, concluída com sucesso em Linux e Windows. No
+Windows (WebView2 158): 96 testes Rust, instalador NSIS gerado (artefato
+`enredo-instalador-windows`, cerca de 4,4 MB) e 31 testes de ponta a ponta passando, incluindo
+os de teclado e os de arrastar e soltar.
+
 ### Não verificado
 
 - Arrastar e soltar com mouse físico e com tela de toque. O teste usa as ações de ponteiro do

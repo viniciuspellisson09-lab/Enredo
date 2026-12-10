@@ -187,6 +187,8 @@ export function renderApp({
       }
       case 'project_close':
         return null;
+      case 'app_close_window':
+        return null;
       default: {
         const result = manuscript.handle(command, (args ?? {}) as Record<string, unknown>);
         if (result === undefined) throw new Error(`comando inesperado: ${command}`);
@@ -205,6 +207,7 @@ export function renderApp({
     router,
     user: userEvent.setup(),
     calls,
+    manuscript,
     callsTo: (command: string) => calls.filter((call) => call.command === command),
   };
 }

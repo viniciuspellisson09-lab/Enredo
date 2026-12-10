@@ -3,6 +3,11 @@
 //! Cada operação roda em uma única transação de escrita: ou tudo é gravado,
 //! ou nada muda. As regras da árvore vêm de [`crate::domain::manuscript`].
 //!
+//! Texto: só as folhas têm texto próprio (uma cena, ou um capítulo sem
+//! cenas). Quando um capítulo com texto ganha cenas, o texto dele passa a
+//! ser uma cena; nada se perde. Um salvamento informa a revisão em que se
+//! baseou, e é recusado se o texto mudou depois dela.
+//!
 //! Lixeira: excluir um livro ou um item não apaga nada. O item some da
 //! estrutura junto com o que estava dentro dele e pode ser restaurado. Só
 //! [`Manuscript::purge`] e [`Manuscript::empty_trash`] apagam de vez.
@@ -10,17 +15,23 @@
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
+use serde_json::Value;
 use sqlx::{Sqlite, SqliteConnection, Transaction};
 
+use crate::domain::document::{
+    DocumentSaved, SCHEMA_VERSION, TextDocument, content_hash, empty_content, validate_content,
+};
 use crate::domain::id::new_id;
 use crate::domain::manuscript::{
     Book, BookDetails, BookOutline, ManuscriptNode, NewNode, NodeDetails, NodeKind,
-    StructureProblem, TrashItem, TrashKind, check_structure,
+    StructureProblem, StructureProblemKind, TrashItem, TrashKind, check_structure,
 };
 use crate::domain::timestamp::now_iso_utc;
 use crate::error::{CoreError, CoreResult};
 use crate::infrastructure::db::Database;
-use crate::infrastructure::manuscript_store::{self as store, BookRecord, NodeRecord};
+use crate::infrastructure::manuscript_store::{
+    self as store, BookRecord, DocumentWrite, NodeRecord,
+};
 
 pub struct Manuscript {
     database: Arc<Database>,
@@ -138,6 +149,7 @@ impl Manuscript {
         let position = store::live_sibling_ids(&mut tx, book_id, new.parent_id.as_deref())
             .await?
             .len();
+        let now = now_iso_utc();
         store::insert_node(
             &mut tx,
             &store::NewNodeRecord {
@@ -147,10 +159,16 @@ impl Manuscript {
                 kind: new.kind,
                 title: &details.title,
                 position,
-                now: &now_iso_utc(),
+                now: &now,
             },
         )
         .await?;
+        // A primeira cena de um capítulo que já tinha texto fica com esse texto.
+        if let (NodeKind::Scene, Some(chapter_id), 0) =
+            (new.kind, new.parent_id.as_deref(), position)
+        {
+            store::move_document(&mut tx, chapter_id, &id).await?;
+        }
         let node = live_node(&mut tx, &id).await?.node;
         tx.commit().await?;
         Ok(node)
@@ -191,7 +209,14 @@ impl Manuscript {
         check_placement(&mut tx, &current.book_id, current.kind, parent_id).await?;
 
         let now = now_iso_utc();
+        let mut index = index;
         if current.parent_id.as_deref() != parent_id {
+            if let (NodeKind::Scene, Some(chapter_id)) = (current.kind, parent_id) {
+                // O texto que o capítulo tinha vem antes da cena que chega.
+                if text_gives_way_to_scenes(&mut tx, &current.book_id, chapter_id, &now).await? {
+                    index = index.saturating_add(1);
+                }
+            }
             store::set_node_parent(&mut tx, id, parent_id, &now).await?;
             // O lugar de onde o item saiu fica sem buraco na ordem.
             let left_behind =
@@ -315,11 +340,21 @@ impl Manuscript {
             }
         }
 
+        let mut position = node.position;
+        if let (NodeKind::Scene, Some(chapter_id)) = (node.kind, node.parent_id.as_deref()) {
+            // Se o capítulo ganhou texto próprio enquanto a cena estava na
+            // lixeira, esse texto vira uma cena, antes da que volta.
+            let now = now_iso_utc();
+            if text_gives_way_to_scenes(&mut tx, &node.book_id, chapter_id, &now).await? {
+                position = position.saturating_add(1);
+            }
+        }
+
         store::restore_group(&mut tx, id).await?;
         let mut order =
             store::live_sibling_ids(&mut tx, &node.book_id, node.parent_id.as_deref()).await?;
         order.retain(|other| other != id);
-        insert_at(&mut order, id, node.position);
+        insert_at(&mut order, id, position);
         store::write_node_order(&mut tx, &order).await?;
         tx.commit().await?;
         Ok(())
@@ -360,8 +395,183 @@ impl Manuscript {
         let mut tx = self.read().await?;
         let book_ids: HashSet<String> = store::all_book_ids(&mut tx).await?.into_iter().collect();
         let nodes = store::all_stored_nodes(&mut tx).await?;
-        Ok(check_structure(&book_ids, &nodes))
+        let mut problems = check_structure(&book_ids, &nodes);
+        for (node_id, content, hash) in store::all_document_hashes(&mut tx).await? {
+            if content_hash(&content) != hash {
+                problems.push(StructureProblem {
+                    kind: StructureProblemKind::TextIntegrity,
+                    node_id,
+                });
+            }
+        }
+        Ok(problems)
     }
+
+    // ------------------------------------------------------------- textos
+
+    /// O texto de um item, para edição. Um item que nunca foi salvo devolve
+    /// o texto vazio, na revisão zero.
+    pub async fn document(&self, node_id: &str) -> CoreResult<TextDocument> {
+        let mut tx = self.read().await?;
+        text_holder(&mut tx, node_id).await?;
+        let Some(record) = store::find_document(&mut tx, node_id).await? else {
+            return Ok(TextDocument {
+                node_id: node_id.to_owned(),
+                content: empty_content(),
+                schema_version: SCHEMA_VERSION,
+                revision: 0,
+                word_count: 0,
+                char_count: 0,
+                updated_at: None,
+                intact: true,
+            });
+        };
+        let content = serde_json::from_str(&record.content).map_err(|source| {
+            CoreError::StoredDataInvalid {
+                context: format!("the text of manuscript node `{node_id}`"),
+                source,
+            }
+        })?;
+        Ok(TextDocument {
+            node_id: node_id.to_owned(),
+            intact: content_hash(&record.content) == record.content_hash,
+            content,
+            schema_version: record.schema_version,
+            revision: record.revision,
+            word_count: record.word_count,
+            char_count: record.char_count,
+            updated_at: Some(record.updated_at),
+        })
+    }
+
+    /// Salva o texto de um item.
+    ///
+    /// `base_revision` é a revisão que a interface tinha em mãos quando o
+    /// autor editou (zero para um texto nunca salvo). Se o texto gravado
+    /// está em outra revisão, o salvamento é recusado com `Conflict` e nada
+    /// é sobrescrito. O conteúdo é conferido e contado aqui, não na
+    /// interface.
+    pub async fn save_document(
+        &self,
+        node_id: &str,
+        base_revision: u32,
+        content: &Value,
+    ) -> CoreResult<DocumentSaved> {
+        let valid = validate_content(content)?;
+        let mut tx = self.write().await?;
+        text_holder(&mut tx, node_id).await?;
+
+        let now = now_iso_utc();
+        let write = DocumentWrite {
+            node_id,
+            content: &valid.json,
+            schema_version: SCHEMA_VERSION,
+            word_count: valid.word_count,
+            char_count: valid.char_count,
+            content_hash: &valid.hash,
+            now: &now,
+        };
+        let conflict = |found: u32| CoreError::Conflict {
+            entity: "document",
+            id: node_id.to_owned(),
+            expected: base_revision,
+            found,
+        };
+
+        let saved = match store::find_document(&mut tx, node_id).await? {
+            None if base_revision == 0 => {
+                store::insert_document(&mut tx, &new_id(), &write).await?;
+                (1, now)
+            }
+            None => return Err(conflict(0)),
+            Some(current) if current.revision != base_revision => {
+                return Err(conflict(current.revision));
+            }
+            // Nada mudou desde o último salvamento: não cria revisão nova.
+            Some(current) if current.content_hash == valid.hash => {
+                (current.revision, current.updated_at)
+            }
+            Some(current) => {
+                if !store::update_document(&mut tx, base_revision, &write).await? {
+                    return Err(conflict(current.revision));
+                }
+                (base_revision.saturating_add(1), now)
+            }
+        };
+        tx.commit().await?;
+
+        Ok(DocumentSaved {
+            node_id: node_id.to_owned(),
+            revision: saved.0,
+            word_count: valid.word_count,
+            char_count: valid.char_count,
+            updated_at: saved.1,
+        })
+    }
+}
+
+/// Confere que o item pode ter texto próprio: existe, está visível e é
+/// uma folha (uma cena, ou um capítulo sem cenas visíveis).
+async fn text_holder(conn: &mut SqliteConnection, node_id: &str) -> CoreResult<ManuscriptNode> {
+    let node = live_node(conn, node_id).await?.node;
+    let no_text = |reason: &str| CoreError::Validation {
+        field: "nodeId",
+        reason: reason.to_owned(),
+    };
+    match node.kind {
+        NodeKind::Part => Err(no_text("a part has no text of its own")),
+        NodeKind::Scene => Ok(node),
+        NodeKind::Chapter => {
+            let scenes = store::live_sibling_ids(conn, &node.book_id, Some(node_id)).await?;
+            if scenes.is_empty() {
+                Ok(node)
+            } else {
+                Err(no_text(
+                    "the text of a chapter with scenes is in its scenes",
+                ))
+            }
+        }
+    }
+}
+
+/// Prepara um capítulo que tem texto próprio para receber uma cena vinda de
+/// outro lugar: o texto do capítulo passa para uma cena nova, sem título,
+/// que fica em primeiro. Um texto vazio é apenas descartado. Devolve `true`
+/// se a cena nova foi criada.
+async fn text_gives_way_to_scenes(
+    conn: &mut SqliteConnection,
+    book_id: &str,
+    chapter_id: &str,
+    now: &str,
+) -> CoreResult<bool> {
+    let Some(document) = store::find_document(conn, chapter_id).await? else {
+        return Ok(false);
+    };
+    if document.char_count == 0 {
+        store::delete_document(conn, chapter_id).await?;
+        return Ok(false);
+    }
+
+    let scene_id = new_id();
+    store::insert_node(
+        conn,
+        &store::NewNodeRecord {
+            id: &scene_id,
+            book_id,
+            parent_id: Some(chapter_id),
+            kind: NodeKind::Scene,
+            title: "",
+            position: 0,
+            now,
+        },
+    )
+    .await?;
+    let mut order = store::live_sibling_ids(conn, book_id, Some(chapter_id)).await?;
+    order.retain(|other| other != &scene_id);
+    order.insert(0, scene_id.clone());
+    store::write_node_order(conn, &order).await?;
+    store::move_document(conn, chapter_id, &scene_id).await?;
+    Ok(true)
 }
 
 /// Insere `id` em `order` na posição pedida, ou no fim se ela passar do tamanho.

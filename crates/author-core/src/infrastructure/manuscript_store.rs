@@ -42,7 +42,10 @@ macro_rules! book_query {
             "(SELECT count(*) FROM manuscript_nodes n ",
             "WHERE n.book_id = b.id AND n.deleted_at IS NULL AND n.kind = 'chapter') AS chapter_count, ",
             "(SELECT count(*) FROM manuscript_nodes n ",
-            "WHERE n.book_id = b.id AND n.deleted_at IS NULL AND n.kind = 'scene') AS scene_count ",
+            "WHERE n.book_id = b.id AND n.deleted_at IS NULL AND n.kind = 'scene') AS scene_count, ",
+            "(SELECT coalesce(sum(d.word_count), 0) FROM documents d ",
+            "JOIN manuscript_nodes n ON n.id = d.node_id ",
+            "WHERE n.book_id = b.id AND n.deleted_at IS NULL) AS word_count ",
             "FROM books b ",
             $tail
         )
@@ -54,7 +57,10 @@ macro_rules! node_query {
     ($tail:literal) => {
         concat!(
             "SELECT id, book_id, parent_id, kind, title, summary, position, deleted_at, ",
-            "deleted_with, created_at, updated_at FROM manuscript_nodes ",
+            "deleted_with, created_at, updated_at, ",
+            "coalesce((SELECT d.word_count FROM documents d ",
+            "WHERE d.node_id = manuscript_nodes.id), 0) AS word_count ",
+            "FROM manuscript_nodes ",
             $tail
         )
     };
@@ -86,6 +92,7 @@ fn book_from_row(row: &SqliteRow) -> CoreResult<BookRecord> {
             part_count: count(row, "part_count")?,
             chapter_count: count(row, "chapter_count")?,
             scene_count: count(row, "scene_count")?,
+            word_count: count(row, "word_count")?,
         },
         deleted_at: row.try_get("deleted_at")?,
     })
@@ -109,6 +116,7 @@ fn node_from_row(row: &SqliteRow) -> CoreResult<NodeRecord> {
             position: count(row, "position")?,
             created_at: row.try_get("created_at")?,
             updated_at: row.try_get("updated_at")?,
+            word_count: count(row, "word_count")?,
         },
         deleted_at: row.try_get("deleted_at")?,
         deleted_with: row.try_get("deleted_with")?,
@@ -494,7 +502,9 @@ pub async fn purge_all_trash(conn: &mut SqliteConnection) -> CoreResult<()> {
 /// Todos os itens gravados, como o verificador de estrutura os lê.
 pub async fn all_stored_nodes(conn: &mut SqliteConnection) -> CoreResult<Vec<StoredNode>> {
     let rows = sqlx::query(
-        "SELECT id, book_id, parent_id, kind, position, deleted_at FROM manuscript_nodes ORDER BY id",
+        "SELECT id, book_id, parent_id, kind, position, deleted_at, \
+         EXISTS (SELECT 1 FROM documents d WHERE d.node_id = manuscript_nodes.id) AS has_text \
+         FROM manuscript_nodes ORDER BY id",
     )
     .fetch_all(conn)
     .await?;
@@ -508,7 +518,148 @@ pub async fn all_stored_nodes(conn: &mut SqliteConnection) -> CoreResult<Vec<Sto
                 kind: row.try_get("kind")?,
                 position: row.try_get("position")?,
                 deleted: deleted_at.is_some(),
+                has_text: row.try_get("has_text")?,
             })
+        })
+        .collect()
+}
+
+// ----------------------------------------------------------------- textos
+
+/// O texto gravado de um item.
+#[derive(Debug, Clone)]
+pub struct DocumentRecord {
+    pub content: String,
+    pub schema_version: u32,
+    pub revision: u32,
+    pub word_count: u32,
+    pub char_count: u32,
+    pub content_hash: String,
+    pub updated_at: String,
+}
+
+/// O que um salvamento grava.
+pub struct DocumentWrite<'a> {
+    pub node_id: &'a str,
+    pub content: &'a str,
+    pub schema_version: u32,
+    pub word_count: u32,
+    pub char_count: u32,
+    pub content_hash: &'a str,
+    pub now: &'a str,
+}
+
+pub async fn find_document(
+    conn: &mut SqliteConnection,
+    node_id: &str,
+) -> CoreResult<Option<DocumentRecord>> {
+    let row = sqlx::query(
+        "SELECT content, schema_version, revision, word_count, char_count, content_hash, \
+         updated_at FROM documents WHERE node_id = ?1",
+    )
+    .bind(node_id)
+    .fetch_optional(conn)
+    .await?;
+    row.map(|row| {
+        Ok(DocumentRecord {
+            content: row.try_get("content")?,
+            schema_version: count(&row, "schema_version")?,
+            revision: count(&row, "revision")?,
+            word_count: count(&row, "word_count")?,
+            char_count: count(&row, "char_count")?,
+            content_hash: row.try_get("content_hash")?,
+            updated_at: row.try_get("updated_at")?,
+        })
+    })
+    .transpose()
+}
+
+/// Grava o primeiro salvamento de um texto, na revisão 1.
+pub async fn insert_document(
+    conn: &mut SqliteConnection,
+    id: &str,
+    write: &DocumentWrite<'_>,
+) -> CoreResult<()> {
+    sqlx::query(
+        "INSERT INTO documents (id, node_id, content, schema_version, revision, word_count, \
+         char_count, content_hash, created_at, updated_at) \
+         VALUES (?1, ?2, ?3, ?4, 1, ?5, ?6, ?7, ?8, ?8)",
+    )
+    .bind(id)
+    .bind(write.node_id)
+    .bind(write.content)
+    .bind(i64::from(write.schema_version))
+    .bind(i64::from(write.word_count))
+    .bind(i64::from(write.char_count))
+    .bind(write.content_hash)
+    .bind(write.now)
+    .execute(conn)
+    .await?;
+    Ok(())
+}
+
+/// Grava um novo salvamento sobre a revisão `base_revision`. Devolve `false`
+/// se o texto não está mais nessa revisão; nesse caso nada muda.
+pub async fn update_document(
+    conn: &mut SqliteConnection,
+    base_revision: u32,
+    write: &DocumentWrite<'_>,
+) -> CoreResult<bool> {
+    let result = sqlx::query(
+        "UPDATE documents SET content = ?3, schema_version = ?4, revision = revision + 1, \
+         word_count = ?5, char_count = ?6, content_hash = ?7, updated_at = ?8 \
+         WHERE node_id = ?1 AND revision = ?2",
+    )
+    .bind(write.node_id)
+    .bind(i64::from(base_revision))
+    .bind(write.content)
+    .bind(i64::from(write.schema_version))
+    .bind(i64::from(write.word_count))
+    .bind(i64::from(write.char_count))
+    .bind(write.content_hash)
+    .bind(write.now)
+    .execute(conn)
+    .await?;
+    Ok(result.rows_affected() == 1)
+}
+
+/// Passa o texto de um item para outro. O destino não pode ter texto.
+pub async fn move_document(
+    conn: &mut SqliteConnection,
+    from_node_id: &str,
+    to_node_id: &str,
+) -> CoreResult<()> {
+    sqlx::query("UPDATE documents SET node_id = ?2 WHERE node_id = ?1")
+        .bind(from_node_id)
+        .bind(to_node_id)
+        .execute(conn)
+        .await?;
+    Ok(())
+}
+
+/// Apaga o texto de um item. Só para textos vazios que deixam de ter lugar.
+pub async fn delete_document(conn: &mut SqliteConnection, node_id: &str) -> CoreResult<()> {
+    sqlx::query("DELETE FROM documents WHERE node_id = ?1")
+        .bind(node_id)
+        .execute(conn)
+        .await?;
+    Ok(())
+}
+
+/// Conteúdo e hash de todos os textos gravados, para a verificação de integridade.
+pub async fn all_document_hashes(
+    conn: &mut SqliteConnection,
+) -> CoreResult<Vec<(String, String, String)>> {
+    let rows = sqlx::query("SELECT node_id, content, content_hash FROM documents ORDER BY node_id")
+        .fetch_all(conn)
+        .await?;
+    rows.iter()
+        .map(|row| {
+            Ok((
+                row.try_get("node_id")?,
+                row.try_get("content")?,
+                row.try_get("content_hash")?,
+            ))
         })
         .collect()
 }

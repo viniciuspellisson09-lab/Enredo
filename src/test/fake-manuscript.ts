@@ -3,27 +3,80 @@ import type {
   BookDetails,
   BookOutline,
   CommandError,
+  DocumentSaved,
   ManuscriptNode,
   NewNode,
   NodeDetails,
   NodeKind,
   StructureProblem,
+  TextDocument,
   TrashItem,
 } from '@/shared/api';
 
 /**
- * Livros, estrutura e lixeira em memória, para os testes de interface. Segue
- * as regras visíveis do núcleo (hierarquia, ordem, lixeira); as regras de
- * verdade são testadas no próprio núcleo.
+ * Livros, estrutura, textos e lixeira em memória, para os testes de
+ * interface. Segue as regras visíveis do núcleo (hierarquia, ordem, lixeira,
+ * revisão dos textos); as regras de verdade são testadas no próprio núcleo.
  */
 
-interface StoredBook extends Omit<Book, 'partCount' | 'chapterCount' | 'sceneCount'> {
+interface StoredBook extends Omit<Book, 'partCount' | 'chapterCount' | 'sceneCount' | 'wordCount'> {
   deletedAt: string | null;
 }
 
-interface StoredNode extends ManuscriptNode {
+interface StoredNode extends Omit<ManuscriptNode, 'wordCount'> {
   deletedAt: string | null;
   deletedWith: string | null;
+}
+
+interface StoredDocument {
+  content: unknown;
+  revision: number;
+  wordCount: number;
+  charCount: number;
+  updatedAt: string;
+}
+
+/** Conteúdo de editor com um parágrafo por linha de `text`. */
+export function textContent(text: string): unknown {
+  return {
+    type: 'doc',
+    content: text
+      .split('\n')
+      .map((line) =>
+        line
+          ? { type: 'paragraph', content: [{ type: 'text', text: line }] }
+          : { type: 'paragraph' },
+      ),
+  };
+}
+
+const EMPTY_CONTENT = { type: 'doc', content: [{ type: 'paragraph' }] };
+
+/** O texto de cada bloco de um conteúdo de editor, um por linha. */
+export function plainText(content: unknown): string {
+  const lines: string[] = [];
+  const visit = (value: unknown) => {
+    if (typeof value !== 'object' || value === null) return;
+    const node = value as { type?: string; text?: string; content?: unknown[] };
+    if (node.type === 'paragraph' || node.type === 'heading') {
+      lines.push(
+        (node.content ?? [])
+          .map((child) => {
+            const inline = child as { type?: string; text?: string };
+            return inline.type === 'hardBreak' ? '\n' : (inline.text ?? '');
+          })
+          .join(''),
+      );
+      return;
+    }
+    (node.content ?? []).forEach(visit);
+  };
+  visit(content);
+  return lines.join('\n');
+}
+
+function countWords(text: string): number {
+  return text.split(/\s+/u).filter((token) => /[\p{L}\p{N}]/u.test(token)).length;
 }
 
 /** Livro de exemplo, com a estrutura dada em `nodes`. */
@@ -41,6 +94,8 @@ export interface NodeSeed {
   kind: NodeKind;
   title: string;
   summary?: string;
+  /** Texto já salvo do item, um parágrafo por linha. Só para folhas. */
+  text?: string;
   children?: NodeSeed[];
 }
 
@@ -57,6 +112,8 @@ function allowed(kind: NodeKind, parent: NodeKind | null): boolean {
 export class FakeManuscript {
   private books: StoredBook[] = [];
   private nodes: StoredNode[] = [];
+  private documents = new Map<string, StoredDocument>();
+  private tampered = new Set<string>();
   private created = 0;
   /** Problemas que a verificação de estrutura deve devolver. */
   structureProblems: StructureProblem[] = [];
@@ -93,6 +150,12 @@ export class FakeManuscript {
             deletedAt: null,
             deletedWith: null,
           });
+          if (item.text !== undefined) {
+            this.documents.set(
+              item.id,
+              this.toStored(textContent(item.text), 1, '2026-11-20T09:15:00Z'),
+            );
+          }
           add(item.children ?? [], item.id);
         });
       };
@@ -129,6 +192,9 @@ export class FakeManuscript {
       partCount: count('part'),
       chapterCount: count('chapter'),
       sceneCount: count('scene'),
+      wordCount: this.nodes
+        .filter((node) => node.bookId === book.id && node.deletedAt === null)
+        .reduce((total, node) => total + (this.documents.get(node.id)?.wordCount ?? 0), 0),
     };
   }
 
@@ -193,6 +259,18 @@ export class FakeManuscript {
       position: node.position,
       createdAt: node.createdAt,
       updatedAt: node.updatedAt,
+      wordCount: this.documents.get(node.id)?.wordCount ?? 0,
+    };
+  }
+
+  private toStored(content: unknown, revision: number, updatedAt: string): StoredDocument {
+    const text = plainText(content);
+    return {
+      content,
+      revision,
+      wordCount: text.split('\n').reduce((total, line) => total + countWords(line), 0),
+      charCount: Array.from(text.replaceAll('\n', '')).length,
+      updatedAt,
     };
   }
 
@@ -287,6 +365,11 @@ export class FakeManuscript {
       deletedAt: null,
       deletedWith: null,
     };
+    const inherited = input.parentId === null ? undefined : this.documents.get(input.parentId);
+    if (input.kind === 'scene' && input.parentId !== null && node.position === 0 && inherited) {
+      this.documents.delete(input.parentId);
+      this.documents.set(node.id, inherited);
+    }
     this.nodes.push(node);
     return this.visible(node);
   }
@@ -418,6 +501,69 @@ export class FakeManuscript {
     return count;
   }
 
+  // ------------------------------------------------------------------ textos
+
+  private textHolder(nodeId: string): StoredNode {
+    const node = this.liveNode(nodeId);
+    if (node.kind === 'part' || this.siblings(node.bookId, node.id).length > 0) {
+      fail('VALIDATION', 'invalid value for `nodeId`: the item has no text of its own');
+    }
+    return node;
+  }
+
+  getDocument(nodeId: string): TextDocument {
+    this.textHolder(nodeId);
+    const stored = this.documents.get(nodeId);
+    return {
+      nodeId,
+      content: structuredClone(stored?.content ?? EMPTY_CONTENT),
+      schemaVersion: 1,
+      revision: stored?.revision ?? 0,
+      wordCount: stored?.wordCount ?? 0,
+      charCount: stored?.charCount ?? 0,
+      updatedAt: stored?.updatedAt ?? null,
+      intact: !this.tampered.has(nodeId),
+    };
+  }
+
+  saveDocument(nodeId: string, baseRevision: number, content: unknown): DocumentSaved {
+    this.textHolder(nodeId);
+    const current = this.documents.get(nodeId)?.revision ?? 0;
+    if (current !== baseRevision) {
+      fail(
+        'CONFLICT',
+        `document \`${nodeId}\` is at revision ${String(current)}, but the change was based on revision ${String(baseRevision)}`,
+      );
+    }
+    const stored = this.toStored(structuredClone(content), current + 1, this.now);
+    this.documents.set(nodeId, stored);
+    this.tampered.delete(nodeId);
+    return {
+      nodeId,
+      revision: stored.revision,
+      wordCount: stored.wordCount,
+      charCount: stored.charCount,
+      updatedAt: stored.updatedAt,
+    };
+  }
+
+  /** O texto gravado de um item, como texto simples (para conferir nos testes). */
+  storedText(nodeId: string): string | undefined {
+    const stored = this.documents.get(nodeId);
+    return stored ? plainText(stored.content) : undefined;
+  }
+
+  /** Simula outra gravação do mesmo texto, feita fora desta tela. */
+  saveElsewhere(nodeId: string, text: string): void {
+    const current = this.documents.get(nodeId)?.revision ?? 0;
+    this.documents.set(nodeId, this.toStored(textContent(text), current + 1, this.now));
+  }
+
+  /** Simula um texto alterado por fora do aplicativo. */
+  markTampered(nodeId: string): void {
+    this.tampered.add(nodeId);
+  }
+
   /** Atende um comando de conteúdo; `undefined` se o comando não é daqui. */
   handle(command: string, args: Record<string, unknown>): unknown {
     const text = (key: string) => args[key] as string;
@@ -454,6 +600,10 @@ export class FakeManuscript {
         return this.emptyTrash();
       case 'project_check_structure':
         return this.structureProblems;
+      case 'document_get':
+        return this.getDocument(text('nodeId'));
+      case 'document_save':
+        return this.saveDocument(text('nodeId'), args.baseRevision as number, args.content);
       default:
         return undefined;
     }

@@ -8,6 +8,7 @@ use std::path::{Path, PathBuf};
 
 use author_core::ErrorCode;
 use author_core::application::diagnostics::DatabaseDiagnostics;
+use author_core::domain::document::{DocumentSaved, TextDocument};
 use author_core::domain::manuscript::{
     Book, BookDetails, BookOutline, ManuscriptNode, NewNode, NodeDetails, NodeKind,
     StructureProblem, StructureProblemKind, TrashItem, TrashKind,
@@ -55,6 +56,8 @@ fn generate() -> String {
         TrashItem::decl(&config),
         StructureProblemKind::decl(&config),
         StructureProblem::decl(&config),
+        TextDocument::decl(&config),
+        DocumentSaved::decl(&config),
     ];
 
     let mut output = String::from(HEADER);

@@ -54,6 +54,7 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             commands::app::app_bootstrap,
+            commands::app::app_close_window,
             commands::settings::settings_get_appearance,
             commands::settings::settings_set_theme,
             commands::diagnostics::diagnostics_get,
@@ -82,6 +83,8 @@ pub fn run() {
             commands::manuscript::trash_purge,
             commands::manuscript::trash_empty,
             commands::manuscript::project_check_structure,
+            commands::manuscript::document_get,
+            commands::manuscript::document_save,
         ])
         .run(tauri::generate_context!());
 

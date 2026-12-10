@@ -81,16 +81,16 @@ documentação atualizada e CI verde no Windows.
 
 ### Etapa 1.2: verificação
 
-| Critério                                                              | Verificação                             | Resultado                |
-| --------------------------------------------------------------------- | --------------------------------------- | ------------------------ |
-| Criar, editar, ordenar, arquivar e excluir livros                     | Testes do núcleo, de interface e E2E    | Passou (Linux)           |
-| Criar partes, capítulos e cenas; editar título e resumo               | Testes do núcleo, de interface e E2E    | Passou (Linux)           |
-| A hierarquia é garantida pelo núcleo e pelo banco                     | Testes do núcleo                        | Passou                   |
-| Reordenar por menu e por teclado, sem perder o foco                   | Testes de interface e E2E               | Passou (Linux)           |
-| Reordenar por arrastar e soltar; soltura inválida não muda nada       | E2E, com ações reais de ponteiro        | Passou (Linux)           |
-| Excluir vai para a lixeira, com o que há dentro; desfazer e restaurar | Testes do núcleo, de interface e E2E    | Passou (Linux)           |
-| Apagar de vez e esvaziar a lixeira pedem confirmação                  | Testes de interface e E2E               | Passou (Linux)           |
-| O verificador encontra cada tipo de problema e não altera nada        | Testes do núcleo                        | Passou                   |
-| Projetos da etapa 1.1 ganham as tabelas novas sem perda, com backup   | Teste do núcleo                         | Passou                   |
-| A estrutura persiste depois de reiniciar o aplicativo                 | E2E                                     | Passou (Linux)           |
-| Tudo acima no Windows                                                 | CI (compilação, testes e ponta a ponta) | Ver `DEVELOPMENT_LOG.md` |
+| Critério                                                              | Verificação                             | Resultado               |
+| --------------------------------------------------------------------- | --------------------------------------- | ----------------------- |
+| Criar, editar, ordenar, arquivar e excluir livros                     | Testes do núcleo, de interface e E2E    | Passou (Linux)          |
+| Criar partes, capítulos e cenas; editar título e resumo               | Testes do núcleo, de interface e E2E    | Passou (Linux)          |
+| A hierarquia é garantida pelo núcleo e pelo banco                     | Testes do núcleo                        | Passou                  |
+| Reordenar por menu e por teclado, sem perder o foco                   | Testes de interface e E2E               | Passou (Linux)          |
+| Reordenar por arrastar e soltar; soltura inválida não muda nada       | E2E, com ações reais de ponteiro        | Passou (Linux)          |
+| Excluir vai para a lixeira, com o que há dentro; desfazer e restaurar | Testes do núcleo, de interface e E2E    | Passou (Linux)          |
+| Apagar de vez e esvaziar a lixeira pedem confirmação                  | Testes de interface e E2E               | Passou (Linux)          |
+| O verificador encontra cada tipo de problema e não altera nada        | Testes do núcleo                        | Passou                  |
+| Projetos da etapa 1.1 ganham as tabelas novas sem perda, com backup   | Teste do núcleo                         | Passou                  |
+| A estrutura persiste depois de reiniciar o aplicativo                 | E2E                                     | Passou (Linux)          |
+| Tudo acima no Windows                                                 | CI (compilação, testes e ponta a ponta) | Passou (CI, 2026-12-10) |

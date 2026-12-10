@@ -8,6 +8,7 @@ export type {
   CommandError,
   DatabaseDiagnostics,
   DiagnosticsReport,
+  DocumentSaved,
   ErrorCode,
   ManuscriptNode,
   NewNode,
@@ -17,9 +18,11 @@ export type {
   ProjectSummary,
   StructureProblem,
   StructureProblemKind,
+  TextDocument,
   Theme,
   TrashItem,
   TrashKind,
 } from './bindings';
 export { useBootstrap } from './hooks';
+export { onCloseRequested } from './lifecycle';
 export { queryKeys } from './query-keys';

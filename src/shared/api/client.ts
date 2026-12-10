@@ -14,6 +14,7 @@ import type {
   BootstrapInfo,
   CommandError,
   DiagnosticsReport,
+  DocumentSaved,
   ErrorCode,
   ManuscriptNode,
   NewNode,
@@ -21,6 +22,7 @@ import type {
   ProjectDetails,
   ProjectSummary,
   StructureProblem,
+  TextDocument,
   Theme,
   TrashItem,
 } from './bindings';
@@ -74,6 +76,7 @@ async function call<T>(command: string, args?: Record<string, unknown>): Promise
 
 export const commands = {
   appBootstrap: () => call<BootstrapInfo>('app_bootstrap'),
+  appCloseWindow: () => call<null>('app_close_window'),
   settingsGetAppearance: () => call<AppearanceSettings>('settings_get_appearance'),
   settingsSetTheme: (theme: Theme) => call<AppearanceSettings>('settings_set_theme', { theme }),
   diagnosticsGet: () => call<DiagnosticsReport>('diagnostics_get'),
@@ -116,6 +119,11 @@ export const commands = {
     call<ManuscriptNode>('manuscript_move_node', { projectId, id, parentId, index }),
   manuscriptDeleteNode: (projectId: string, id: string) =>
     call<null>('manuscript_delete_node', { projectId, id }),
+
+  documentGet: (projectId: string, nodeId: string) =>
+    call<TextDocument>('document_get', { projectId, nodeId }),
+  documentSave: (projectId: string, nodeId: string, baseRevision: number, content: unknown) =>
+    call<DocumentSaved>('document_save', { projectId, nodeId, baseRevision, content }),
 
   trashList: (projectId: string) => call<TrashItem[]>('trash_list', { projectId }),
   trashRestore: (projectId: string, id: string) => call<null>('trash_restore', { projectId, id }),

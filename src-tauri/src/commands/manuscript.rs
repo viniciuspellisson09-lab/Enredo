@@ -1,8 +1,9 @@
-//! Livros, estrutura do manuscrito e lixeira de um projeto.
+//! Livros, estrutura do manuscrito, textos e lixeira de um projeto.
 //!
 //! Todo comando informa o projeto pelo identificador; o núcleo abre o projeto
 //! se ele ainda não estiver em uso. Nenhum caminho vem da interface.
 
+use author_core::domain::document::{DocumentSaved, TextDocument};
 use author_core::domain::manuscript::{
     Book, BookDetails, BookOutline, ManuscriptNode, NewNode, NodeDetails, StructureProblem,
     TrashItem,
@@ -180,4 +181,32 @@ pub async fn project_check_structure(
 ) -> CommandResult<Vec<StructureProblem>> {
     let manuscript = state.core()?.library().manuscript(&project_id).await?;
     Ok(manuscript.check_structure().await?)
+}
+
+/// O texto de um capítulo sem cenas ou de uma cena, para edição.
+#[tauri::command]
+pub async fn document_get(
+    state: State<'_, AppState>,
+    project_id: String,
+    node_id: String,
+) -> CommandResult<TextDocument> {
+    let manuscript = state.core()?.library().manuscript(&project_id).await?;
+    Ok(manuscript.document(&node_id).await?)
+}
+
+/// Salva um texto. `base_revision` é a revisão que a interface tinha em mãos;
+/// se o texto gravado está em outra, o comando falha com `CONFLICT` e nada é
+/// sobrescrito. O conteúdo é conferido pelo núcleo antes de ser gravado.
+#[tauri::command]
+pub async fn document_save(
+    state: State<'_, AppState>,
+    project_id: String,
+    node_id: String,
+    base_revision: u32,
+    content: serde_json::Value,
+) -> CommandResult<DocumentSaved> {
+    let manuscript = state.core()?.library().manuscript(&project_id).await?;
+    Ok(manuscript
+        .save_document(&node_id, base_revision, &content)
+        .await?)
 }

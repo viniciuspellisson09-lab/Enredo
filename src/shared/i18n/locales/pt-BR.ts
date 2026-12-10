@@ -129,6 +129,8 @@ export const ptBR = {
         CYCLE: 'Itens que apontam um para o outro em círculo',
         PARENT_IN_TRASH: 'Item visível dentro de um lugar que está na lixeira',
         POSITION_OUT_OF_SEQUENCE: 'Ordem com salto ou repetição',
+        TEXT_OUTSIDE_LEAF: 'Texto guardado em um item que não deveria ter texto próprio',
+        TEXT_INTEGRITY: 'Texto alterado fora do Enredo',
       },
     },
   },
@@ -345,6 +347,7 @@ export const ptBR = {
   errors: {
     VALIDATION: 'Um valor informado não é válido.',
     NOT_FOUND: 'O item não foi encontrado. Ele pode ter sido movido ou removido.',
+    CONFLICT: 'O item foi alterado em outro lugar depois que você o abriu.',
     DATABASE_CORRUPTED:
       'O banco de dados do Enredo está corrompido ou não pôde ser lido. O arquivo não foi alterado.',
     DATABASE_NEWER_THAN_APP:
