@@ -17,8 +17,13 @@ author-core.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 tauri = { version = "2.13", features = [] }
+# Seletores de arquivo e de pasta, abertos só pelo lado Rust (nenhuma
+# permissão do plugin é concedida à interface).
+tauri-plugin-dialog = "2"
 tauri-plugin-opener = "2"
 tauri-plugin-single-instance = "2"
+time = { workspace = true, features = ["local-offset"] }
+tokio = { version = "1", features = ["time"] }
 tracing.workspace = true
 tracing-appender = "0.2"
 tracing-subscriber = { version = "0.3", features = ["fmt"] }

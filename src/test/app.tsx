@@ -9,6 +9,10 @@ import { createQueryClient } from '@/app/query-client';
 import { createAppRouter } from '@/app/router';
 import type {
   AppearanceSettings,
+  BackupCheck,
+  BackupEntry,
+  BackupOptions,
+  BackupSettingsView,
   BootstrapInfo,
   CommandError,
   DiagnosticsReport,
@@ -60,6 +64,23 @@ export function projectFixture(overrides: Partial<ProjectSummary> = {}): Project
   };
 }
 
+/** Backup de exemplo, do projeto de `projectFixture`. */
+export function backupFixture(overrides: Partial<BackupEntry> = {}): BackupEntry {
+  return {
+    fileName: 'a-casa-das-mares_2026-12-09_2130.enredo',
+    projectId: '0193a5b0-0000-7000-8000-000000000001',
+    projectName: 'A Casa das Marés',
+    kind: 'manual',
+    createdAt: '2026-12-09T21:30:00Z',
+    appVersion: '0.1.0',
+    sizeBytes: 48_128,
+    ...overrides,
+  };
+}
+
+/** Pasta de backups padrão na simulação. */
+export const FAKE_BACKUP_FOLDER = 'C:\\Users\\ana\\Documents\\Enredo\\Backups';
+
 /** Instante devolvido pela biblioteca simulada em criações e alterações. */
 export const FAKE_NOW = '2026-12-10T12:00:00Z';
 
@@ -81,6 +102,15 @@ export interface FakeCore {
   structureProblems?: StructureProblem[];
   /** Sessão anterior do projeto que não terminou normalmente. */
   previousSession?: PreviousSession | null;
+  /** Backups na pasta de backups. */
+  backups?: BackupEntry[];
+  /** Backups da pasta que o núcleo recusaria, com o motivo. */
+  invalidBackups?: Record<string, BackupCheck & { status: 'invalid' }>;
+  /** O que o seletor de arquivos devolve ao importar (`null`: cancelado). */
+  chosenBackup?: BackupCheck | null;
+  /** O que o seletor de pastas devolve (`null`: cancelado). */
+  chosenFolder?: string | null;
+  backupSettings?: Partial<BackupSettingsView>;
   /** Comandos que falham com o erro indicado, como o núcleo falharia. */
   failures?: Partial<Record<string, CommandError>>;
 }
@@ -103,6 +133,15 @@ export function renderApp({
     projects: (core.projects ?? []).map((project) => ({ ...project })),
     created: 0,
     previousSession: core.previousSession ?? null,
+    backups: (core.backups ?? []).map((backup) => ({ ...backup })),
+    backupSettings: {
+      autoEnabled: true,
+      keep: 10,
+      folder: FAKE_BACKUP_FOLDER,
+      customFolder: false,
+      ...core.backupSettings,
+    } satisfies BackupSettingsView,
+    pendingRestores: new Map<string, BackupEntry>(),
   };
   const calls: { command: string; args: unknown }[] = [];
   // Um único projeto com conteúdo basta para os testes de interface.
@@ -199,6 +238,90 @@ export function renderApp({
         return null;
       case 'app_close_window':
         return null;
+      case 'backups_list': {
+        const { projectId } = args as { projectId: string };
+        findProject(projectId);
+        return state.backups.filter((backup) => backup.projectId === projectId);
+      }
+      case 'backup_create': {
+        const project = findProject((args as { projectId: string }).projectId);
+        const backup = backupFixture({
+          fileName: `backup-${String(state.backups.length + 1)}.enredo`,
+          projectId: project.id,
+          projectName: project.name,
+          createdAt: FAKE_NOW,
+        });
+        state.backups.unshift(backup);
+        return { ...backup };
+      }
+      case 'backup_check': {
+        const { fileName } = args as { fileName: string };
+        const invalid = core.invalidBackups?.[fileName];
+        if (invalid) return invalid;
+        const backup = state.backups.find((candidate) => candidate.fileName === fileName);
+        // eslint-disable-next-line @typescript-eslint/only-throw-error -- o Tauri rejeita com o objeto de erro do comando
+        if (!backup) throw commandError('NOT_FOUND', `backup \`${fileName}\` was not found`);
+        const token = `token-${fileName}`;
+        state.pendingRestores.set(token, backup);
+        return { status: 'valid', token, backup: { ...backup } } satisfies BackupCheck;
+      }
+      case 'backup_choose_file': {
+        const chosen = core.chosenBackup ?? null;
+        if (chosen?.status === 'valid') state.pendingRestores.set(chosen.token, chosen.backup);
+        return chosen;
+      }
+      case 'backup_restore': {
+        const { token, name } = args as { token: string; name: string };
+        const backup = state.pendingRestores.get(token);
+        // eslint-disable-next-line @typescript-eslint/only-throw-error -- o Tauri rejeita com o objeto de erro do comando
+        if (!backup) throw commandError('NOT_FOUND', `restore \`${token}\` was not found`);
+        state.pendingRestores.delete(token);
+        return addProject({ name, description: '', genre: '' });
+      }
+      case 'backups_open_folder':
+        return null;
+      case 'library_delete_project': {
+        const { id, confirmName } = args as { id: string; confirmName: string };
+        const project = findProject(id);
+        if (confirmName.trim() !== project.name) {
+          // eslint-disable-next-line @typescript-eslint/only-throw-error -- o Tauri rejeita com o objeto de erro do comando
+          throw commandError('VALIDATION', 'confirmName: does not match the project name');
+        }
+        const backup = backupFixture({
+          fileName: 'final_antes-de-excluir.enredo',
+          projectId: project.id,
+          projectName: project.name,
+          kind: 'beforeDelete',
+          createdAt: FAKE_NOW,
+        });
+        state.backups.unshift(backup);
+        state.projects = state.projects.filter((candidate) => candidate.id !== id);
+        return { ...backup };
+      }
+      case 'settings_get_backup':
+        return { ...state.backupSettings };
+      case 'settings_set_backup_options': {
+        const { options } = args as { options: BackupOptions };
+        if (options.keep < 1 || options.keep > 100) {
+          // eslint-disable-next-line @typescript-eslint/only-throw-error -- o Tauri rejeita com o objeto de erro do comando
+          throw commandError('VALIDATION', 'keep: out of range');
+        }
+        state.backupSettings = { ...state.backupSettings, ...options };
+        return { ...state.backupSettings };
+      }
+      case 'settings_choose_backup_folder': {
+        const folder = core.chosenFolder ?? null;
+        if (folder === null) return null;
+        state.backupSettings = { ...state.backupSettings, folder, customFolder: true };
+        return { ...state.backupSettings };
+      }
+      case 'settings_reset_backup_folder':
+        state.backupSettings = {
+          ...state.backupSettings,
+          folder: FAKE_BACKUP_FOLDER,
+          customFolder: false,
+        };
+        return { ...state.backupSettings };
       default: {
         const result = manuscript.handle(command, (args ?? {}) as Record<string, unknown>);
         if (result === undefined) throw new Error(`comando inesperado: ${command}`);

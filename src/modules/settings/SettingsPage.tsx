@@ -2,6 +2,7 @@ import { useSearch } from '@tanstack/react-router';
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { BackupSettingsSection } from '@/modules/backup';
 import { Page, PageHeader } from '@/shared/ui/page';
 import { Separator } from '@/shared/ui/separator';
 
@@ -23,6 +24,8 @@ export function SettingsPage() {
     <Page>
       <PageHeader title={t('settings.title')} description={t('settings.description')} />
       <AppearanceSection />
+      <Separator />
+      <BackupSettingsSection />
       <Separator />
       <DiagnosticsSection />
     </Page>

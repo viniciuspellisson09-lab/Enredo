@@ -44,6 +44,17 @@ const APP_COMMANDS: &[&str] = &[
     "version_restore",
     "project_previous_session",
     "project_dismiss_previous_session",
+    "backups_list",
+    "backup_create",
+    "backup_check",
+    "backup_choose_file",
+    "backup_restore",
+    "backups_open_folder",
+    "library_delete_project",
+    "settings_get_backup",
+    "settings_set_backup_options",
+    "settings_choose_backup_folder",
+    "settings_reset_backup_folder",
 ];
 
 fn main() {

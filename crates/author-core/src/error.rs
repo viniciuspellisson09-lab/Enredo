@@ -19,6 +19,8 @@ pub enum ErrorCode {
     Database,
     Io,
     StoredDataInvalid,
+    /// O arquivo escolhido não é um backup do Enredo que possa ser restaurado.
+    InvalidBackup,
     Internal,
 }
 
@@ -76,6 +78,11 @@ pub enum CoreError {
         source: std::io::Error,
     },
 
+    #[error("the backup file cannot be restored: {problem:?}")]
+    InvalidBackup {
+        problem: crate::domain::backup::BackupProblem,
+    },
+
     #[error("stored data is invalid in {context}")]
     StoredDataInvalid {
         context: String,
@@ -96,6 +103,7 @@ impl CoreError {
             Self::Database(_) => ErrorCode::Database,
             Self::Io { .. } => ErrorCode::Io,
             Self::StoredDataInvalid { .. } => ErrorCode::StoredDataInvalid,
+            Self::InvalidBackup { .. } => ErrorCode::InvalidBackup,
         }
     }
 

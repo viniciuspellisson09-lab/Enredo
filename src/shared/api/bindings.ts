@@ -6,7 +6,7 @@ export type Theme = "dark" | "light";
 
 export type AppearanceSettings = { theme: Theme, };
 
-export type ErrorCode = "VALIDATION" | "NOT_FOUND" | "CONFLICT" | "DATABASE_CORRUPTED" | "DATABASE_NEWER_THAN_APP" | "MIGRATION_FAILED" | "DATABASE" | "IO" | "STORED_DATA_INVALID" | "INTERNAL";
+export type ErrorCode = "VALIDATION" | "NOT_FOUND" | "CONFLICT" | "DATABASE_CORRUPTED" | "DATABASE_NEWER_THAN_APP" | "MIGRATION_FAILED" | "DATABASE" | "IO" | "STORED_DATA_INVALID" | "INVALID_BACKUP" | "INTERNAL";
 
 export type CommandError = { code: ErrorCode, message: string, };
 
@@ -170,3 +170,27 @@ export type PreviousSession = { startedAt: string,
  * Textos salvos durante aquela sessão, do mais recente para o mais antigo.
  */
 changedTexts: Array<ChangedText>, };
+
+export type BackupKind = "manual" | "auto" | "beforeDelete";
+
+export type BackupEntry = { 
+/**
+ * Nome do arquivo, sem pasta.
+ */
+fileName: string, projectId: string, projectName: string, kind: BackupKind, createdAt: string, appVersion: string, sizeBytes: number, };
+
+export type BackupProblem = "notAnArchive" | "missingManifest" | "invalidManifest" | "unsupportedFormat" | "unexpectedEntry" | "tooLarge" | "checksumMismatch" | "newerThanApp" | "damagedDatabase";
+
+export type BackupCheck = { "status": "valid", token: string, backup: BackupEntry, } | { "status": "invalid", fileName: string, problem: BackupProblem, };
+
+export type BackupSettingsView = { autoEnabled: boolean, keep: number, 
+/**
+ * Pasta em uso, para mostrar.
+ */
+folder: string, 
+/**
+ * `false` quando é a pasta padrão.
+ */
+customFolder: boolean, };
+
+export type BackupOptions = { autoEnabled: boolean, keep: number, };

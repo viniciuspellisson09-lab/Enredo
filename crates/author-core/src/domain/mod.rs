@@ -1,5 +1,6 @@
 //! Entidades, regras e contratos. Nada aqui conhece SQL ou Tauri.
 
+pub mod backup;
 pub mod document;
 pub mod id;
 pub mod manuscript;

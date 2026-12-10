@@ -59,3 +59,34 @@ export function useForgetMissingProject() {
     onSuccess: () => refreshAfterChange(queryClient),
   });
 }
+
+/** Abre o seletor de arquivos do sistema e confere o backup escolhido. */
+export function useChooseBackupFile() {
+  return useMutation({ mutationFn: commands.backupChooseFile });
+}
+
+/** Confere um backup da pasta de backups, pelo nome do arquivo. */
+export function useCheckBackup() {
+  return useMutation({ mutationFn: (fileName: string) => commands.backupCheck(fileName) });
+}
+
+export function useRestoreBackup() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ token, name }: { token: string; name: string }) =>
+      commands.backupRestore(token, name),
+    onSuccess: (project) => refreshAfterChange(queryClient, project),
+  });
+}
+
+/** Exclui o projeto depois do backup final, que é devolvido. */
+export function useDeleteProject() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, confirmName }: { id: string; confirmName: string }) =>
+      commands.libraryDeleteProject(id, confirmName),
+    // Só a lista muda. As consultas do projeto excluído (ainda na tela, até
+    // o autor sair dela) não são refeitas: o núcleo responderia NOT_FOUND.
+    onSuccess: () => refreshAfterChange(queryClient),
+  });
+}

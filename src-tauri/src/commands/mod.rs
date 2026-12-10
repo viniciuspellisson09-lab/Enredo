@@ -2,6 +2,7 @@
 //! tipados, delegam ao núcleo e convertem erros para o contrato da interface.
 
 pub mod app;
+pub mod backup;
 pub mod diagnostics;
 pub mod history;
 pub mod library;

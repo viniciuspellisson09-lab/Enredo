@@ -9,6 +9,9 @@ use tauri::{AppHandle, Manager};
 /// Usada pelos testes de ponta a ponta para isolar cada execução.
 pub const DATA_DIR_OVERRIDE: &str = "ENREDO_DATA_DIR";
 
+/// Nome da pasta de backups.
+const BACKUP_DIR_NAME: &str = "Backups";
+
 #[derive(Debug, Clone)]
 pub struct AppPaths {
     /// Onde fica o `app.db`.
@@ -17,6 +20,8 @@ pub struct AppPaths {
     pub library_dir: PathBuf,
     /// Onde ficam os arquivos de log.
     pub log_dir: PathBuf,
+    /// Pasta padrão dos backups (Documentos\\Enredo\\Backups).
+    pub default_backup_dir: PathBuf,
 }
 
 impl AppPaths {
@@ -26,6 +31,7 @@ impl AppPaths {
             return Ok(Self {
                 log_dir: root.join("logs"),
                 library_dir: root.join(LIBRARY_DIR),
+                default_backup_dir: root.join(BACKUP_DIR_NAME),
                 data_dir: root,
             });
         }
@@ -35,6 +41,12 @@ impl AppPaths {
             // bancos em uso e não devem acompanhar um perfil móvel.
             library_dir: app.path().app_local_data_dir()?.join(LIBRARY_DIR),
             log_dir: app.path().app_log_dir()?,
+            // Uma pasta visível, fácil de achar e de copiar (plano da FASE 1).
+            default_backup_dir: app
+                .path()
+                .document_dir()?
+                .join("Enredo")
+                .join(BACKUP_DIR_NAME),
         })
     }
 }

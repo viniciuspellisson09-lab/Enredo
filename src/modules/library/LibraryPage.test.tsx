@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
-import { commandError, projectFixture, renderApp } from '@/test/app';
+import { backupFixture, commandError, projectFixture, renderApp } from '@/test/app';
 
 const mares = projectFixture();
 const arquivado = projectFixture({
@@ -327,5 +327,105 @@ describe('Biblioteca › abrir projeto', () => {
       await screen.findByRole('heading', { level: 1, name: 'A Casa das Marés' }),
     ).toBeInTheDocument();
     expect(callsTo('project_open')).toHaveLength(1);
+  });
+});
+
+describe('Biblioteca › importar backup', () => {
+  const backup = backupFixture({ projectName: 'Ventos do Sul' });
+
+  it('restaura o arquivo escolhido como projeto novo e abre esse projeto', async () => {
+    const { user, callsTo } = renderApp({
+      core: {
+        projects: [mares],
+        chosenBackup: { status: 'valid', token: 'escolhido', backup },
+      },
+    });
+
+    await user.click(await screen.findByRole('button', { name: 'Importar backup' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Restaurar backup' });
+    expect(within(dialog).getByRole('textbox', { name: 'Nome do novo projeto' })).toHaveValue(
+      'Ventos do Sul (restaurado)',
+    );
+    await user.click(within(dialog).getByRole('button', { name: 'Restaurar' }));
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Ventos do Sul (restaurado)' }),
+    ).toBeInTheDocument();
+    expect(callsTo('backup_choose_file')).toHaveLength(1);
+    expect(callsTo('backup_restore')).toEqual([
+      {
+        command: 'backup_restore',
+        args: { token: 'escolhido', name: 'Ventos do Sul (restaurado)' },
+      },
+    ]);
+  });
+
+  it('também está disponível com a biblioteca vazia', async () => {
+    renderApp({ core: { chosenBackup: { status: 'valid', token: 'escolhido', backup } } });
+
+    expect(await screen.findByText('Nenhum projeto ainda')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Importar backup' })).toBeInTheDocument();
+  });
+
+  it('cancelar o seletor de arquivos não faz nada', async () => {
+    const { user, callsTo } = renderApp({ core: { projects: [mares], chosenBackup: null } });
+
+    await user.click(await screen.findByRole('button', { name: 'Importar backup' }));
+
+    await waitFor(() => {
+      expect(callsTo('backup_choose_file')).toHaveLength(1);
+    });
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('um arquivo recusado mostra o motivo em português', async () => {
+    const { user, callsTo } = renderApp({
+      core: {
+        projects: [mares],
+        chosenBackup: { status: 'invalid', fileName: 'velho.enredo', problem: 'newerThanApp' },
+      },
+    });
+
+    await user.click(await screen.findByRole('button', { name: 'Importar backup' }));
+
+    const dialog = await screen.findByRole('dialog', {
+      name: 'Este backup não pode ser restaurado',
+    });
+    expect(within(dialog).getByRole('alert')).toHaveTextContent(
+      'O backup foi feito por uma versão mais nova do Enredo. Atualize o aplicativo para restaurá-lo.',
+    );
+    expect(callsTo('backup_restore')).toHaveLength(0);
+  });
+});
+
+describe('Biblioteca › excluir projeto', () => {
+  it('o menu do cartão exclui depois de digitar o nome, e o cartão some', async () => {
+    const { user } = renderApp({ core: { projects: [mares, arquivado] } });
+
+    await user.click(await screen.findByRole('button', { name: 'Ações de A Casa das Marés' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Excluir projeto…' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Excluir projeto' });
+    await user.type(
+      within(dialog).getByRole('textbox', { name: 'Para confirmar, digite o nome do projeto' }),
+      'A Casa das Marés',
+    );
+    await user.click(within(dialog).getByRole('button', { name: 'Excluir projeto' }));
+
+    const done = await screen.findByRole('dialog', { name: 'Projeto excluído' });
+    await user.click(within(done).getByRole('button', { name: 'Entendi' }));
+
+    await waitFor(() => {
+      expect(screen.queryByRole('link', { name: 'A Casa das Marés' })).not.toBeInTheDocument();
+    });
+    expect(screen.getByRole('heading', { level: 3, name: 'Cartas ao Vento' })).toBeInTheDocument();
+  });
+
+  it('um projeto sem pasta não oferece excluir, só remover da lista', async () => {
+    const { user } = renderApp({ core: { projects: [semPasta] } });
+
+    await user.click(await screen.findByRole('button', { name: 'Ações de Rascunhos Perdidos' }));
+    expect(await screen.findByRole('menuitem', { name: 'Remover da biblioteca' })).toBeVisible();
+    expect(screen.queryByRole('menuitem', { name: 'Excluir projeto…' })).not.toBeInTheDocument();
   });
 });

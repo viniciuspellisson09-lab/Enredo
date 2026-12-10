@@ -43,6 +43,7 @@ técnica, em inglês, e aparece apenas em "Detalhes técnicos".
 | `DATABASE`                | Falha de acesso ao banco                                  |
 | `IO`                      | Falha de leitura ou escrita em disco                      |
 | `STORED_DATA_INVALID`     | Dado salvo em formato inválido                            |
+| `INVALID_BACKUP`          | Backup danificado ou incompatível; nada foi criado        |
 | `INTERNAL`                | Erro inesperado                                           |
 
 Se o núcleo não iniciou, todos os comandos que dependem dele devolvem o erro da inicialização.
@@ -306,3 +307,61 @@ type PreviousSession = { startedAt: string; changedTexts: ChangedText[] };
 
 Antes de criar ou restaurar uma versão, a interface salva o que estiver pendente; se não
 conseguir, não pede nada ao núcleo e avisa.
+
+### Backups, restauração e exclusão de projeto (FASE 1, etapa 1.5)
+
+```ts
+type BackupKind = 'manual' | 'auto' | 'beforeDelete';
+
+type BackupEntry = {
+  fileName: string; // só o nome, sem pasta
+  projectId: string;
+  projectName: string;
+  kind: BackupKind;
+  createdAt: string;
+  appVersion: string;
+  sizeBytes: number;
+};
+
+type BackupProblem =
+  | 'notAnArchive'
+  | 'missingManifest'
+  | 'invalidManifest'
+  | 'unsupportedFormat'
+  | 'unexpectedEntry'
+  | 'tooLarge'
+  | 'checksumMismatch'
+  | 'newerThanApp'
+  | 'damagedDatabase';
+
+type BackupCheck =
+  | { status: 'valid'; token: string; backup: BackupEntry }
+  | { status: 'invalid'; fileName: string; problem: BackupProblem };
+
+type BackupSettingsView = {
+  autoEnabled: boolean;
+  keep: number;
+  folder: string;
+  customFolder: boolean;
+};
+type BackupOptions = { autoEnabled: boolean; keep: number };
+```
+
+| Comando                                       | Devolve                      | Efeito                                                                                                                                                             |
+| --------------------------------------------- | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `backups_list({ projectId })`                 | `BackupEntry[]`              | Backups do projeto na pasta de backups, do mais recente para o mais antigo. Lê só o manifesto de cada arquivo.                                                     |
+| `backup_create({ projectId })`                | `BackupEntry`                | Backup manual agora.                                                                                                                                               |
+| `backup_check({ fileName })`                  | `BackupCheck`                | Confere por inteiro um backup da pasta de backups. Nome fora do padrão é `VALIDATION`; arquivo ausente, `NOT_FOUND`.                                               |
+| `backup_choose_file()`                        | `BackupCheck \| null`        | Abre o seletor de arquivos do sistema (filtro `.enredo`) e confere o escolhido. `null` se o autor cancelar.                                                        |
+| `backup_restore({ token, name })`             | `ProjectSummary`             | Restaura o backup conferido como projeto novo chamado `name`. O token vale uma vez. Confere tudo de novo ao extrair; falha é `INVALID_BACKUP` e nada é criado.     |
+| `backups_open_folder()`                       | `null`                       | Abre a pasta de backups no Explorador (cria se faltar).                                                                                                            |
+| `library_delete_project({ id, confirmName })` | `BackupEntry`                | Exige o nome exato (aparado). Faz o backup final (`beforeDelete`), fecha o projeto se aberto, apaga a pasta e tira do catálogo. Se o backup falha, nada é apagado. |
+| `settings_get_backup()`                       | `BackupSettingsView`         | Preferências de backup e a pasta em uso.                                                                                                                           |
+| `settings_set_backup_options({ options })`    | `BackupSettingsView`         | Liga ou desliga o automático e define quantos guardar (1 a 100; fora disso, `VALIDATION`).                                                                         |
+| `settings_choose_backup_folder()`             | `BackupSettingsView \| null` | Abre o seletor de pastas do sistema. Pasta dentro da biblioteca de projetos é `VALIDATION`. `null` se o autor cancelar.                                            |
+| `settings_reset_backup_folder()`              | `BackupSettingsView`         | Volta à pasta padrão (`Documentos\Enredo\Backups`).                                                                                                                |
+
+A interface nunca envia caminhos: arquivos e pastas vêm dos seletores do sistema, abertos pelo
+lado Rust, e os backups da pasta são identificados só pelo nome do arquivo. O backup automático
+não tem comando: a casca pergunta ao núcleo a cada 5 minutos se ele é devido, e o núcleo também o
+faz ao fechar um projeto alterado.

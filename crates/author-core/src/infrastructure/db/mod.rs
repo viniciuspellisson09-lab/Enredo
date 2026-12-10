@@ -45,6 +45,11 @@ impl DatabaseKind {
             Self::Project => &PROJECT_MIGRATOR,
         }
     }
+
+    /// Última versão de estrutura que esta versão do aplicativo conhece.
+    pub fn latest_schema_version(self) -> i64 {
+        latest_version(self.migrator())
+    }
 }
 
 /// Resultado de `PRAGMA integrity_check` e `PRAGMA foreign_key_check`.

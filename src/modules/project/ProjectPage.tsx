@@ -1,16 +1,17 @@
 import { useQuery } from '@tanstack/react-query';
-import { Link, useParams } from '@tanstack/react-router';
-import { Archive, ArrowLeft, Pencil } from 'lucide-react';
+import { Link, useNavigate, useParams } from '@tanstack/react-router';
+import { Archive, ArrowLeft, Pencil, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { ProjectFormDialog, useSetProjectArchived } from '@/modules/library';
+import { ProjectBackupsSection } from '@/modules/backup';
+import { DeleteProjectDialog, ProjectFormDialog, useSetProjectArchived } from '@/modules/library';
 import { BooksSection, MaintenanceSection } from '@/modules/manuscript';
 import { commands, queryKeys, type ProjectSummary } from '@/shared/api';
 import { formatDate } from '@/shared/lib/format';
 import { Badge } from '@/shared/ui/badge';
 import { Button } from '@/shared/ui/button';
-import { Page } from '@/shared/ui/page';
+import { Page, PageSection } from '@/shared/ui/page';
 import { ErrorState, LoadingState } from '@/shared/ui/states';
 
 import { PreviousSessionNotice } from './PreviousSessionNotice';
@@ -31,7 +32,9 @@ function BackToLibrary() {
 function ProjectDetailsView({ project }: { project: ProjectSummary }) {
   const { t } = useTranslation();
   const [editing, setEditing] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const setArchived = useSetProjectArchived();
+  const navigate = useNavigate();
 
   return (
     <>
@@ -86,8 +89,35 @@ function ProjectDetailsView({ project }: { project: ProjectSummary }) {
       <PreviousSessionNotice projectId={project.id} />
       <BooksSection projectId={project.id} />
       <MaintenanceSection projectId={project.id} />
+      <ProjectBackupsSection projectId={project.id} />
+      <PageSection
+        id="excluir"
+        title={t('library.delete.title')}
+        description={t('project.deleteHint')}
+        actions={
+          <Button
+            variant="outline"
+            size="sm"
+            className="text-destructive"
+            onClick={() => {
+              setDeleting(true);
+            }}
+          >
+            <Trash2 aria-hidden="true" />
+            {t('library.delete.action')}
+          </Button>
+        }
+      />
 
       <ProjectFormDialog open={editing} onOpenChange={setEditing} project={project} />
+      <DeleteProjectDialog
+        project={deleting ? project : undefined}
+        leaveAfterDelete
+        onClose={(deleted) => {
+          setDeleting(false);
+          if (deleted) void navigate({ to: '/' });
+        }}
+      />
     </>
   );
 }
@@ -107,7 +137,9 @@ export function ProjectPage() {
     <Page>
       <BackToLibrary />
       {project.data ? (
-        <ProjectDetailsView project={project.data} />
+        // A chave recomeça a tela ao trocar de projeto (por exemplo, depois
+        // de restaurar um backup como projeto novo).
+        <ProjectDetailsView key={project.data.id} project={project.data} />
       ) : project.isError ? (
         <ErrorState
           error={project.error}

@@ -26,6 +26,12 @@ impl Fixture {
         let library = Library::new(
             ProjectCatalog::new(app_database.pool().clone()),
             dir.path().join("library"),
+            BackupPolicy {
+                dir: dir.path().join("Backups"),
+                auto_enabled: false,
+                keep: 3,
+                utc_offset: UtcOffset::UTC,
+            },
         )
         .unwrap();
         Self {
@@ -889,3 +895,5 @@ async fn a_duplicate_of_a_project_in_use_starts_without_its_session() {
         None
     );
 }
+
+mod backup;

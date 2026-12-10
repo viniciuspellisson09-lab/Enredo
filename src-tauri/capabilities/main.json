@@ -42,6 +42,17 @@
     "allow-version-create",
     "allow-version-restore",
     "allow-project-previous-session",
-    "allow-project-dismiss-previous-session"
+    "allow-project-dismiss-previous-session",
+    "allow-backups-list",
+    "allow-backup-create",
+    "allow-backup-check",
+    "allow-backup-choose-file",
+    "allow-backup-restore",
+    "allow-backups-open-folder",
+    "allow-library-delete-project",
+    "allow-settings-get-backup",
+    "allow-settings-set-backup-options",
+    "allow-settings-choose-backup-folder",
+    "allow-settings-reset-backup-folder"
   ]
 }

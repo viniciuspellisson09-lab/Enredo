@@ -33,7 +33,7 @@ export function PageSection({
   title: string;
   description?: string;
   actions?: ReactNode;
-  children: ReactNode;
+  children?: ReactNode;
 }) {
   const headingId = `${id}-heading`;
   return (

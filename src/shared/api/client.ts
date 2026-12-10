@@ -8,6 +8,10 @@ import { invoke } from '@tauri-apps/api/core';
 
 import type {
   AppearanceSettings,
+  BackupCheck,
+  BackupEntry,
+  BackupOptions,
+  BackupSettingsView,
   Book,
   BookDetails,
   BookOutline,
@@ -146,4 +150,22 @@ export const commands = {
   trashRestore: (projectId: string, id: string) => call<null>('trash_restore', { projectId, id }),
   trashPurge: (projectId: string, id: string) => call<null>('trash_purge', { projectId, id }),
   trashEmpty: (projectId: string) => call<number>('trash_empty', { projectId }),
+
+  backupsList: (projectId: string) => call<BackupEntry[]>('backups_list', { projectId }),
+  backupCreate: (projectId: string) => call<BackupEntry>('backup_create', { projectId }),
+  backupCheck: (fileName: string) => call<BackupCheck>('backup_check', { fileName }),
+  /** Abre o seletor de arquivos do sistema; `null` quando o autor cancela. */
+  backupChooseFile: () => call<BackupCheck | null>('backup_choose_file'),
+  backupRestore: (token: string, name: string) =>
+    call<ProjectSummary>('backup_restore', { token, name }),
+  backupsOpenFolder: () => call<null>('backups_open_folder'),
+  libraryDeleteProject: (id: string, confirmName: string) =>
+    call<BackupEntry>('library_delete_project', { id, confirmName }),
+  settingsGetBackup: () => call<BackupSettingsView>('settings_get_backup'),
+  settingsSetBackupOptions: (options: BackupOptions) =>
+    call<BackupSettingsView>('settings_set_backup_options', { options }),
+  /** Abre o seletor de pastas do sistema; `null` quando o autor cancela. */
+  settingsChooseBackupFolder: () =>
+    call<BackupSettingsView | null>('settings_choose_backup_folder'),
+  settingsResetBackupFolder: () => call<BackupSettingsView>('settings_reset_backup_folder'),
 } as const;

@@ -8,6 +8,7 @@ use std::path::{Path, PathBuf};
 
 use author_core::ErrorCode;
 use author_core::application::diagnostics::DatabaseDiagnostics;
+use author_core::domain::backup::{BackupCheck, BackupEntry, BackupKind, BackupProblem};
 use author_core::domain::document::{DocumentSaved, TextDocument};
 use author_core::domain::manuscript::{
     Book, BookDetails, BookOutline, ManuscriptNode, NewNode, NodeDetails, NodeKind,
@@ -15,7 +16,7 @@ use author_core::domain::manuscript::{
 };
 use author_core::domain::project::{ProjectDetails, ProjectSummary};
 use author_core::domain::session::{ChangedText, PreviousSession};
-use author_core::domain::settings::{AppearanceSettings, Theme};
+use author_core::domain::settings::{AppearanceSettings, BackupOptions, BackupSettingsView, Theme};
 use author_core::domain::version::{DocumentVersion, VersionContent, VersionKind};
 use ts_rs::{Config, TS};
 
@@ -65,6 +66,12 @@ fn generate() -> String {
         VersionContent::decl(&config),
         ChangedText::decl(&config),
         PreviousSession::decl(&config),
+        BackupKind::decl(&config),
+        BackupEntry::decl(&config),
+        BackupProblem::decl(&config),
+        BackupCheck::decl(&config),
+        BackupSettingsView::decl(&config),
+        BackupOptions::decl(&config),
     ];
 
     let mut output = String::from(HEADER);

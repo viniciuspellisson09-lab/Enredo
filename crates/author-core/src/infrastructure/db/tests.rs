@@ -620,3 +620,64 @@ async fn project_database_from_step_1_3_gains_history_and_keeps_its_texts() {
     assert_eq!(backups_in(dir.path()).len(), 1);
     assert!(upgraded.integrity_check().await.unwrap().is_ok());
 }
+
+/// As migrações do projeto na etapa 1.4 da FASE 1.
+const PROJECT_STEP_1_4: [(&str, &str); 5] = [
+    PROJECT_STEP_1_3[0],
+    PROJECT_STEP_1_3[1],
+    PROJECT_STEP_1_3[2],
+    PROJECT_STEP_1_3[3],
+    (
+        "0005_versions_and_sessions.sql",
+        include_str!("../../../migrations/project/0005_versions_and_sessions.sql"),
+    ),
+];
+
+#[tokio::test]
+async fn project_database_from_step_1_4_gains_the_change_counter() {
+    let dir = TempDir::new().unwrap();
+    let path = dir.path().join("project.db");
+
+    let step_1_4 = migrator_from(&dir.path().join("step-1-4"), &PROJECT_STEP_1_4).await;
+    let old = Database::open_with_migrator(&path, &step_1_4)
+        .await
+        .unwrap();
+    sqlx::query(
+        "INSERT INTO books (id, title, position, created_at, updated_at) \
+         VALUES ('b-1', 'O Farol', 0, '2026-12-10T03:00:00.000Z', '2026-12-10T03:00:00.000Z')",
+    )
+    .execute(old.pool())
+    .await
+    .unwrap();
+    old.close().await;
+
+    let upgraded = Database::open(&path, DatabaseKind::Project).await.unwrap();
+    assert_eq!(
+        upgraded.schema_version().await.unwrap(),
+        upgraded.latest_known_version()
+    );
+    let counter = || async {
+        sqlx::query_scalar::<_, i64>("SELECT counter - backed_up FROM project_changes")
+            .fetch_one(upgraded.pool())
+            .await
+            .unwrap()
+    };
+    // Um projeto que já existia conta como alterado.
+    assert_eq!(counter().await, 1);
+    // Cada alteração soma; o histórico e a sessão não contam.
+    sqlx::query("UPDATE books SET title = 'O Farol Novo'")
+        .execute(upgraded.pool())
+        .await
+        .unwrap();
+    sqlx::query("DELETE FROM books")
+        .execute(upgraded.pool())
+        .await
+        .unwrap();
+    sqlx::query("INSERT INTO project_session (id, started_at, app_version) VALUES (1, 'x', 'y')")
+        .execute(upgraded.pool())
+        .await
+        .unwrap();
+    assert_eq!(counter().await, 3);
+    assert_eq!(backups_in(dir.path()).len(), 1);
+    assert!(upgraded.integrity_check().await.unwrap().is_ok());
+}

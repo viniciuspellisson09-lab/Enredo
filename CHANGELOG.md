@@ -58,6 +58,17 @@ Mudanças visíveis de cada versão. O formato segue o
 - Aviso na tela do projeto quando o Enredo não foi fechado normalmente da última vez (queda de
   energia, processo encerrado à força), com cada texto alterado naquela sessão e a hora do
   último salvamento.
+- Backups do projeto em arquivo `.enredo` (um zip com o banco, os arquivos do projeto e uma
+  descrição com a verificação de cada arquivo): "Fazer backup agora" na tela do projeto, lista
+  dos backups com tipo, data e tamanho, e restauração sempre como projeto novo.
+- Backup automático, ligado por padrão: a cada 30 minutos de edição e ao fechar um projeto
+  alterado, guardando os 10 mais recentes de cada projeto. Backups manuais nunca são apagados.
+- "Importar backup" na Biblioteca. Um backup danificado, adulterado ou de versão mais nova é
+  recusado com o motivo em português, e nada é criado.
+- Excluir projeto, na tela do projeto e no menu do cartão: pede o nome digitado e faz um backup
+  final antes de apagar.
+- Seção Backups em Configurações: pasta dos backups (padrão `Documentos\Enredo\Backups`),
+  backup automático e quantos guardar.
 
 ### Alterado
 

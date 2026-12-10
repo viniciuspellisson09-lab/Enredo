@@ -233,3 +233,49 @@ pub fn copy_dir(from: &Path, to: &Path) -> CoreResult<()> {
     }
     Ok(())
 }
+
+/// Contador de alterações do projeto (ver migração 0006).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ChangeState {
+    pub counter: i64,
+    pub backed_up: i64,
+    pub last_auto_backup_at: Option<String>,
+}
+
+impl ChangeState {
+    /// Há alterações que nenhum backup guardou.
+    pub fn changed(&self) -> bool {
+        self.counter != self.backed_up
+    }
+}
+
+pub async fn change_state(database: &Database) -> CoreResult<ChangeState> {
+    let row = sqlx::query(
+        "SELECT counter, backed_up, last_auto_backup_at FROM project_changes WHERE id = 1",
+    )
+    .fetch_one(database.pool())
+    .await?;
+    Ok(ChangeState {
+        counter: row.try_get("counter")?,
+        backed_up: row.try_get("backed_up")?,
+        last_auto_backup_at: row.try_get("last_auto_backup_at")?,
+    })
+}
+
+/// Registra que um backup guardou o projeto até `counter`. Com `auto_at`,
+/// registra também o instante do backup automático.
+pub async fn mark_backed_up(
+    database: &Database,
+    counter: i64,
+    auto_at: Option<&str>,
+) -> CoreResult<()> {
+    sqlx::query(
+        "UPDATE project_changes SET backed_up = max(backed_up, ?1), \
+         last_auto_backup_at = coalesce(?2, last_auto_backup_at) WHERE id = 1",
+    )
+    .bind(counter)
+    .bind(auto_at)
+    .execute(database.pool())
+    .await?;
+    Ok(())
+}

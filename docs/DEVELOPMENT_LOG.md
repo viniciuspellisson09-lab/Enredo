@@ -436,3 +436,85 @@ em modo silencioso e o programa instalado abriu (6.200.832 bytes).
 
 Etapa 1.5: backup `.enredo`, restauração como novo projeto e exclusão de projeto com backup final,
 com instalador para teste.
+
+## FASE 1, etapa 1.5: Backup, restauração e exclusão de projeto (2026-12-10)
+
+### O que foi feito
+
+- **Formato.** Arquivo `.enredo`: zip com `project.db` (cópia `VACUUM INTO`), `assets/` e
+  `manifest.json` (versão do formato, do aplicativo e da estrutura do banco, id e nome do projeto,
+  data, tipo e SHA-256 e tamanho de cada arquivo). Descrito em `DATABASE_SCHEMA.md`.
+- **Dados.** Migração `project/0006_change_counter`: tabela `project_changes` com um contador
+  mantido por gatilhos, para saber se o projeto mudou desde o último backup.
+- **Núcleo.** `domain/backup.rs` (formato, nomes de arquivo, regra do automático, retenção),
+  `infrastructure/backup_archive.rs` (escrita em `.partial` e renomeação, sem sobrescrever;
+  leitura que confere entradas, limites, tamanhos e SHA-256) e `application/library/backup.rs`:
+  backup manual, lista, conferência, restauração como projeto novo (token de uso único, troca de
+  identidade, `integrity_check`, pasta apagada se algo falha), exclusão com nome digitado e
+  backup final, backup automático a cada 30 minutos de edição e ao fechar projeto alterado, com
+  retenção dos N mais recentes. Preferências `backup` no `app.db`; `CoreConfig` recebe a pasta
+  padrão e o fuso local.
+- **Casca.** `tauri-plugin-dialog` (só do lado Rust) e 11 comandos em `commands/backup.rs`. Uma
+  tarefa a cada 5 minutos pede ao núcleo o backup automático. Pasta padrão
+  `Documentos\Enredo\Backups`.
+- **Interface.** Biblioteca: "Importar backup" (também com a biblioteca vazia) e "Excluir
+  projeto…" no menu do cartão. Projeto: seção Backups (fazer agora, abrir pasta, lista com tipo,
+  data, arquivo e tamanho, "Restaurar como novo projeto") e seção Excluir projeto. Diálogo de
+  restauração com o nome do projeto novo, ou com o motivo da recusa em português. Configurações:
+  seção Backups (pasta, escolher, voltar à padrão, abrir, automático, quantos guardar).
+
+### Testes executados
+
+| Verificação                                                   | Onde   | Resultado                                                |
+| ------------------------------------------------------------- | ------ | -------------------------------------------------------- |
+| `cargo test --workspace`                                      | Linux  | 170 passaram (17 novos nesta etapa)                      |
+| `cargo clippy --workspace --all-targets -- -D warnings`       | Linux  | Sem avisos                                               |
+| `cargo clippy --target x86_64-pc-windows-gnu -p enredo`       | Linux  | Sem avisos (checagem de tipos para Windows)              |
+| `cargo fmt --check`, `cargo deny check`                       | Linux  | Passaram                                                 |
+| `pnpm format:check`, `pnpm lint`, `pnpm typecheck`            | Linux  | Passaram                                                 |
+| `pnpm test`                                                   | Linux  | 239 passaram (20 novos nesta etapa)                      |
+| `pnpm e2e` (binário real, SQLite real)                        | Linux  | 47 passaram, 1 ignorado (instância única, só no Windows) |
+| CI no Windows (compilação, testes, instalador, ponta a ponta) | GitHub | Ver "Verificação no Windows" abaixo                      |
+
+Novos testes do núcleo: ida e volta de um backup (conteúdo, id e pasta novos), nome sem
+sobrescrever e lista só do próprio projeto, 12 arquivos danificados ou perigosos com o motivo
+esperado (byte alterado, entrada para fora da pasta, subpasta, arquivo estranho, caminho
+absoluto, sem manifesto, formato desconhecido, estrutura mais nova, tamanho absurdo, manifesto
+que não descreve o conteúdo, manifesto quebrado, arquivo que não é zip), banco danificado
+dentro de um backup bem formado, recusa de nomes fora do padrão, exclusão com nome exato e
+backup final restaurável, exclusão que não apaga nada quando o backup final falha, automático
+ao fechar com retenção, automático desligado, automático a cada 30 minutos, manifesto e
+arquivos de `assets/`, testes de regra do domínio e migração de um banco da etapa 1.4.
+
+O roteiro de ponta a ponta novo (`e2e/specs/backup.e2e.ts`, 5 testes) escreve um texto, faz um
+backup manual (e confere o automático gerado ao fechar o projeto), restaura como projeto novo e
+confere o texto, coloca na pasta uma cópia com um byte invertido e confere a recusa com o motivo,
+exclui o projeto (botão desligado com o nome errado), confere o backup final e a pasta apagada, e
+confere a pasta de backups em Configurações.
+
+### Verificação no Windows (CI do GitHub)
+
+Pendente: será registrada aqui depois da execução do CI.
+
+### Não verificado
+
+- Os seletores de arquivo e pasta do Windows: o WebDriver não dirige janelas nativas. Os testes
+  cobrem o que vem depois da escolha; o seletor em si fica para o teste no PC do autor.
+- "Abrir pasta" no Explorador, pelo mesmo motivo (como "Abrir pasta de logs").
+- O backup automático de 30 minutos em tempo real: o teste do núcleo adianta o relógio da
+  sessão; a tarefa de 5 minutos da casca não tem teste automático.
+- Backups de projetos grandes (centenas de MB). Entra nas medições da etapa 1.8.
+
+### Problemas conhecidos e limites desta etapa
+
+- Voltar à Biblioteca fecha o projeto; se houve alteração, isso gera um backup automático. Com o
+  limite padrão (10), os automáticos antigos vão sendo apagados.
+- A lista de backups mostra só os da pasta de backups em uso. Backups em outra pasta podem ser
+  restaurados por "Importar backup".
+- Um backup restaurado vira um projeto independente: os backups antigos do projeto original não
+  aparecem na lista do projeto novo.
+
+### Próximos passos
+
+Teste no PC do autor com o instalador desta etapa. Depois, etapa 1.6: recursos do editor
+(separador de cena, notas e comentários, localizar, modo foco, metas).

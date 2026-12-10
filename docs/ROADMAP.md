@@ -61,7 +61,7 @@ documentação atualizada e CI verde no Windows.
 | 1.2   | Livros e estrutura: partes, capítulos e cenas, reordenação, lixeira, verificador de estrutura | Concluída    |
 | 1.3   | Editor (Tiptap), protocolo de salvamento, contagens, teste do corretor. Instalador para teste | Concluída    |
 | 1.4   | Histórico de versões e aviso de sessão interrompida                                           | Concluída    |
-| 1.5   | Backup `.enredo`, restauração e exclusão de projeto. Instalador para teste                    | Não iniciada |
+| 1.5   | Backup `.enredo`, restauração e exclusão de projeto. Instalador para teste                    | Concluída    |
 | 1.6   | Recursos do editor: separador de cena, notas e comentários, localizar, modo foco, metas       | Não iniciada |
 | 1.7   | Capas                                                                                         | Não iniciada |
 | 1.8   | Fechamento: desempenho, acessibilidade, segurança, documentação e relatório                   | Não iniciada |
@@ -132,3 +132,20 @@ O aviso de sessão anterior não encerrada normalmente foi movido para a etapa 1
 | Fechamento normal não gera aviso; cópia de projeto começa sem aviso               | Testes do núcleo e E2E                  | Passou (Linux)          |
 | Projetos da etapa 1.3 ganham as tabelas novas sem perda, com backup               | Teste do núcleo                         | Passou                  |
 | Tudo acima no Windows                                                             | CI (compilação, testes e ponta a ponta) | Passou (CI, 2026-12-10) |
+
+### Etapa 1.5: verificação
+
+| Critério                                                                            | Verificação                             | Resultado        |
+| ----------------------------------------------------------------------------------- | --------------------------------------- | ---------------- |
+| Backup manual gera um `.enredo` com manifesto, banco e SHA-256 de cada arquivo      | Testes do núcleo e E2E                  | Passou (Linux)   |
+| Nome do arquivo com o nome do projeto e a hora local; nunca sobrescreve outro       | Testes do núcleo e E2E                  | Passou (Linux)   |
+| Restaurar cria um projeto novo, com outro id e outra pasta, e o mesmo conteúdo      | Testes do núcleo, de interface e E2E    | Passou (Linux)   |
+| Backup danificado ou perigoso é recusado com o motivo; nada é criado                | Testes do núcleo (12 variações) e E2E   | Passou (Linux)   |
+| Entradas inesperadas, caminhos para fora e tamanhos absurdos são recusados          | Testes do núcleo                        | Passou           |
+| Backup automático a cada 30 min de edição e ao fechar projeto alterado; retenção    | Testes do núcleo e E2E                  | Passou (Linux)   |
+| Backups manuais e finais nunca são apagados pela retenção                           | Testes do núcleo                        | Passou           |
+| Excluir projeto exige o nome; faz backup final antes; se ele falha, nada é apagado  | Testes do núcleo, de interface e E2E    | Passou (Linux)   |
+| Pasta de backups trocada só pelo seletor do sistema; a interface não envia caminhos | Testes de interface e do núcleo         | Passou           |
+| Projetos da etapa 1.4 ganham o contador de alterações sem perda, com backup         | Teste do núcleo                         | Passou           |
+| Tudo acima no Windows                                                               | CI (compilação, testes e ponta a ponta) | Aguardando o CI  |
+| Instalar, fazer backup, restaurar e excluir no PC do autor                          | Teste prático no PC do autor            | Aguardando teste |

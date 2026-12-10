@@ -1,6 +1,6 @@
 # Esquema do banco de dados
 
-Descreve o esquema **implementado**. Última atualização: FASE 1, etapa 1.2.
+Descreve o esquema **implementado**. Última atualização: FASE 1, etapa 1.5.
 
 ## Bancos
 
@@ -42,9 +42,10 @@ renomeado.
 
 `STRICT, WITHOUT ROWID`. As chaves aceitas são um enum fechado no domínio (`SettingKey`).
 
-| Chave              | Valor                 | Padrão   |
-| ------------------ | --------------------- | -------- |
-| `appearance.theme` | `"dark"` ou `"light"` | `"dark"` |
+| Chave              | Valor                                                              | Padrão                                                |
+| ------------------ | ------------------------------------------------------------------ | ----------------------------------------------------- |
+| `appearance.theme` | `"dark"` ou `"light"`                                              | `"dark"`                                              |
+| `backup`           | `{ "autoEnabled": bool, "keep": 1..100, "folder": texto ou null }` | `{ "autoEnabled": true, "keep": 10, "folder": null }` |
 
 ### `projects` (migração `app/0002_projects`)
 
@@ -235,6 +236,59 @@ Abrir o projeto lê a marca e a grava de novo; fechar normalmente (trocar de pro
 projeto ou o aplicativo) cria as versões finais e apaga a marca. Se a marca ainda está lá na
 abertura, a sessão anterior não terminou normalmente, e os textos salvos desde `started_at` são
 listados no aviso do projeto. Uma cópia de projeto (duplicar) começa sem marca.
+
+### `project_changes` (migração `project/0006_change_counter`)
+
+No máximo uma linha (`CHECK id = 1`): diz se o projeto mudou desde o último backup.
+
+| Coluna                | Tipo    | Regra                                                   |
+| --------------------- | ------- | ------------------------------------------------------- |
+| `id`                  | INTEGER | Sempre 1                                                |
+| `counter`             | INTEGER | Sobe a cada alteração de conteúdo                       |
+| `backed_up`           | INTEGER | Valor de `counter` no último backup (padrão 0)          |
+| `last_auto_backup_at` | TEXT    | Hora do último backup automático, ISO 8601 em UTC, nula |
+
+Gatilhos `AFTER INSERT/UPDATE/DELETE` em `books`, `manuscript_nodes` e `documents`, e
+`AFTER UPDATE` em `project_meta`, somam 1 a `counter`. O projeto mudou se
+`counter > backed_up`. A linha começa com `counter = 1`: um projeto que nunca teve backup conta
+como alterado. O backup é feito sobre uma cópia (`VACUUM INTO`) e depois grava `backed_up`.
+
+## Arquivo de backup `.enredo` (etapa 1.5)
+
+Um zip comum, com exatamente estas entradas:
+
+| Entrada         | Conteúdo                                                               |
+| --------------- | ---------------------------------------------------------------------- |
+| `project.db`    | Cópia íntegra do banco do projeto (`VACUUM INTO`), comprimida          |
+| `assets/<nome>` | Arquivos da pasta `assets/` do projeto (sem subpastas), sem compressão |
+| `manifest.json` | Descrição do backup, gravada por último                                |
+
+```json
+{
+  "formatVersion": 1,
+  "appVersion": "0.1.0",
+  "schemaVersion": 6,
+  "projectId": "…",
+  "projectName": "Minha saga",
+  "createdAt": "2026-12-10T21:30:00.000Z",
+  "kind": "manual",
+  "files": [{ "path": "project.db", "size": 102400, "sha256": "…" }]
+}
+```
+
+- `kind`: `manual`, `auto` ou `beforeDelete`. Nome do arquivo:
+  `<nome simplificado>_<AAAA-MM-DD>_<HHMM>[_auto|_antes-de-excluir].enredo`, com a hora local;
+  se já existir, ganha `-2`, `-3`… Nada é sobrescrito: o arquivo é escrito como `.partial` e
+  renomeado no fim.
+- Credenciais e chaves nunca entram: o backup só leva o banco do projeto e os arquivos dele.
+- Na restauração, o núcleo recusa: arquivo que não é zip; manifesto ausente, ilegível ou maior
+  que 1 MiB; formato desconhecido; entrada fora da lista acima, com `..`, absoluta ou link;
+  manifesto que não descreve exatamente as entradas; mais de 10.000 entradas, entrada acima de
+  4 GiB ou total acima de 8 GiB; tamanho ou SHA-256 diferente; banco de versão mais nova; banco
+  que falha no `integrity_check`. Se algo falha, a pasta criada é apagada e nenhum projeto
+  aparece na biblioteca.
+- Restaurar sempre cria um projeto novo, com id e pasta novos (a mesma troca de identidade de
+  "duplicar"); o projeto de origem não é tocado.
 
 ## Migrações
 

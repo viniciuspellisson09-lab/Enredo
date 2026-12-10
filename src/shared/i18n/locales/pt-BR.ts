@@ -95,6 +95,89 @@ export const ptBR = {
       removing: 'Removendo…',
       submitError: 'Não foi possível remover o projeto da biblioteca',
     },
+    delete: {
+      action: 'Excluir projeto…',
+      title: 'Excluir projeto',
+      description:
+        '“{{name}}” sai da biblioteca e a pasta dele é apagada deste computador. Antes, o Enredo faz um backup final, que pode ser restaurado como um projeto novo.',
+      confirmLabel: 'Para confirmar, digite o nome do projeto',
+      confirm: 'Excluir projeto',
+      deleting: 'Fazendo o backup final e excluindo…',
+      submitError: 'Não foi possível excluir o projeto. Nada foi apagado.',
+      doneTitle: 'Projeto excluído',
+      doneDescription:
+        'O backup final está na pasta de backups, no arquivo {{file}}. Para recuperar o projeto, use “Importar backup” na Biblioteca.',
+      doneAction: 'Ir para a Biblioteca',
+      close: 'Entendi',
+    },
+  },
+  backup: {
+    kinds: {
+      manual: 'Manual',
+      auto: 'Automático',
+      beforeDelete: 'Antes da exclusão',
+    },
+    problems: {
+      notAnArchive: 'O arquivo não é um backup do Enredo ou está danificado.',
+      missingManifest:
+        'Falta a descrição do backup. O arquivo está incompleto ou não foi feito pelo Enredo.',
+      invalidManifest: 'A descrição do backup está danificada.',
+      unsupportedFormat:
+        'O backup usa um formato que esta versão do Enredo não conhece. Atualize o aplicativo para restaurá-lo.',
+      unexpectedEntry:
+        'O backup contém arquivos que não deveriam estar nele. Por segurança, ele não será aberto.',
+      tooLarge: 'O backup é grande demais para ser restaurado com segurança.',
+      checksumMismatch:
+        'O conteúdo do backup não confere com a verificação gravada nele: o arquivo foi alterado ou danificado.',
+      newerThanApp:
+        'O backup foi feito por uma versão mais nova do Enredo. Atualize o aplicativo para restaurá-lo.',
+      damagedDatabase: 'Os dados do projeto dentro do backup estão danificados.',
+    },
+    madeAt: '{{date}} às {{time}}',
+    import: {
+      action: 'Importar backup',
+      opening: 'Abrindo…',
+      error: 'Não foi possível abrir o backup',
+    },
+    restore: {
+      title: 'Restaurar backup',
+      description:
+        'O backup vira um projeto novo na biblioteca. Nenhum projeto existente é alterado.',
+      source: 'Backup de “{{name}}”, feito em {{when}}',
+      name: 'Nome do novo projeto',
+      defaultName: '{{name}} (restaurado)',
+      confirm: 'Restaurar',
+      restoring: 'Restaurando…',
+      submitError: 'Não foi possível restaurar o backup. Nenhum projeto foi criado.',
+      invalidTitle: 'Este backup não pode ser restaurado',
+      invalidFile: 'Arquivo: {{file}}',
+      nothingChanged: 'Nada foi criado nem alterado.',
+      close: 'Entendi',
+    },
+    project: {
+      title: 'Backups',
+      description:
+        'Cópias completas do projeto, cada uma em um arquivo .enredo. Restaurar sempre cria um projeto novo.',
+      create: 'Fazer backup agora',
+      creating: 'Fazendo backup…',
+      created: 'Backup feito: {{file}}',
+      createError: 'Não foi possível fazer o backup',
+      openFolder: 'Abrir pasta',
+      openFolderError: 'Não foi possível abrir a pasta de backups',
+      loading: 'Procurando os backups…',
+      loadError: 'Não foi possível listar os backups',
+      empty: 'Nenhum backup deste projeto na pasta de backups.',
+      listLabel: 'Backups do projeto',
+      restore: 'Restaurar como novo projeto',
+      restoreOf: 'Restaurar o backup de {{when}} como novo projeto',
+      checking: 'Conferindo…',
+      checkError: 'Não foi possível conferir o backup',
+      autoOn_one:
+        'Backup automático ligado: a cada 30 minutos de edição e ao fechar o projeto, guardando o mais recente.',
+      autoOn_other:
+        'Backup automático ligado: a cada 30 minutos de edição e ao fechar o projeto, guardando os {{count}} mais recentes.',
+      autoOff: 'Backup automático desligado. Você pode ligá-lo em Configurações.',
+    },
   },
   time: {
     today: 'Hoje, {{time}}',
@@ -111,6 +194,7 @@ export const ptBR = {
     updated: 'Alterado em {{date}}',
     archivedNotice: 'Este projeto está arquivado.',
     unarchive: 'Desarquivar',
+    deleteHint: 'Apaga o projeto deste computador depois de um backup final.',
     previousSession: {
       title: 'O Enredo não foi fechado normalmente da última vez',
       description:
@@ -486,6 +570,30 @@ export const ptBR = {
       integrityProblems: 'Problemas encontrados',
       unknown: 'Não disponível',
     },
+    backup: {
+      title: 'Backups',
+      description: 'Onde os backups ficam e quando o Enredo faz backups sozinho.',
+      folder: 'Pasta de backups',
+      defaultFolder: 'Pasta padrão',
+      customFolder: 'Pasta escolhida por você',
+      chooseFolder: 'Escolher pasta…',
+      resetFolder: 'Usar a pasta padrão',
+      openFolder: 'Abrir pasta',
+      folderError: 'Não foi possível usar essa pasta',
+      openFolderError: 'Não foi possível abrir a pasta de backups',
+      auto: 'Fazer backups automáticos',
+      autoHint:
+        'A cada 30 minutos de edição e ao fechar um projeto alterado. Backups manuais nunca são apagados.',
+      keep: 'Backups automáticos guardados por projeto',
+      keepHint:
+        'De {{min}} a {{max}}. Quando passa disso, os automáticos mais antigos são apagados.',
+      keepInvalid: 'Use um número inteiro de {{min}} a {{max}}.',
+      save: 'Salvar',
+      saving: 'Salvando…',
+      saved: 'Preferência salva',
+      saveError: 'Não foi possível salvar a preferência de backup',
+      loading: 'Lendo as preferências de backup…',
+    },
   },
   errors: {
     VALIDATION: 'Um valor informado não é válido.',
@@ -500,6 +608,7 @@ export const ptBR = {
     DATABASE: 'Houve uma falha ao acessar o banco de dados.',
     IO: 'Houve uma falha ao acessar arquivos no disco.',
     STORED_DATA_INVALID: 'Um dado salvo está em formato inválido.',
+    INVALID_BACKUP: 'O backup está danificado ou não é compatível com esta versão do Enredo.',
     INTERNAL: 'Ocorreu um erro inesperado.',
   },
 } as const;

@@ -17,11 +17,13 @@ sha2 = "0.10"
 sqlx = { version = "0.9", default-features = false, features = ["runtime-tokio", "sqlite", "migrate", "macros"] }
 thiserror.workspace = true
 time.workspace = true
-tokio = { version = "1", features = ["sync"] }
+tokio = { version = "1", features = ["sync", "rt"] }
 tracing.workspace = true
 ts-rs = { workspace = true, optional = true }
 unicode-segmentation = "1"
 uuid = { version = "1", features = ["v7"] }
+# Só o formato zip comum (deflate): sem criptografia nem outros algoritmos.
+zip = { version = "9", default-features = false, features = ["deflate-flate2-zlib-rs"] }
 
 [dev-dependencies]
 tempfile = "3"

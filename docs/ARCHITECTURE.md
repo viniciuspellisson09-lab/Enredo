@@ -47,8 +47,9 @@ própria.** Toda leitura e escrita passa por um comando declarado, que delega ao
 - `Library` (aplicação) cuida dos projetos: criar, editar, arquivar, duplicar, abrir e fechar. Cada
   projeto é uma pasta em `library/` com o seu `project.db`, que é a fonte da verdade; a tabela
   `projects` do `app.db` é um índice reconstruível (`Library::reconcile`). Só um projeto fica aberto
-  por vez. Uma operação que falha depois de criar uma pasta desfaz apenas essa pasta; nenhuma outra
-  é apagada pelo núcleo nesta etapa.
+  por vez. Uma operação que falha depois de criar uma pasta desfaz apenas essa pasta. A única
+  exclusão de pasta de projeto é `Library::delete_project`, que exige o nome digitado e só apaga
+  depois de gravar o backup final.
 - `Manuscript` (aplicação) cuida do conteúdo de um projeto: livros, a árvore de partes, capítulos
   e cenas, a lixeira e o verificador de estrutura. As regras de hierarquia ficam no domínio
   (`domain/manuscript.rs`); o SQL fica em `infrastructure/manuscript_store.rs`. Cada alteração é
@@ -64,6 +65,13 @@ própria.** Toda leitura e escrita passa por um comando declarado, que delega ao
   que a anterior não terminou normalmente; o aviso fica guardado no projeto aberto até ser
   dispensado. A casca chama `AppCore::shutdown` no evento de saída do Tauri, então fechar o
   aplicativo também encerra a sessão.
+- Backups (`application/library/backup.rs`, formato em `domain/backup.rs`, zip em
+  `infrastructure/backup_archive.rs`): o backup é feito sobre uma cópia `VACUUM INTO` do banco
+  aberto, escrito em `.partial` e renomeado; a leitura confere a lista de entradas, tamanhos e
+  SHA-256 antes de extrair qualquer coisa útil, e a restauração reaproveita a troca de identidade
+  de "duplicar". O trabalho com arquivos roda em `spawn_blocking`. A pasta de backups e a política
+  automática ficam em `BackupPolicy`, montada por `AppCore` a partir das preferências
+  (`CoreConfig.default_backup_dir` e o fuso local vêm da casca).
 - A interface não informa caminhos. O núcleo deriva a pasta do projeto pelo `id` e recusa nomes de
   pasta fora do padrão, mesmo que venham de um catálogo adulterado.
 - `SettingsService<R: SettingsRepository>` lê e grava preferências. Um valor salvo ilegível nunca
@@ -95,7 +103,12 @@ O crate não depende do Tauri, então compila e é testado em qualquer sistema, 
   projetos em `%LOCALAPPDATA%\com.enredo.desktop\library`, fora do perfil móvel e de pastas
   sincronizadas, porque são bancos em uso; logs em `%LOCALAPPDATA%\com.enredo.desktop\logs`. A
   variável `ENREDO_DATA_DIR` redireciona as três para uma pasta só; existe para isolar os testes
-  de ponta a ponta.
+  de ponta a ponta. Backups em `Documentos\Enredo\Backups` (ou na pasta escolhida pelo autor;
+  com `ENREDO_DATA_DIR`, em `Backups` dentro dela).
+- **Backup automático** (`lib.rs`): uma tarefa a cada 5 minutos chama
+  `Library::auto_backup_tick`; a decisão (ligado, houve mudança, 30 minutos) é do núcleo.
+- **Seletores de arquivo e pasta**: `tauri-plugin-dialog`, chamado só pelos comandos de backup
+  em Rust. Nenhuma permissão do plugin é concedida à interface.
 
 ### Segurança
 
@@ -103,9 +116,11 @@ O crate não depende do Tauri, então compila e é testado em qualquer sistema, 
   interface sem ser concedido em `capabilities/main.json`.
 - A capability concede apenas os comandos do próprio aplicativo, para a janela `main`. Não há
   permissões de `core:` nem de plugins.
-- Não existem os plugins `sql`, `shell`, `fs`, `http` ou `process`.
+- Não existem os plugins `sql`, `shell`, `fs`, `http` ou `process`. Os plugins presentes são
+  `single-instance`, `opener` e `dialog`, usados só pelo lado Rust.
 - CSP: `default-src 'self'`, sem `unsafe-eval` e sem origens remotas.
-- O comando que abre a pasta de logs não recebe caminho da interface.
+- Os comandos que abrem as pastas de logs e de backups não recebem caminho da interface, e os
+  seletores de arquivo e pasta são abertos pelo lado Rust.
 - Testes em `src-tauri/src/security.rs` falham se qualquer um desses pontos mudar.
 - Em builds de depuração no Windows, quando o driver de testes está presente
   (`TAURI_WEBVIEW_AUTOMATION=true`), a janela repassa ao WebView2 a porta de depuração e a pasta de

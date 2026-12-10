@@ -77,6 +77,19 @@ pub struct ProjectSummary {
 /// O sufixo torna o nome único e impede nomes reservados do Windows (`con`,
 /// `nul`, `com1`…). A pasta não é renomeada quando o projeto muda de nome.
 pub fn folder_name_for(name: &str, id: &str) -> String {
+    let slug = slug_for(name);
+    let id_characters: Vec<char> = id.chars().filter(char::is_ascii_alphanumeric).collect();
+    let suffix: String = id_characters[id_characters.len().saturating_sub(FOLDER_SUFFIX_CHARS)..]
+        .iter()
+        .map(char::to_ascii_lowercase)
+        .collect();
+
+    format!("{slug}-{suffix}")
+}
+
+/// Nome simplificado, só com letras e números ASCII e hífens, para nomes de
+/// pastas e arquivos. Nunca vazio.
+pub fn slug_for(name: &str) -> String {
     let mut slug = String::new();
     for character in name.chars() {
         if slug.len() >= FOLDER_SLUG_MAX_CHARS {
@@ -92,19 +105,11 @@ pub fn folder_name_for(name: &str, id: &str) -> String {
         }
     }
     let slug = slug.trim_matches('-');
-    let slug = if slug.is_empty() {
-        FOLDER_SLUG_FALLBACK
+    if slug.is_empty() {
+        FOLDER_SLUG_FALLBACK.to_owned()
     } else {
-        slug
-    };
-
-    let id_characters: Vec<char> = id.chars().filter(char::is_ascii_alphanumeric).collect();
-    let suffix: String = id_characters[id_characters.len().saturating_sub(FOLDER_SUFFIX_CHARS)..]
-        .iter()
-        .map(char::to_ascii_lowercase)
-        .collect();
-
-    format!("{slug}-{suffix}")
+        slug.to_owned()
+    }
 }
 
 /// Confere se um nome de pasta lido do catálogo é um único componente de

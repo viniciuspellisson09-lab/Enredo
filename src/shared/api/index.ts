@@ -1,6 +1,12 @@
 export { AppError, commands, isDesktopRuntime, toAppError } from './client';
 export type {
   AppearanceSettings,
+  BackupCheck,
+  BackupEntry,
+  BackupKind,
+  BackupOptions,
+  BackupProblem,
+  BackupSettingsView,
   Book,
   BookDetails,
   BookOutline,

@@ -52,6 +52,10 @@ Pequenos ajustes ao plano aprovado, sem mudança de tecnologia central nem do mo
 | 1.4   | O aviso de sessão interrompida só aparece se algum texto foi salvo naquela sessão: sem texto alterado, não há o que conferir. Ele lista cada texto com a hora do último salvamento e um link para abri-lo, e some quando o autor clica em "Entendi" ou fecha o projeto. |
 | 1.4   | O primeiro salvamento de um texto já cria uma versão automática, para que todo texto tenha ao menos um ponto de volta. A comparação lado a lado continua fora desta fase, como no plano.                                                                                |
 | 1.4   | Ao sair, o aplicativo agora fecha o projeto em uso de forma ordenada (versões finais, fim da marca de sessão, consolidação do banco). Antes, o processo terminava sem fechar o núcleo.                                                                                  |
+| 1.5   | Para saber se o projeto mudou desde o último backup, a migração `project/0006` cria um contador mantido por gatilhos do banco (`project_changes`). Um projeto que nunca teve backup conta como alterado, então o primeiro fechamento já gera um backup automático.      |
+| 1.5   | Restaurar é feito em dois passos: o núcleo confere o arquivo e devolve um token de uso único; só então a interface pede o nome do projeto novo. Assim a interface nunca guarda nem envia o caminho do arquivo.                                                          |
+| 1.5   | Excluir projeto também fica no menu do cartão da Biblioteca, além da tela do projeto. Projeto com a pasta ausente continua só com "Remover da biblioteca", que não apaga nada.                                                                                          |
+| 1.5   | Dependências novas, sem serviço externo: `zip` 9 (MIT, só com deflate em Rust) no núcleo e `tauri-plugin-dialog` 2 (MIT/Apache-2.0) na casca, este já previsto no plano.                                                                                                |
 
 ## Premissas adotadas (ambiguidades da especificação)
 

@@ -7,6 +7,7 @@ import {
   EllipsisVertical,
   ListX,
   Pencil,
+  Trash2,
   TriangleAlert,
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -28,6 +29,7 @@ export interface ProjectCardActions {
   onDuplicate: (project: ProjectSummary) => void;
   onSetArchived: (project: ProjectSummary, archived: boolean) => void;
   onForget: (project: ProjectSummary) => void;
+  onDelete: (project: ProjectSummary) => void;
 }
 
 /** Cartão de um projeto na Biblioteca. O cartão inteiro abre o projeto. */
@@ -118,6 +120,15 @@ export function ProjectCard({
                     <Archive aria-hidden="true" />
                   )}
                   {archived ? t('library.card.unarchive') : t('library.card.archive')}
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  variant="destructive"
+                  onSelect={() => {
+                    actions.onDelete(project);
+                  }}
+                >
+                  <Trash2 aria-hidden="true" />
+                  {t('library.delete.action')}
                 </DropdownMenuItem>
               </>
             ) : (

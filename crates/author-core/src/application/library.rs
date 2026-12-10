@@ -12,6 +12,7 @@ use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
+use time::{OffsetDateTime, UtcOffset};
 use tokio::sync::Mutex;
 
 use crate::application::manuscript::Manuscript;
@@ -43,26 +44,23 @@ pub struct ReconcileReport {
 struct OpenProject {
     id: String,
     database: Arc<Database>,
+    /// Pasta do projeto.
+    dir: PathBuf,
+    /// Quando o projeto foi aberto nesta sessão.
+    started: OffsetDateTime,
     /// A sessão anterior deste projeto, se ela não terminou normalmente e
     /// o autor ainda não dispensou o aviso.
     previous_session: Option<PreviousSession>,
 }
 
-impl OpenProject {
-    /// Encerra a sessão normalmente: versões finais dos textos alterados,
-    /// marca de sessão retirada e banco fechado.
-    async fn close(self) {
-        if let Err(error) = Manuscript::new(Arc::clone(&self.database))
-            .close_all_documents()
-            .await
-        {
-            tracing::error!(project = %self.id, %error, "could not create the closing versions");
-        }
-        if let Err(error) = end_session(&self.database).await {
-            tracing::error!(project = %self.id, %error, "could not mark the session as ended");
-        }
-        self.database.close().await;
-    }
+/// Onde e como os backups são feitos. Vem das preferências.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct BackupPolicy {
+    pub dir: PathBuf,
+    pub auto_enabled: bool,
+    pub keep: u32,
+    /// Fuso do computador, para o nome dos arquivos.
+    pub utc_offset: UtcOffset,
 }
 
 pub struct Library {
@@ -70,16 +68,26 @@ pub struct Library {
     library_dir: PathBuf,
     /// O projeto aberto no momento. Só um por vez.
     open: Mutex<Option<OpenProject>>,
+    backup_policy: Mutex<BackupPolicy>,
+    /// Arquivos de backup já conferidos, à espera da confirmação para
+    /// restaurar. A interface só conhece o token, nunca o caminho.
+    pending_restores: Mutex<HashMap<String, PathBuf>>,
 }
 
 impl Library {
-    pub fn new(catalog: ProjectCatalog, library_dir: PathBuf) -> CoreResult<Self> {
+    pub fn new(
+        catalog: ProjectCatalog,
+        library_dir: PathBuf,
+        backup_policy: BackupPolicy,
+    ) -> CoreResult<Self> {
         std::fs::create_dir_all(&library_dir)
             .map_err(|source| CoreError::io(&library_dir, source))?;
         Ok(Self {
             catalog,
             library_dir,
             open: Mutex::new(None),
+            backup_policy: Mutex::new(backup_policy),
+            pending_restores: Mutex::new(HashMap::new()),
         })
     }
 
@@ -291,7 +299,7 @@ impl Library {
             return Ok(Arc::clone(&current.database));
         }
         if let Some(previous) = open.take() {
-            previous.close().await;
+            self.finish(previous, true).await;
         }
 
         let database = Arc::new(project_store::open(&project_dir).await?);
@@ -311,6 +319,8 @@ impl Library {
         *open = Some(OpenProject {
             id: entry.id.clone(),
             database: Arc::clone(&database),
+            dir: project_dir,
+            started: OffsetDateTime::now_utc(),
             previous_session,
         });
         Ok(database)
@@ -320,8 +330,28 @@ impl Library {
     pub async fn close_project(&self) {
         let open = self.open.lock().await.take();
         if let Some(open) = open {
-            open.close().await;
+            self.finish(open, true).await;
         }
+    }
+
+    /// Encerra a sessão de um projeto normalmente: versões finais dos textos
+    /// alterados, backup automático (se ligado e houve mudança), marca de
+    /// sessão retirada e banco fechado. Nada aqui impede o fechamento: as
+    /// falhas vão para o log.
+    async fn finish(&self, open: OpenProject, auto_backup: bool) {
+        if let Err(error) = Manuscript::new(Arc::clone(&open.database))
+            .close_all_documents()
+            .await
+        {
+            tracing::error!(project = %open.id, %error, "could not create the closing versions");
+        }
+        if auto_backup {
+            self.auto_backup_on_close(&open).await;
+        }
+        if let Err(error) = end_session(&open.database).await {
+            tracing::error!(project = %open.id, %error, "could not mark the session as ended");
+        }
+        open.database.close().await;
     }
 
     /// A sessão anterior do projeto `id`, se ela não terminou normalmente e
@@ -606,6 +636,8 @@ fn discard_new_project_dir(project_dir: &Path) {
         );
     }
 }
+
+mod backup;
 
 #[cfg(test)]
 mod tests;

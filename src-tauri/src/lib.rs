@@ -13,14 +13,19 @@ mod bindings;
 #[cfg(test)]
 mod security;
 
-use author_core::AppCore;
+use author_core::domain::backup::AUTO_BACKUP_CHECK_INTERVAL;
 use author_core::domain::settings::Theme;
+use author_core::{AppCore, CoreConfig};
 use tauri::Manager;
+use time::UtcOffset;
 
 use crate::paths::AppPaths;
 use crate::state::AppState;
 
 pub fn run() {
+    // O fuso precisa ser lido antes de existirem outras threads (exigência da
+    // biblioteca `time` em sistemas Unix); no Windows não há restrição.
+    let utc_offset = UtcOffset::current_local_offset().unwrap_or(UtcOffset::UTC);
     let result = tauri::Builder::default()
         // Precisa ser o primeiro plugin: uma segunda execução apenas traz a
         // janela existente para a frente, sem abrir o banco duas vezes.
@@ -28,7 +33,9 @@ pub fn run() {
             window::focus_main(app);
         }))
         .plugin(tauri_plugin_opener::init())
-        .setup(|app| {
+        // Seletores de arquivo e pasta, usados só pelos comandos de backup.
+        .plugin(tauri_plugin_dialog::init())
+        .setup(move |app| {
             let paths = AppPaths::resolve(app.handle())?;
             let log_guard = logging::init(&paths.log_dir);
             tracing::info!(
@@ -37,10 +44,12 @@ pub fn run() {
                 "starting Enredo"
             );
 
-            let core = tauri::async_runtime::block_on(AppCore::open_with_library_dir(
-                &paths.data_dir,
-                &paths.library_dir,
-            ));
+            let core = tauri::async_runtime::block_on(AppCore::open_with(CoreConfig {
+                data_dir: paths.data_dir.clone(),
+                library_dir: paths.library_dir.clone(),
+                default_backup_dir: paths.default_backup_dir.clone(),
+                utc_offset,
+            }));
             let theme = match &core {
                 Ok(core) => tauri::async_runtime::block_on(core.settings().appearance())
                     .map(|appearance| appearance.theme)
@@ -50,6 +59,7 @@ pub fn run() {
 
             app.manage(AppState::new(core, paths, log_guard));
             window::create_main(app.handle(), theme)?;
+            start_auto_backup(app.handle().clone());
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -92,6 +102,17 @@ pub fn run() {
             commands::history::version_restore,
             commands::history::project_previous_session,
             commands::history::project_dismiss_previous_session,
+            commands::backup::backups_list,
+            commands::backup::backup_create,
+            commands::backup::backup_check,
+            commands::backup::backup_choose_file,
+            commands::backup::backup_restore,
+            commands::backup::backups_open_folder,
+            commands::backup::library_delete_project,
+            commands::backup::settings_get_backup,
+            commands::backup::settings_set_backup_options,
+            commands::backup::settings_choose_backup_folder,
+            commands::backup::settings_reset_backup_folder,
         ])
         .build(tauri::generate_context!());
 
@@ -120,4 +141,22 @@ fn shut_down(app: &tauri::AppHandle) {
         tauri::async_runtime::block_on(core.shutdown());
         tracing::info!("Enredo closed normally");
     }
+}
+
+/// Confere de tempos em tempos se o projeto em uso precisa de um backup
+/// automático. A decisão (ligado, alterações, intervalo) é do núcleo.
+fn start_auto_backup(app: tauri::AppHandle) {
+    tauri::async_runtime::spawn(async move {
+        let mut ticks = tokio::time::interval(AUTO_BACKUP_CHECK_INTERVAL);
+        ticks.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
+        // O primeiro tique é imediato; não há o que salvar logo na abertura.
+        ticks.tick().await;
+        loop {
+            ticks.tick().await;
+            let state = app.state::<AppState>();
+            if let Ok(core) = state.core() {
+                core.library().auto_backup_tick().await;
+            }
+        }
+    });
 }

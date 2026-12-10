@@ -2,6 +2,7 @@
 export const queryKeys = {
   bootstrap: ['app', 'bootstrap'],
   appearance: ['settings', 'appearance'],
+  backupSettings: ['settings', 'backup'],
   diagnostics: ['diagnostics'],
   library: ['library'],
   project: (id: string) => ['project', id] as const,
@@ -13,5 +14,7 @@ export const queryKeys = {
   document: (projectId: string, nodeId: string) => ['document', projectId, nodeId] as const,
   versions: (projectId: string, nodeId: string) => ['versions', projectId, nodeId] as const,
   version: (projectId: string, versionId: string) => ['version', projectId, versionId] as const,
+  backups: (projectId: string) => ['backups', projectId] as const,
+  allBackups: ['backups'],
   previousSession: (projectId: string) => ['previous-session', projectId] as const,
 } as const;
