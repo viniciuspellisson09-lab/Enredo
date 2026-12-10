@@ -182,6 +182,60 @@ o texto do capítulo vira uma cena nova sem título no início. Texto vazio é s
 verificador de estrutura aponta texto fora de item que escreve (`TEXT_OUTSIDE_LEAF`) e conteúdo
 cuja verificação não confere (`TEXT_INTEGRITY`).
 
+### `document_versions` (migração `project/0005_versions_and_sessions`)
+
+Cópias de um texto em momentos anteriores. Cada versão guarda o conteúdo inteiro (não uma
+diferença), para que restaurar nunca dependa de outras versões.
+
+| Coluna           | Tipo    | Regra                                                                        |
+| ---------------- | ------- | ---------------------------------------------------------------------------- |
+| `id`             | TEXT    | Chave primária (UUID v7)                                                     |
+| `document_id`    | TEXT    | Referência a `documents`, `ON DELETE CASCADE`                                |
+| `revision`       | INTEGER | Revisão do texto que a versão guarda, a partir de 1                          |
+| `content`        | TEXT    | JSON do editor (`CHECK json_valid`), cópia de `documents.content`            |
+| `schema_version` | INTEGER | Versão do formato do conteúdo                                                |
+| `word_count`     | INTEGER | Contagem do texto guardado                                                   |
+| `char_count`     | INTEGER | Contagem do texto guardado                                                   |
+| `content_hash`   | TEXT    | SHA-256 do conteúdo (`CHECK length = 64`), conferido antes de restaurar      |
+| `kind`           | TEXT    | `auto`, `manual`, `before_restore` ou `before_replace`                       |
+| `label`          | TEXT    | Nome dado pelo autor (versões manuais, até 120 caracteres); vazio nas demais |
+| `created_at`     | TEXT    | Data ISO 8601 em UTC                                                         |
+
+Índice: `(document_id, created_at)`.
+
+**Quando nasce uma versão.** Automática (`auto`): no primeiro salvamento de um texto e depois,
+no máximo, uma a cada 10 minutos de edição (o salvamento que passa dos 10 minutos desde a última
+versão cria outra); ao fechar um texto alterado desde a última versão (o editor avisa o núcleo
+com `document_close`); e ao fechar o projeto ou o aplicativo, para cada texto alterado. Manual
+(`manual`): quando o autor pede, com nome. `before_restore`: o texto atual, logo antes de uma
+restauração. `before_replace` fica reservado para a substituição em massa da etapa 1.6.
+
+**Poda.** Só `auto` e `before_replace` são podadas: todas ficam por 24 horas; depois, a mais
+recente de cada hora até 7 dias; depois, a mais recente de cada dia até 90 dias; depois disso,
+saem. `manual` e `before_restore` nunca saem sozinhas. A poda roda a cada versão criada e, para
+todos os textos, ao abrir o projeto.
+
+**Restaurar.** Exige a revisão que a tela tem em mãos (`CONFLICT` se o texto mudou), confere o
+`content_hash` da versão (`VALIDATION` se não bater), guarda o texto atual como `before_restore`
+e grava o conteúdo da versão como revisão nova. Restaurar a versão igual ao texto atual não faz
+nada. As versões acompanham o texto: quando o texto de um capítulo passa para a primeira cena,
+o histórico vai junto; apagar o item de vez apaga o texto e as versões.
+
+### `project_session` (migração `project/0005_versions_and_sessions`)
+
+No máximo uma linha (`CHECK id = 1`): a marca de que o projeto está aberto.
+
+| Coluna        | Tipo    | Regra                                    |
+| ------------- | ------- | ---------------------------------------- |
+| `id`          | INTEGER | Sempre 1                                 |
+| `started_at`  | TEXT    | Início da sessão, ISO 8601 em UTC        |
+| `app_version` | TEXT    | Versão do aplicativo que abriu o projeto |
+
+Abrir o projeto lê a marca e a grava de novo; fechar normalmente (trocar de projeto, fechar o
+projeto ou o aplicativo) cria as versões finais e apaga a marca. Se a marca ainda está lá na
+abertura, a sessão anterior não terminou normalmente, e os textos salvos desde `started_at` são
+listados no aviso do projeto. Uma cópia de projeto (duplicar) começa sem marca.
+
 ## Migrações
 
 - Arquivos `NNNN_descricao.sql`, embutidos no binário (`sqlx::migrate!`).

@@ -392,3 +392,29 @@ describe('encerramento', () => {
     expect(controller.getState()).toEqual({ status: 'saved', savedAt: null });
   });
 });
+
+describe('texto trocado por uma restauração', () => {
+  it('com tudo salvo, passa a usar a revisão nova sem salvar nada', async () => {
+    const h = harness();
+
+    expect(h.controller.replaceSaved(9, '2026-12-10T12:30:00Z')).toBe(true);
+    expect(h.controller.getRevision()).toBe(9);
+    expect(h.controller.getState()).toEqual({ status: 'saved', savedAt: '2026-12-10T12:30:00Z' });
+
+    // O próximo salvamento parte da revisão nova.
+    h.type('depois da restauração');
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(h.calls).toEqual([{ content: 'depois da restauração', baseRevision: 9 }]);
+  });
+
+  it('com algo pendente ou salvando, recusa e não mexe em nada', async () => {
+    const h = harness();
+    h.type('pendente');
+    expect(h.controller.replaceSaved(9, null)).toBe(false);
+
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(h.status()).toBe('saving');
+    expect(h.controller.replaceSaved(9, null)).toBe(false);
+    expect(h.calls).toEqual([{ content: 'pendente', baseRevision: 3 }]);
+  });
+});

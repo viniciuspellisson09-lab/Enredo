@@ -35,6 +35,13 @@
     "allow-trash-empty",
     "allow-project-check-structure",
     "allow-document-get",
-    "allow-document-save"
+    "allow-document-save",
+    "allow-document-close",
+    "allow-versions-list",
+    "allow-version-get",
+    "allow-version-create",
+    "allow-version-restore",
+    "allow-project-previous-session",
+    "allow-project-dismiss-previous-session"
   ]
 }

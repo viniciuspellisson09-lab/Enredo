@@ -49,6 +49,16 @@ Mudanças visíveis de cada versão. O formato segue o
   aparecem para escolha.
 - Contagem de palavras e caracteres no texto, e de palavras na estrutura e na lista de livros.
 
+- Histórico de versões de cada texto, no botão "Histórico" da tela de escrita. O Enredo guarda
+  versões sozinho enquanto você escreve (no máximo uma a cada 10 minutos), ao fechar o texto e
+  ao fechar o projeto; você pode salvar versões com nome a qualquer momento. Dá para abrir
+  qualquer versão para ler e restaurá-la; o texto atual é guardado antes, então restaurar sempre
+  tem volta. Versões automáticas antigas vão sendo espaçadas (todas por um dia, uma por hora até
+  uma semana, uma por dia até 90 dias); as com nome nunca são apagadas sozinhas.
+- Aviso na tela do projeto quando o Enredo não foi fechado normalmente da última vez (queda de
+  energia, processo encerrado à força), com cada texto alterado naquela sessão e a hora do
+  último salvamento.
+
 ### Alterado
 
 - A tela "Início" deu lugar à Biblioteca. A versão do aplicativo continua em Configurações,
@@ -56,6 +66,8 @@ Mudanças visíveis de cada versão. O formato segue o
 - Na estrutura do livro, clicar em capítulo ou cena abre o texto. Título e resumo continuam no
   menu do item (e no botão "Editar título e resumo" da tela de escrita); clicar em uma parte
   ainda abre a edição.
+
+- Ao fechar, o aplicativo agora encerra o projeto aberto de forma ordenada antes de sair.
 
 ### Observações
 

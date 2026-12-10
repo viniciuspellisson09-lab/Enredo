@@ -262,4 +262,47 @@ com cenas falha com `VALIDATION` (campo `nodeId`).
 **Fechamento da janela.** No primeiro pedido de fechar, o lado Rust segura a janela e chama
 `window.__ENREDO_CLOSE_REQUESTED__()` na interface, que salva o que estiver pendente e chama
 `app_close_window`. Se a interface não responder em 5 segundos, a janela fecha assim mesmo; um
-segundo pedido de fechar também fecha na hora.
+segundo pedido de fechar também fecha na hora. Ao sair, o lado Rust fecha o projeto em uso (o
+que cria as versões finais e marca a sessão como encerrada) antes de o processo terminar.
+
+### Histórico de versões e sessão interrompida (FASE 1, etapa 1.4)
+
+```ts
+type VersionKind = 'auto' | 'manual' | 'beforeRestore' | 'beforeReplace';
+
+type DocumentVersion = {
+  id: string;
+  revision: number; // revisão do texto que a versão guarda
+  kind: VersionKind;
+  label: string; // nome dado pelo autor; vazio fora das manuais
+  wordCount: number;
+  charCount: number;
+  createdAt: string;
+};
+
+type VersionContent = { version: DocumentVersion; content: unknown };
+
+type ChangedText = {
+  nodeId: string;
+  bookId: string;
+  bookTitle: string;
+  kind: NodeKind;
+  title: string;
+  savedAt: string; // último salvamento confirmado
+};
+
+type PreviousSession = { startedAt: string; changedTexts: ChangedText[] };
+```
+
+| Comando                                                           | Devolve                   | Efeito                                                                                                                                          |
+| ----------------------------------------------------------------- | ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `document_close({ projectId, nodeId })`                           | `null`                    | O editor deixou o texto. Se ele mudou desde a última versão, o núcleo cria uma versão automática.                                               |
+| `versions_list({ projectId, nodeId })`                            | `DocumentVersion[]`       | Versões do texto, da mais recente para a mais antiga. Texto nunca salvo: lista vazia.                                                           |
+| `version_get({ projectId, versionId })`                           | `VersionContent`          | A versão com o conteúdo, para visualizar. `NOT_FOUND` se não existir.                                                                           |
+| `version_create({ projectId, nodeId, label })`                    | `DocumentVersion`         | Versão manual do texto como está gravado. Nome aparado, de 1 a 120 caracteres; texto nunca salvo é `VALIDATION`.                                |
+| `version_restore({ projectId, nodeId, versionId, baseRevision })` | `TextDocument`            | Guarda o texto atual como `beforeRestore` e grava a versão como revisão nova. `CONFLICT` se o texto mudou; versão de outro texto é `NOT_FOUND`. |
+| `project_previous_session({ projectId })`                         | `PreviousSession \| null` | A sessão anterior, se ela não terminou normalmente e teve textos salvos. Fica disponível até ser dispensada ou até o projeto fechar.            |
+| `project_dismiss_previous_session({ projectId })`                 | `null`                    | Dispensa o aviso.                                                                                                                               |
+
+Antes de criar ou restaurar uma versão, a interface salva o que estiver pendente; se não
+conseguir, não pede nada ao núcleo e avisa.

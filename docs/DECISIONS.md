@@ -43,12 +43,15 @@ Plano da FASE 1 aprovado pelo autor do projeto em 2026-12-09, com as quatro reco
 
 Pequenos ajustes ao plano aprovado, sem mudança de tecnologia central nem do modelo de dados.
 
-| Etapa | Ajuste                                                                                                                                                                                                                |
-| ----- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1.3   | As contagens de palavras e caracteres vêm do núcleo, calculadas a cada salvamento, em vez da extensão de contagem do Tiptap. Assim a tela, a estrutura e o banco usam a mesma regra.                                  |
-| 1.3   | O aviso de "sessão anterior não encerrada normalmente" passa para a etapa 1.4, junto com o histórico de versões, que é o que permite oferecer o que recuperar.                                                        |
-| 1.3   | Corretor ortográfico: o do Windows (WebView2) funciona em pt-BR no PC do autor (teste de 2026-12-10). Não haverá corretor embutido.                                                                                   |
-| 1.3   | Dependências novas, todas MIT ou equivalentes e sem serviço externo: `@tiptap/react`, `@tiptap/pm`, `@tiptap/starter-kit` e `@tiptap/extensions` 3.35.2 (interface); `sha2` 0.10 e `unicode-segmentation` 1 (núcleo). |
+| Etapa | Ajuste                                                                                                                                                                                                                                                                  |
+| ----- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1.3   | As contagens de palavras e caracteres vêm do núcleo, calculadas a cada salvamento, em vez da extensão de contagem do Tiptap. Assim a tela, a estrutura e o banco usam a mesma regra.                                                                                    |
+| 1.3   | O aviso de "sessão anterior não encerrada normalmente" passa para a etapa 1.4, junto com o histórico de versões, que é o que permite oferecer o que recuperar.                                                                                                          |
+| 1.3   | Corretor ortográfico: o do Windows (WebView2) funciona em pt-BR no PC do autor (teste de 2026-12-10). Não haverá corretor embutido.                                                                                                                                     |
+| 1.3   | Dependências novas, todas MIT ou equivalentes e sem serviço externo: `@tiptap/react`, `@tiptap/pm`, `@tiptap/starter-kit` e `@tiptap/extensions` 3.35.2 (interface); `sha2` 0.10 e `unicode-segmentation` 1 (núcleo).                                                   |
+| 1.4   | O aviso de sessão interrompida só aparece se algum texto foi salvo naquela sessão: sem texto alterado, não há o que conferir. Ele lista cada texto com a hora do último salvamento e um link para abri-lo, e some quando o autor clica em "Entendi" ou fecha o projeto. |
+| 1.4   | O primeiro salvamento de um texto já cria uma versão automática, para que todo texto tenha ao menos um ponto de volta. A comparação lado a lado continua fora desta fase, como no plano.                                                                                |
+| 1.4   | Ao sair, o aplicativo agora fecha o projeto em uso de forma ordenada (versões finais, fim da marca de sessão, consolidação do banco). Antes, o processo terminava sem fechar o núcleo.                                                                                  |
 
 ## Premissas adotadas (ambiguidades da especificação)
 

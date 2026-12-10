@@ -5,3 +5,4 @@ pub mod manuscript_store;
 pub mod project_catalog;
 pub mod project_store;
 pub mod settings_repository;
+pub mod version_store;

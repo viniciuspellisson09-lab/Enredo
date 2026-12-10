@@ -15,16 +15,19 @@ import type {
   CommandError,
   DiagnosticsReport,
   DocumentSaved,
+  DocumentVersion,
   ErrorCode,
   ManuscriptNode,
   NewNode,
   NodeDetails,
+  PreviousSession,
   ProjectDetails,
   ProjectSummary,
   StructureProblem,
   TextDocument,
   Theme,
   TrashItem,
+  VersionContent,
 } from './bindings';
 
 /** Erro de um comando, com o código estável que a interface traduz. */
@@ -124,6 +127,20 @@ export const commands = {
     call<TextDocument>('document_get', { projectId, nodeId }),
   documentSave: (projectId: string, nodeId: string, baseRevision: number, content: unknown) =>
     call<DocumentSaved>('document_save', { projectId, nodeId, baseRevision, content }),
+  documentClose: (projectId: string, nodeId: string) =>
+    call<null>('document_close', { projectId, nodeId }),
+  versionsList: (projectId: string, nodeId: string) =>
+    call<DocumentVersion[]>('versions_list', { projectId, nodeId }),
+  versionGet: (projectId: string, versionId: string) =>
+    call<VersionContent>('version_get', { projectId, versionId }),
+  versionCreate: (projectId: string, nodeId: string, label: string) =>
+    call<DocumentVersion>('version_create', { projectId, nodeId, label }),
+  versionRestore: (projectId: string, nodeId: string, versionId: string, baseRevision: number) =>
+    call<TextDocument>('version_restore', { projectId, nodeId, versionId, baseRevision }),
+  projectPreviousSession: (projectId: string) =>
+    call<PreviousSession | null>('project_previous_session', { projectId }),
+  projectDismissPreviousSession: (projectId: string) =>
+    call<null>('project_dismiss_previous_session', { projectId }),
 
   trashList: (projectId: string) => call<TrashItem[]>('trash_list', { projectId }),
   trashRestore: (projectId: string, id: string) => call<null>('trash_restore', { projectId, id }),

@@ -37,6 +37,13 @@ const APP_COMMANDS: &[&str] = &[
     "project_check_structure",
     "document_get",
     "document_save",
+    "document_close",
+    "versions_list",
+    "version_get",
+    "version_create",
+    "version_restore",
+    "project_previous_session",
+    "project_dismiss_previous_session",
 ];
 
 fn main() {

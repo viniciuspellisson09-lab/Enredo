@@ -66,7 +66,7 @@ macro_rules! node_query {
     };
 }
 
-fn count(row: &SqliteRow, column: &str) -> CoreResult<u32> {
+pub(crate) fn count(row: &SqliteRow, column: &str) -> CoreResult<u32> {
     let value: i64 = row.try_get(column)?;
     u32::try_from(value).map_err(|_| stored_value_out_of_range(column, value))
 }
@@ -529,6 +529,7 @@ pub async fn all_stored_nodes(conn: &mut SqliteConnection) -> CoreResult<Vec<Sto
 /// O texto gravado de um item.
 #[derive(Debug, Clone)]
 pub struct DocumentRecord {
+    pub id: String,
     pub content: String,
     pub schema_version: u32,
     pub revision: u32,
@@ -554,7 +555,7 @@ pub async fn find_document(
     node_id: &str,
 ) -> CoreResult<Option<DocumentRecord>> {
     let row = sqlx::query(
-        "SELECT content, schema_version, revision, word_count, char_count, content_hash, \
+        "SELECT id, content, schema_version, revision, word_count, char_count, content_hash, \
          updated_at FROM documents WHERE node_id = ?1",
     )
     .bind(node_id)
@@ -562,6 +563,7 @@ pub async fn find_document(
     .await?;
     row.map(|row| {
         Ok(DocumentRecord {
+            id: row.try_get("id")?,
             content: row.try_get("content")?,
             schema_version: count(&row, "schema_version")?,
             revision: count(&row, "revision")?,

@@ -106,13 +106,15 @@ pub async fn set_archived(
     Ok(())
 }
 
-/// Dá identidade própria a uma cópia recém-criada de outro projeto.
+/// Dá identidade própria a uma cópia recém-criada de outro projeto. A cópia
+/// começa sem sessão aberta: a do original (que pode estar em uso) não é dela.
 pub async fn assign_new_identity(
     database: &Database,
     id: &str,
     name: &str,
     now: &str,
 ) -> CoreResult<()> {
+    let mut tx = database.pool().begin().await?;
     sqlx::query(
         "UPDATE project_meta SET id = ?1, name = ?2, created_at = ?3, updated_at = ?3, \
          created_with = ?4, archived_at = NULL",
@@ -121,8 +123,12 @@ pub async fn assign_new_identity(
     .bind(name)
     .bind(now)
     .bind(env!("CARGO_PKG_VERSION"))
-    .execute(database.pool())
+    .execute(&mut *tx)
     .await?;
+    sqlx::query("DELETE FROM project_session")
+        .execute(&mut *tx)
+        .await?;
+    tx.commit().await?;
     Ok(())
 }
 

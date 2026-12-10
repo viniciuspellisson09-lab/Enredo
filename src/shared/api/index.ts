@@ -5,15 +5,18 @@ export type {
   BookDetails,
   BookOutline,
   BootstrapInfo,
+  ChangedText,
   CommandError,
   DatabaseDiagnostics,
   DiagnosticsReport,
   DocumentSaved,
+  DocumentVersion,
   ErrorCode,
   ManuscriptNode,
   NewNode,
   NodeDetails,
   NodeKind,
+  PreviousSession,
   ProjectDetails,
   ProjectSummary,
   StructureProblem,
@@ -22,6 +25,8 @@ export type {
   Theme,
   TrashItem,
   TrashKind,
+  VersionContent,
+  VersionKind,
 } from './bindings';
 export { useBootstrap } from './hooks';
 export { onCloseRequested } from './lifecycle';

@@ -12,6 +12,7 @@ import type {
   BootstrapInfo,
   CommandError,
   DiagnosticsReport,
+  PreviousSession,
   ProjectDetails,
   ProjectSummary,
   StructureProblem,
@@ -20,7 +21,7 @@ import type {
 
 import { type BookSeed, FakeManuscript } from './fake-manuscript';
 
-export type { BookSeed, NodeSeed } from './fake-manuscript';
+export type { BookSeed, NodeSeed, VersionSeed } from './fake-manuscript';
 
 export const diagnosticsFixture: DiagnosticsReport = {
   appVersion: '0.1.0',
@@ -78,6 +79,8 @@ export interface FakeCore {
   books?: BookSeed[];
   /** Problemas que a verificação de estrutura do projeto devolve. */
   structureProblems?: StructureProblem[];
+  /** Sessão anterior do projeto que não terminou normalmente. */
+  previousSession?: PreviousSession | null;
   /** Comandos que falham com o erro indicado, como o núcleo falharia. */
   failures?: Partial<Record<string, CommandError>>;
 }
@@ -99,6 +102,7 @@ export function renderApp({
     theme: core.theme ?? 'dark',
     projects: (core.projects ?? []).map((project) => ({ ...project })),
     created: 0,
+    previousSession: core.previousSession ?? null,
   };
   const calls: { command: string; args: unknown }[] = [];
   // Um único projeto com conteúdo basta para os testes de interface.
@@ -186,6 +190,12 @@ export function renderApp({
         return { ...project };
       }
       case 'project_close':
+        return null;
+      case 'project_previous_session':
+        findProject((args as { projectId: string }).projectId);
+        return state.previousSession;
+      case 'project_dismiss_previous_session':
+        state.previousSession = null;
         return null;
       case 'app_close_window':
         return null;

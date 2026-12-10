@@ -13,6 +13,8 @@ import { Button } from '@/shared/ui/button';
 import { Page } from '@/shared/ui/page';
 import { ErrorState, LoadingState } from '@/shared/ui/states';
 
+import { PreviousSessionNotice } from './PreviousSessionNotice';
+
 function BackToLibrary() {
   const { t } = useTranslation();
   return (
@@ -81,6 +83,7 @@ function ProjectDetailsView({ project }: { project: ProjectSummary }) {
         <ErrorState error={setArchived.error} title={t('library.actionError')} />
       ) : null}
 
+      <PreviousSessionNotice projectId={project.id} />
       <BooksSection projectId={project.id} />
       <MaintenanceSection projectId={project.id} />
 

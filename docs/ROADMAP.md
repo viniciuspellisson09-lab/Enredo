@@ -60,7 +60,7 @@ documentação atualizada e CI verde no Windows.
 | 1.1   | Biblioteca e projetos: criar, abrir, editar, duplicar, arquivar; catálogo reconstruível       | Concluída    |
 | 1.2   | Livros e estrutura: partes, capítulos e cenas, reordenação, lixeira, verificador de estrutura | Concluída    |
 | 1.3   | Editor (Tiptap), protocolo de salvamento, contagens, teste do corretor. Instalador para teste | Concluída    |
-| 1.4   | Histórico de versões                                                                          | Não iniciada |
+| 1.4   | Histórico de versões e aviso de sessão interrompida                                           | Concluída    |
 | 1.5   | Backup `.enredo`, restauração e exclusão de projeto. Instalador para teste                    | Não iniciada |
 | 1.6   | Recursos do editor: separador de cena, notas e comentários, localizar, modo foco, metas       | Não iniciada |
 | 1.7   | Capas                                                                                         | Não iniciada |
@@ -115,3 +115,20 @@ documentação atualizada e CI verde no Windows.
 
 O aviso de sessão anterior não encerrada normalmente foi movido para a etapa 1.4 (ver
 `DECISIONS.md`, "FASE 1: ajustes durante a execução").
+
+### Etapa 1.4: verificação
+
+| Critério                                                                          | Verificação                             | Resultado      |
+| --------------------------------------------------------------------------------- | --------------------------------------- | -------------- |
+| Versão automática no primeiro salvamento e no máximo a cada 10 minutos            | Testes do núcleo e E2E                  | Passou (Linux) |
+| Versão automática ao fechar um texto, o projeto ou o aplicativo, se houve mudança | Testes do núcleo, de interface e E2E    | Passou (Linux) |
+| Versão manual com nome; nome vazio ou longo demais recusado                       | Testes do núcleo, de interface e E2E    | Passou (Linux) |
+| Poda: 24 h todas, 7 dias por hora, 90 dias por dia; manuais nunca                 | Testes do núcleo                        | Passou         |
+| Visualizar uma versão sem editar                                                  | Testes de interface e E2E               | Passou (Linux) |
+| Restaurar guarda antes o texto atual; dá para desfazer pelo histórico             | Testes do núcleo, de interface e E2E    | Passou (Linux) |
+| Restauração recusada se o texto mudou ou se a versão foi adulterada               | Testes do núcleo e de interface         | Passou         |
+| As versões acompanham o texto que passa do capítulo para a cena                   | Teste do núcleo                         | Passou         |
+| Encerramento forçado: o projeto avisa e lista os textos com a hora salva          | Testes do núcleo, de interface e E2E    | Passou (Linux) |
+| Fechamento normal não gera aviso; cópia de projeto começa sem aviso               | Testes do núcleo e E2E                  | Passou (Linux) |
+| Projetos da etapa 1.3 ganham as tabelas novas sem perda, com backup               | Teste do núcleo                         | Passou         |
+| Tudo acima no Windows                                                             | CI (compilação, testes e ponta a ponta) | Pendente       |

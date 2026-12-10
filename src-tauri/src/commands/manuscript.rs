@@ -210,3 +210,15 @@ pub async fn document_save(
         .save_document(&node_id, base_revision, &content)
         .await?)
 }
+
+/// O editor deixou de mostrar o texto. Se ele mudou desde a última versão,
+/// o núcleo cria uma versão automática do estado final.
+#[tauri::command]
+pub async fn document_close(
+    state: State<'_, AppState>,
+    project_id: String,
+    node_id: String,
+) -> CommandResult<()> {
+    let manuscript = state.core()?.library().manuscript(&project_id).await?;
+    Ok(manuscript.close_document(&node_id).await?)
+}

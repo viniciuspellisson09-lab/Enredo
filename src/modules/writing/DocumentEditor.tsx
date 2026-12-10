@@ -11,6 +11,7 @@ import {
   Heading1,
   Heading2,
   Heading3,
+  History,
   Italic,
   List,
   ListOrdered,
@@ -27,9 +28,11 @@ import { useTranslation } from 'react-i18next';
 import { AppError, commands, queryKeys, type TextDocument } from '@/shared/api';
 import { formatNumber } from '@/shared/lib/format';
 import { cn } from '@/shared/lib/utils';
+import { Button } from '@/shared/ui/button';
 
 import { ConflictDialog } from './ConflictDialog';
 import { editorExtensions } from './extensions';
+import { HistoryPanel, type HistoryHost } from './HistoryPanel';
 import { refreshCounts } from './queries';
 import { SaveController, type SaveState } from './save-controller';
 import { SaveStatus } from './SaveStatus';
@@ -205,6 +208,7 @@ export function DocumentEditor({
   const [counts, setCounts] = useState({ words: loaded.wordCount, chars: loaded.charCount });
   const [copied, setCopied] = useState<'idle' | 'done' | 'failed'>('idle');
   const [controller, setController] = useState<SaveController | null>(null);
+  const [historyOpen, setHistoryOpen] = useState(false);
   const controllerRef = useRef<SaveController | null>(null);
   const editorRef = useRef<Editor | null>(null);
   // Valores de abertura: o controle de salvamento parte deles uma única vez.
@@ -251,6 +255,8 @@ export function DocumentEditor({
       onSaved: (result) => {
         setCounts({ words: result.wordCount, chars: result.charCount });
         refreshCounts(queryClient, projectId);
+        // Um salvamento pode ter criado uma versão automática.
+        void queryClient.invalidateQueries({ queryKey: queryKeys.versions(projectId, nodeId) });
       },
     });
     const unregister = registerSession(created);
@@ -263,6 +269,9 @@ export function DocumentEditor({
       void created.flush().finally(() => {
         unregister();
         created.dispose();
+        // Depois do último salvamento: o núcleo guarda uma versão do estado
+        // final, se o texto mudou. Uma falha aqui não perde nada.
+        commands.documentClose(projectId, nodeId).catch(() => undefined);
       });
     };
   }, [queryClient, projectId, nodeId]);
@@ -284,6 +293,23 @@ export function DocumentEditor({
     refetchOnWindowFocus: false,
   });
 
+  const history: HistoryHost = {
+    projectId,
+    nodeId,
+    saveNow: async () => {
+      if (!controller) return false;
+      await controller.flush();
+      return !controller.hasUnsavedChanges();
+    },
+    revision: () => controller?.getRevision() ?? loaded.revision,
+    onRestored: (restored) => {
+      editor.commands.setContent(restored.content as JSONContent, { emitUpdate: false });
+      setCounts({ words: restored.wordCount, chars: restored.charCount });
+      controller?.replaceSaved(restored.revision, restored.updatedAt);
+      refreshCounts(queryClient, projectId);
+    },
+  };
+
   const copyText = () => {
     navigator.clipboard
       .writeText(editorText(editor))
@@ -299,14 +325,27 @@ export function DocumentEditor({
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-border px-6 py-2">
         <Toolbar editor={editor} />
-        <SaveStatus
-          state={state}
-          copied={copied}
-          onCopy={copyText}
-          onRetry={() => {
-            void controller?.retryNow();
-          }}
-        />
+        <div className="flex items-center gap-3">
+          <SaveStatus
+            state={state}
+            copied={copied}
+            onCopy={copyText}
+            onRetry={() => {
+              void controller?.retryNow();
+            }}
+          />
+          <Button
+            variant={historyOpen ? 'secondary' : 'ghost'}
+            size="sm"
+            aria-pressed={historyOpen}
+            onClick={() => {
+              setHistoryOpen((open) => !open);
+            }}
+          >
+            <History aria-hidden="true" />
+            {t('writing.history.open')}
+          </Button>
+        </div>
       </div>
 
       {loaded.intact ? null : (
@@ -319,16 +358,26 @@ export function DocumentEditor({
         </div>
       )}
 
-      <div
-        className="min-h-0 flex-1 cursor-text overflow-y-auto"
-        onClick={(event) => {
-          // Clicar na margem leva ao fim do texto, como numa folha.
-          if (event.target === event.currentTarget) editor.commands.focus('end');
-        }}
-      >
-        <div className="mx-auto w-full max-w-[42rem] px-8 py-10">
-          <EditorContent editor={editor} />
+      <div className="flex min-h-0 flex-1">
+        <div
+          className="min-h-0 flex-1 cursor-text overflow-y-auto"
+          onClick={(event) => {
+            // Clicar na margem leva ao fim do texto, como numa folha.
+            if (event.target === event.currentTarget) editor.commands.focus('end');
+          }}
+        >
+          <div className="mx-auto w-full max-w-[42rem] px-8 py-10">
+            <EditorContent editor={editor} />
+          </div>
         </div>
+        {historyOpen ? (
+          <HistoryPanel
+            host={history}
+            onClose={() => {
+              setHistoryOpen(false);
+            }}
+          />
+        ) : null}
       </div>
 
       <footer className="flex items-center gap-3 border-t border-border px-6 py-1.5 text-[0.8125rem] text-muted-foreground">

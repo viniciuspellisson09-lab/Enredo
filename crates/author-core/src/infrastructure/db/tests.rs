@@ -558,3 +558,65 @@ async fn project_database_from_step_1_2_gains_documents_and_keeps_its_structure(
     assert_eq!(backups_in(dir.path()).len(), 1);
     assert!(upgraded.integrity_check().await.unwrap().is_ok());
 }
+
+/// As migrações do projeto na etapa 1.3 da FASE 1.
+const PROJECT_STEP_1_3: [(&str, &str); 4] = [
+    PROJECT_STEP_1_2[0],
+    PROJECT_STEP_1_2[1],
+    PROJECT_STEP_1_2[2],
+    (
+        "0004_documents.sql",
+        include_str!("../../../migrations/project/0004_documents.sql"),
+    ),
+];
+
+#[tokio::test]
+async fn project_database_from_step_1_3_gains_history_and_keeps_its_texts() {
+    let dir = TempDir::new().unwrap();
+    let path = dir.path().join("project.db");
+
+    let step_1_3 = migrator_from(&dir.path().join("step-1-3"), &PROJECT_STEP_1_3).await;
+    let old = Database::open_with_migrator(&path, &step_1_3)
+        .await
+        .unwrap();
+    for statement in [
+        "INSERT INTO books (id, title, position, created_at, updated_at) \
+         VALUES ('b-1', 'O Farol', 0, '2026-12-10T03:00:00.000Z', '2026-12-10T03:00:00.000Z')",
+        "INSERT INTO manuscript_nodes \
+         (id, book_id, parent_id, kind, title, position, created_at, updated_at) \
+         VALUES ('c-1', 'b-1', NULL, 'chapter', 'Capítulo 1', 0, \
+         '2026-12-10T03:00:00.000Z', '2026-12-10T03:00:00.000Z')",
+        "INSERT INTO documents (id, node_id, content, schema_version, revision, word_count, \
+         char_count, content_hash, created_at, updated_at) \
+         VALUES ('d-1', 'c-1', '{\"type\":\"doc\",\"content\":[]}', 1, 7, 0, 0, \
+         'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', \
+         '2026-12-10T03:00:00.000Z', '2026-12-10T04:00:00.000Z')",
+    ] {
+        sqlx::query(statement).execute(old.pool()).await.unwrap();
+    }
+    old.close().await;
+
+    let upgraded = Database::open(&path, DatabaseKind::Project).await.unwrap();
+
+    assert_eq!(
+        upgraded.schema_version().await.unwrap(),
+        upgraded.latest_known_version()
+    );
+    assert!(table_exists(&upgraded, "document_versions").await);
+    assert!(table_exists(&upgraded, "project_session").await);
+    let revision: i64 = sqlx::query_scalar("SELECT revision FROM documents WHERE id = 'd-1'")
+        .fetch_one(upgraded.pool())
+        .await
+        .unwrap();
+    assert_eq!(revision, 7);
+    // Os textos que já existiam começam sem histórico e sem sessão aberta.
+    let rows: i64 = sqlx::query_scalar(
+        "SELECT (SELECT count(*) FROM document_versions) + (SELECT count(*) FROM project_session)",
+    )
+    .fetch_one(upgraded.pool())
+    .await
+    .unwrap();
+    assert_eq!(rows, 0);
+    assert_eq!(backups_in(dir.path()).len(), 1);
+    assert!(upgraded.integrity_check().await.unwrap().is_ok());
+}

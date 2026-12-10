@@ -19,11 +19,13 @@ use crate::domain::id::new_id;
 use crate::domain::project::{
     ProjectDetails, ProjectSummary, folder_name_for, is_safe_folder_name, validated_name,
 };
+use crate::domain::session::PreviousSession;
 use crate::domain::timestamp::now_iso_utc;
 use crate::error::{CoreError, CoreResult};
 use crate::infrastructure::db::Database;
 use crate::infrastructure::project_catalog::{CatalogEntry, ProjectCatalog};
 use crate::infrastructure::project_store::{self, ASSETS_DIR, PROJECT_DATABASE_FILE, ProjectMeta};
+use crate::infrastructure::version_store;
 
 /// O que [`Library::reconcile`] encontrou ao comparar o catálogo com o disco.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
@@ -41,6 +43,26 @@ pub struct ReconcileReport {
 struct OpenProject {
     id: String,
     database: Arc<Database>,
+    /// A sessão anterior deste projeto, se ela não terminou normalmente e
+    /// o autor ainda não dispensou o aviso.
+    previous_session: Option<PreviousSession>,
+}
+
+impl OpenProject {
+    /// Encerra a sessão normalmente: versões finais dos textos alterados,
+    /// marca de sessão retirada e banco fechado.
+    async fn close(self) {
+        if let Err(error) = Manuscript::new(Arc::clone(&self.database))
+            .close_all_documents()
+            .await
+        {
+            tracing::error!(project = %self.id, %error, "could not create the closing versions");
+        }
+        if let Err(error) = end_session(&self.database).await {
+            tracing::error!(project = %self.id, %error, "could not mark the session as ended");
+        }
+        self.database.close().await;
+    }
 }
 
 pub struct Library {
@@ -238,6 +260,12 @@ impl Library {
                 tracing::error!(project = %entry.id, %error, "could not check the manuscript structure")
             }
         }
+        if let Err(error) = Manuscript::new(Arc::clone(&database))
+            .prune_all_versions()
+            .await
+        {
+            tracing::error!(project = %entry.id, %error, "could not prune the version history");
+        }
 
         let now = now_iso_utc();
         self.catalog.set_last_opened(&entry.id, &now).await?;
@@ -263,7 +291,7 @@ impl Library {
             return Ok(Arc::clone(&current.database));
         }
         if let Some(previous) = open.take() {
-            previous.database.close().await;
+            previous.close().await;
         }
 
         let database = Arc::new(project_store::open(&project_dir).await?);
@@ -279,18 +307,50 @@ impl Library {
             database.close().await;
             return Err(CoreError::not_found("project", entry.id.clone()));
         }
+        let previous_session = start_session(&entry.id, &database).await;
         *open = Some(OpenProject {
             id: entry.id.clone(),
             database: Arc::clone(&database),
+            previous_session,
         });
         Ok(database)
     }
 
-    /// Fecha o projeto em uso, se houver.
+    /// Fecha o projeto em uso, se houver, encerrando a sessão normalmente.
     pub async fn close_project(&self) {
-        if let Some(open) = self.open.lock().await.take() {
-            open.database.close().await;
+        let open = self.open.lock().await.take();
+        if let Some(open) = open {
+            open.close().await;
         }
+    }
+
+    /// A sessão anterior do projeto `id`, se ela não terminou normalmente e
+    /// teve textos salvos. Abre o projeto, se preciso.
+    pub async fn previous_session(&self, id: &str) -> CoreResult<Option<PreviousSession>> {
+        let entry = self.entry(id).await?;
+        self.ensure_open(&entry).await?;
+        Ok(self
+            .open
+            .lock()
+            .await
+            .as_ref()
+            .filter(|open| open.id == entry.id)
+            .and_then(|open| open.previous_session.clone()))
+    }
+
+    /// O autor viu o aviso: ele não aparece mais nesta sessão.
+    pub async fn dismiss_previous_session(&self, id: &str) -> CoreResult<()> {
+        let entry = self.entry(id).await?;
+        if let Some(open) = self
+            .open
+            .lock()
+            .await
+            .as_mut()
+            .filter(|open| open.id == entry.id)
+        {
+            open.previous_session = None;
+        }
+        Ok(())
     }
 
     /// Identificador do projeto em uso.
@@ -476,6 +536,44 @@ impl Library {
             }
         }
     }
+}
+
+/// Marca a sessão como aberta e devolve a anterior, se ela não terminou
+/// normalmente e teve textos salvos. Uma falha aqui não impede a abertura:
+/// é registrada e o aviso simplesmente não aparece.
+async fn start_session(project_id: &str, database: &Database) -> Option<PreviousSession> {
+    let result: CoreResult<Option<PreviousSession>> = async {
+        let mut conn = database.pool().acquire().await?;
+        let previous = match version_store::open_session(&mut conn).await? {
+            Some(started_at) => {
+                let changed_texts =
+                    version_store::texts_saved_since(&mut conn, &started_at).await?;
+                tracing::warn!(
+                    project = %project_id,
+                    %started_at,
+                    changed = changed_texts.len(),
+                    "the previous session did not end normally"
+                );
+                (!changed_texts.is_empty()).then_some(PreviousSession {
+                    started_at,
+                    changed_texts,
+                })
+            }
+            None => None,
+        };
+        version_store::start_session(&mut conn, &now_iso_utc(), env!("CARGO_PKG_VERSION")).await?;
+        Ok(previous)
+    }
+    .await;
+    result.unwrap_or_else(|error| {
+        tracing::error!(project = %project_id, %error, "could not record the session start");
+        None
+    })
+}
+
+async fn end_session(database: &Database) -> CoreResult<()> {
+    let mut conn = database.pool().acquire().await?;
+    version_store::end_session(&mut conn).await
 }
 
 fn entry_from_meta(

@@ -148,6 +148,22 @@ export class SaveController {
   }
 
   /**
+   * O texto gravado foi trocado por outro caminho combinado com a tela (por
+   * exemplo, ao restaurar uma versão), e a tela já mostra o novo conteúdo.
+   * Só vale quando nada está pendente; caso contrário, devolve `false`.
+   */
+  replaceSaved(revision: number, savedAt: string | null): boolean {
+    if (this.disposed || this.inFlight || this.state.status !== 'saved') return false;
+    this.clearTimer();
+    this.revision = revision;
+    this.failures = 0;
+    this.pending = false;
+    this.pendingSince = null;
+    this.setState({ status: 'saved', savedAt });
+    return true;
+  }
+
+  /**
    * Fixa o conteúdo a salvar. Usado quando o editor vai ser desmontado e o
    * último salvamento precisa terminar sem ele.
    */

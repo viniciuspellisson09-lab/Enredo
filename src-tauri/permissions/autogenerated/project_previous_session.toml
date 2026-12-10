@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-project-previous-session"
+description = "Enables the project_previous_session command without any pre-configured scope."
+commands.allow = ["project_previous_session"]
+
+[[permission]]
+identifier = "deny-project-previous-session"
+description = "Denies the project_previous_session command without any pre-configured scope."
+commands.deny = ["project_previous_session"]

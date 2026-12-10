@@ -76,6 +76,13 @@ impl AppCore {
 
     /// Fecha as conexões, garantindo que o WAL seja consolidado nos arquivos.
     pub async fn close(self) {
+        self.shutdown().await;
+    }
+
+    /// Como [`AppCore::close`], para quando o núcleo é compartilhado (o
+    /// aplicativo o guarda no estado do Tauri). Depois disso, nenhuma
+    /// operação deve ser feita.
+    pub async fn shutdown(&self) {
         self.library.close_project().await;
         self.database.close().await;
     }

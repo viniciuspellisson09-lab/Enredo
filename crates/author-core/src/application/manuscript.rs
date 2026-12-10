@@ -17,6 +17,7 @@ use std::sync::Arc;
 
 use serde_json::Value;
 use sqlx::{Sqlite, SqliteConnection, Transaction};
+use time::OffsetDateTime;
 
 use crate::domain::document::{
     DocumentSaved, SCHEMA_VERSION, TextDocument, content_hash, empty_content, validate_content,
@@ -26,12 +27,14 @@ use crate::domain::manuscript::{
     Book, BookDetails, BookOutline, ManuscriptNode, NewNode, NodeDetails, NodeKind,
     StructureProblem, StructureProblemKind, TrashItem, TrashKind, check_structure,
 };
-use crate::domain::timestamp::now_iso_utc;
+use crate::domain::timestamp::{now_iso_utc, to_iso_utc};
 use crate::error::{CoreError, CoreResult};
 use crate::infrastructure::db::Database;
 use crate::infrastructure::manuscript_store::{
     self as store, BookRecord, DocumentWrite, NodeRecord,
 };
+
+mod history;
 
 pub struct Manuscript {
     database: Arc<Database>,
@@ -457,11 +460,24 @@ impl Manuscript {
         base_revision: u32,
         content: &Value,
     ) -> CoreResult<DocumentSaved> {
+        self.save_document_at(node_id, base_revision, content, OffsetDateTime::now_utc())
+            .await
+    }
+
+    /// [`Manuscript::save_document`] com o relógio informado, para testar o
+    /// intervalo das versões automáticas.
+    pub(crate) async fn save_document_at(
+        &self,
+        node_id: &str,
+        base_revision: u32,
+        content: &Value,
+        at: OffsetDateTime,
+    ) -> CoreResult<DocumentSaved> {
         let valid = validate_content(content)?;
         let mut tx = self.write().await?;
         text_holder(&mut tx, node_id).await?;
 
-        let now = now_iso_utc();
+        let now = to_iso_utc(at);
         let write = DocumentWrite {
             node_id,
             content: &valid.json,
@@ -478,10 +494,12 @@ impl Manuscript {
             found,
         };
 
+        // (revisão, instante, texto gravado agora)
         let saved = match store::find_document(&mut tx, node_id).await? {
             None if base_revision == 0 => {
-                store::insert_document(&mut tx, &new_id(), &write).await?;
-                (1, now)
+                let document_id = new_id();
+                store::insert_document(&mut tx, &document_id, &write).await?;
+                (1, now, Some(document_id))
             }
             None => return Err(conflict(0)),
             Some(current) if current.revision != base_revision => {
@@ -489,15 +507,18 @@ impl Manuscript {
             }
             // Nada mudou desde o último salvamento: não cria revisão nova.
             Some(current) if current.content_hash == valid.hash => {
-                (current.revision, current.updated_at)
+                (current.revision, current.updated_at, None)
             }
             Some(current) => {
                 if !store::update_document(&mut tx, base_revision, &write).await? {
                     return Err(conflict(current.revision));
                 }
-                (base_revision.saturating_add(1), now)
+                (base_revision.saturating_add(1), now, Some(current.id))
             }
         };
+        if let Some(document_id) = &saved.2 {
+            history::version_if_due(&mut tx, document_id, at).await?;
+        }
         tx.commit().await?;
 
         Ok(DocumentSaved {

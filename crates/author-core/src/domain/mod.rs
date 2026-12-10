@@ -4,6 +4,8 @@ pub mod document;
 pub mod id;
 pub mod manuscript;
 pub mod project;
+pub mod session;
 pub mod settings;
 pub mod text;
 pub mod timestamp;
+pub mod version;

@@ -54,6 +54,16 @@ própria.** Toda leitura e escrita passa por um comando declarado, que delega ao
   (`domain/manuscript.rs`); o SQL fica em `infrastructure/manuscript_store.rs`. Cada alteração é
   uma transação de escrita. `Library::manuscript(id)` entrega o serviço e abre o projeto se
   preciso, de modo que os comandos de conteúdo não dependem de o projeto já estar aberto.
+- Histórico de versões (`application/manuscript/history.rs`, regras em `domain/version.rs`, SQL
+  em `infrastructure/version_store.rs`): o salvamento cria uma versão automática quando a última
+  tem 10 minutos ou mais; fechar um texto, o projeto ou o aplicativo cria a versão final dos
+  textos alterados; cada versão criada dispara a poda daquele texto, e abrir o projeto poda
+  todos. Restaurar guarda antes o texto atual.
+- Sessão do projeto (`domain/session.rs`): `Library` marca a sessão ao abrir o projeto e a
+  encerra ao fechá-lo (inclusive ao trocar de projeto). Marca encontrada na abertura significa
+  que a anterior não terminou normalmente; o aviso fica guardado no projeto aberto até ser
+  dispensado. A casca chama `AppCore::shutdown` no evento de saída do Tauri, então fechar o
+  aplicativo também encerra a sessão.
 - A interface não informa caminhos. O núcleo deriva a pasta do projeto pelo `id` e recusa nomes de
   pasta fora do padrão, mesmo que venham de um catálogo adulterado.
 - `SettingsService<R: SettingsRepository>` lê e grava preferências. Um valor salvo ilegível nunca
@@ -136,6 +146,12 @@ O crate não depende do Tauri, então compila e é testado em qualquer sistema, 
   registro (`sessions.ts`) que é salvo ao trocar de texto (o bloqueio de navegação espera o
   salvamento e só pergunta se ele falhou), quando a janela perde o foco e antes de ela fechar.
   As contagens mostradas são as que o núcleo calculou no último salvamento.
+- Histórico (`HistoryPanel.tsx`): painel ao lado do texto com as versões; "Salvar versão" e
+  "Restaurar" salvam antes o que estiver pendente e só seguem se deu certo. A versão é mostrada
+  num Tiptap só de leitura. Depois de restaurar, o editor troca o conteúdo e o controle de
+  salvamento passa a usar a revisão nova (`replaceSaved`). Ao desmontar, depois do último
+  salvamento, o editor chama `document_close`. O aviso de sessão interrompida fica na tela do
+  projeto (`modules/project/PreviousSessionNotice.tsx`).
 - Os estilos básicos do ProseMirror estão em `globals.css`, e o editor é criado com
   `injectCSS: false`: a janela do Tauri bloqueia tags `<style>` criadas em tempo de execução.
 - Depois de qualquer alteração, a Biblioteca relê a lista do núcleo em vez de presumir o

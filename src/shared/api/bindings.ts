@@ -140,3 +140,33 @@ updatedAt: string | null,
 intact: boolean, };
 
 export type DocumentSaved = { nodeId: string, revision: number, wordCount: number, charCount: number, updatedAt: string, };
+
+export type VersionKind = "auto" | "manual" | "beforeRestore" | "beforeReplace";
+
+export type DocumentVersion = { id: string, 
+/**
+ * Revisão do texto que a versão guarda.
+ */
+revision: number, kind: VersionKind, 
+/**
+ * Nome dado pelo autor (só nas versões manuais).
+ */
+label: string, wordCount: number, charCount: number, createdAt: string, };
+
+export type VersionContent = { version: DocumentVersion, 
+/**
+ * JSON do editor.
+ */
+content: unknown, };
+
+export type ChangedText = { nodeId: string, bookId: string, bookTitle: string, kind: NodeKind, title: string, 
+/**
+ * Último salvamento confirmado.
+ */
+savedAt: string, };
+
+export type PreviousSession = { startedAt: string, 
+/**
+ * Textos salvos durante aquela sessão, do mais recente para o mais antigo.
+ */
+changedTexts: Array<ChangedText>, };

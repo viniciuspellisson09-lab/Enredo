@@ -688,3 +688,204 @@ async fn projects_and_their_state_survive_restarting_the_app() {
         .unwrap();
     assert!(archived_now.archived_at.is_some());
 }
+
+// ------------------------------------------------------------ sessões
+
+/// Uma cena com texto salvo no projeto `id`. Devolve o identificador da cena.
+async fn write_scene(library: &Library, id: &str, title: &str, text: &str) -> String {
+    use crate::domain::manuscript::{BookDetails, NewNode, NodeKind};
+    let manuscript = library.manuscript(id).await.unwrap();
+    let book = manuscript
+        .create_book(BookDetails {
+            title: String::from("Livro"),
+            subtitle: String::new(),
+            genre: String::new(),
+            description: String::new(),
+        })
+        .await
+        .unwrap();
+    let scene = manuscript
+        .create_node(
+            &book.id,
+            NewNode {
+                kind: NodeKind::Chapter,
+                parent_id: None,
+                title: title.to_owned(),
+            },
+        )
+        .await
+        .unwrap();
+    let content = serde_json::json!({
+        "type": "doc",
+        "content": [{ "type": "paragraph", "content": [{ "type": "text", "text": text }] }]
+    });
+    manuscript
+        .save_document(&scene.id, 0, &content)
+        .await
+        .unwrap();
+    scene.id
+}
+
+/// Simula uma queda: o banco do projeto em uso é fechado sem encerrar a
+/// sessão, como acontece quando o processo morre.
+async fn crash(library: &Library) {
+    let open = library.open.lock().await.take().unwrap();
+    open.database.close().await;
+}
+
+#[tokio::test]
+async fn a_session_that_ended_normally_leaves_no_notice() {
+    let fixture = Fixture::new().await;
+    let project = fixture.create("Sereno").await;
+    fixture.library.open(&project.id).await.unwrap();
+    write_scene(&fixture.library, &project.id, "Capítulo", "Texto").await;
+
+    let fixture = fixture.restart().await;
+    fixture.library.open(&project.id).await.unwrap();
+    assert_eq!(
+        fixture.library.previous_session(&project.id).await.unwrap(),
+        None
+    );
+}
+
+#[tokio::test]
+async fn after_an_unexpected_end_the_texts_saved_in_that_session_are_listed() {
+    let fixture = Fixture::new().await;
+    let project = fixture.create("Interrompido").await;
+    let other = fixture.create("Outro").await;
+    fixture.library.open(&project.id).await.unwrap();
+    let scene = write_scene(&fixture.library, &project.id, "Capítulo 1", "Quase").await;
+    crash(&fixture.library).await;
+
+    let fixture = fixture.restart().await;
+    fixture.library.open(&project.id).await.unwrap();
+    let previous = fixture
+        .library
+        .previous_session(&project.id)
+        .await
+        .unwrap()
+        .expect("the previous session did not end normally");
+    assert_eq!(previous.changed_texts.len(), 1);
+    let changed = &previous.changed_texts[0];
+    assert_eq!(changed.node_id, scene);
+    assert_eq!(changed.title, "Capítulo 1");
+    assert_eq!(changed.book_title, "Livro");
+    let document = fixture
+        .library
+        .manuscript(&project.id)
+        .await
+        .unwrap()
+        .document(&scene)
+        .await
+        .unwrap();
+    assert_eq!(Some(changed.saved_at.clone()), document.updated_at);
+    assert!(previous.started_at <= changed.saved_at);
+
+    // O aviso fica até ser dispensado...
+    assert!(
+        fixture
+            .library
+            .previous_session(&project.id)
+            .await
+            .unwrap()
+            .is_some()
+    );
+    fixture
+        .library
+        .dismiss_previous_session(&project.id)
+        .await
+        .unwrap();
+    assert_eq!(
+        fixture.library.previous_session(&project.id).await.unwrap(),
+        None
+    );
+    // ...e não volta depois de um encerramento normal.
+    let fixture = fixture.restart().await;
+    fixture.library.open(&project.id).await.unwrap();
+    assert_eq!(
+        fixture.library.previous_session(&project.id).await.unwrap(),
+        None
+    );
+    // Os outros projetos não são afetados.
+    fixture.library.open(&other.id).await.unwrap();
+    assert_eq!(
+        fixture.library.previous_session(&other.id).await.unwrap(),
+        None
+    );
+}
+
+#[tokio::test]
+async fn an_unexpected_end_without_saved_texts_needs_no_notice() {
+    let fixture = Fixture::new().await;
+    let project = fixture.create("Parado").await;
+    fixture.library.open(&project.id).await.unwrap();
+    crash(&fixture.library).await;
+
+    let fixture = fixture.restart().await;
+    fixture.library.open(&project.id).await.unwrap();
+    assert_eq!(
+        fixture.library.previous_session(&project.id).await.unwrap(),
+        None
+    );
+}
+
+#[tokio::test]
+async fn switching_projects_ends_the_session_and_versions_the_changed_texts() {
+    let fixture = Fixture::new().await;
+    let first = fixture.create("Primeiro").await;
+    let second = fixture.create("Segundo").await;
+    fixture.library.open(&first.id).await.unwrap();
+    let scene = write_scene(&fixture.library, &first.id, "Capítulo", "Um").await;
+    let manuscript = fixture.library.manuscript(&first.id).await.unwrap();
+    let revision = manuscript.document(&scene).await.unwrap().revision;
+    let changed = serde_json::json!({
+        "type": "doc",
+        "content": [{ "type": "paragraph", "content": [{ "type": "text", "text": "Um dois" }] }]
+    });
+    manuscript
+        .save_document(&scene, revision, &changed)
+        .await
+        .unwrap();
+
+    // Abrir outro projeto fecha o primeiro normalmente.
+    fixture.library.open(&second.id).await.unwrap();
+    crash(&fixture.library).await;
+
+    let fixture = fixture.restart().await;
+    fixture.library.open(&first.id).await.unwrap();
+    assert_eq!(
+        fixture.library.previous_session(&first.id).await.unwrap(),
+        None
+    );
+    let versions = fixture
+        .library
+        .manuscript(&first.id)
+        .await
+        .unwrap()
+        .versions(&scene)
+        .await
+        .unwrap();
+    assert_eq!(
+        versions.iter().map(|v| v.revision).collect::<Vec<_>>(),
+        [2, 1]
+    );
+}
+
+#[tokio::test]
+async fn a_duplicate_of_a_project_in_use_starts_without_its_session() {
+    let fixture = Fixture::new().await;
+    let source = fixture.create("Original").await;
+    fixture.library.open(&source.id).await.unwrap();
+    write_scene(&fixture.library, &source.id, "Capítulo", "Texto").await;
+
+    let copy = fixture
+        .library
+        .duplicate(&source.id, "Cópia")
+        .await
+        .unwrap();
+    fixture.library.open(&copy.id).await.unwrap();
+    assert_eq!(
+        fixture.library.previous_session(&copy.id).await.unwrap(),
+        None
+    );
+}

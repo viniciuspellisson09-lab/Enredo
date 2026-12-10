@@ -355,3 +355,78 @@ citação). O teste passou a conferir o texto gravado sem depender de onde o cur
 
 Teste do corretor ortográfico pelo autor, com o instalador desta etapa. Depois, etapa 1.4:
 histórico de versões.
+
+## FASE 1, etapa 1.4: Histórico de versões (2026-12-10)
+
+### O que foi feito
+
+- **Dados.** Migração `project/0005_versions_and_sessions`: tabela `document_versions` (cópia
+  completa do texto, tipo, nome, contagens e hash) e `project_session` (marca de projeto aberto).
+- **Núcleo.** `domain/version.rs` com a regra de poda (24 horas todas; uma por hora até 7 dias;
+  uma por dia até 90 dias; manuais e "antes de restaurar" nunca saem). `Manuscript` ganhou
+  `versions`, `version`, `create_version`, `restore_version`, `close_document`,
+  `close_all_documents` e `prune_all_versions`; o salvamento cria a versão automática quando a
+  última tem 10 minutos ou mais. `Library` marca a sessão ao abrir o projeto, encerra ao fechar
+  (versões finais e fim da marca) e guarda o aviso da sessão anterior até ser dispensado. Duplicar
+  um projeto apaga a marca na cópia. `AppCore::shutdown` encerra tudo.
+- **Casca.** Comandos `document_close`, `versions_list`, `version_get`, `version_create`,
+  `version_restore`, `project_previous_session` e `project_dismiss_previous_session`. O aplicativo
+  passou a tratar o evento de saída do Tauri e chama `AppCore::shutdown` antes de o processo
+  terminar (antes, o núcleo não era fechado ao sair).
+- **Interface.** Botão "Histórico" na tela de escrita abre um painel com as versões (nome ou
+  tipo, "Hoje, 14:05", palavras). "Salvar versão" pede um nome; abrir uma versão mostra o texto
+  formatado, só para leitura, com "Restaurar esta versão". Antes de criar ou restaurar, o que
+  estiver pendente é salvo. Na tela do projeto, o aviso de sessão interrompida lista os textos
+  alterados com link e hora do último salvamento, e some com "Entendi".
+
+### Testes executados
+
+| Verificação                                                   | Onde   | Resultado                                                |
+| ------------------------------------------------------------- | ------ | -------------------------------------------------------- |
+| `cargo test --workspace`                                      | Linux  | 153 passaram (25 novos nesta etapa)                      |
+| `cargo clippy --workspace --all-targets -- -D warnings`       | Linux  | Sem avisos                                               |
+| `cargo clippy --target x86_64-pc-windows-gnu -p enredo`       | Linux  | Sem avisos (checagem de tipos para Windows)              |
+| `cargo fmt --check`, `cargo deny check`                       | Linux  | Passaram                                                 |
+| `pnpm format:check`, `pnpm lint`, `pnpm typecheck`            | Linux  | Passaram                                                 |
+| `pnpm test`                                                   | Linux  | 219 passaram (15 novos nesta etapa)                      |
+| `pnpm e2e` (binário real, SQLite real)                        | Linux  | 42 passaram, 1 ignorado (instância única, só no Windows) |
+| CI no Windows (compilação, testes, instalador, ponta a ponta) | GitHub | Ver "Verificação no Windows" abaixo                      |
+
+Novos testes do núcleo: versão no primeiro salvamento e só depois de 10 minutos (com relógio
+controlado), versão ao fechar o texto e o projeto só se houve mudança, versão manual e nomes
+inválidos, restauração com versão prévia e desfazer, conflito, versão de outro texto, versão
+adulterada, restaurar o texto atual, poda ao longo do tempo e na abertura, versões seguindo o
+texto do capítulo para a cena, versões apagadas só junto com o texto, cinco testes de sessão
+(fechamento normal, queda com textos salvos, queda sem textos, troca de projeto, cópia de
+projeto em uso) e migração de um banco da etapa 1.3 com dados.
+
+O roteiro de ponta a ponta novo (`e2e/specs/history.e2e.ts`, 5 testes) escreve, confere a
+versão automática, salva uma versão com nome, restaura e confere a versão "antes de restaurar",
+e então encerra o processo à força: ao reabrir, o projeto mostra o aviso com o texto e a hora, o
+link abre o texto com o que foi salvo, e "Entendi" tira o aviso. O roteiro da escrita passou a
+conferir que, depois de um fechamento normal, nenhum aviso aparece (o log registra "Enredo
+closed normally").
+
+### Verificação no Windows (CI do GitHub)
+
+Pendente: será registrada aqui quando o CI deste envio terminar.
+
+### Não verificado
+
+- O clique no "X" da janela, como na etapa 1.3. O teste chama o mesmo tratador, e o fechamento
+  ordenado na saída foi conferido pelo log.
+- Queda de energia de verdade. O encerramento forçado do processo é o mais perto que o teste
+  chega; com `synchronous=FULL`, o que foi confirmado como salvo está no disco.
+- O tempo da poda com milhares de versões. Entra nas medições da etapa 1.8.
+
+### Problemas conhecidos e limites desta etapa
+
+- Não há comparação lado a lado entre versões (fica para uma fase posterior, como no plano).
+- Se o relógio do computador voltar no tempo, as versões automáticas param até ele passar da
+  hora da última versão; as manuais continuam funcionando.
+- O aviso de sessão interrompida não aparece se nenhum texto foi salvo naquela sessão.
+
+### Próximos passos
+
+Etapa 1.5: backup `.enredo`, restauração como novo projeto e exclusão de projeto com backup final,
+com instalador para teste.

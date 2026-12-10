@@ -11,4 +11,7 @@ export const queryKeys = {
   outlines: (projectId: string) => ['outline', projectId] as const,
   trash: (projectId: string) => ['trash', projectId] as const,
   document: (projectId: string, nodeId: string) => ['document', projectId, nodeId] as const,
+  versions: (projectId: string, nodeId: string) => ['versions', projectId, nodeId] as const,
+  version: (projectId: string, versionId: string) => ['version', projectId, versionId] as const,
+  previousSession: (projectId: string) => ['previous-session', projectId] as const,
 } as const;

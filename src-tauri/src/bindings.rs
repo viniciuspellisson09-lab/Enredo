@@ -14,7 +14,9 @@ use author_core::domain::manuscript::{
     StructureProblem, StructureProblemKind, TrashItem, TrashKind,
 };
 use author_core::domain::project::{ProjectDetails, ProjectSummary};
+use author_core::domain::session::{ChangedText, PreviousSession};
 use author_core::domain::settings::{AppearanceSettings, Theme};
+use author_core::domain::version::{DocumentVersion, VersionContent, VersionKind};
 use ts_rs::{Config, TS};
 
 use crate::commands::app::BootstrapInfo;
@@ -58,6 +60,11 @@ fn generate() -> String {
         StructureProblem::decl(&config),
         TextDocument::decl(&config),
         DocumentSaved::decl(&config),
+        VersionKind::decl(&config),
+        DocumentVersion::decl(&config),
+        VersionContent::decl(&config),
+        ChangedText::decl(&config),
+        PreviousSession::decl(&config),
     ];
 
     let mut output = String::from(HEADER);

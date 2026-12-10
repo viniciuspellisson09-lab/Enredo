@@ -4,6 +4,7 @@ import type {
   BookOutline,
   CommandError,
   DocumentSaved,
+  DocumentVersion,
   ManuscriptNode,
   NewNode,
   NodeDetails,
@@ -11,6 +12,8 @@ import type {
   StructureProblem,
   TextDocument,
   TrashItem,
+  VersionContent,
+  VersionKind,
 } from '@/shared/api';
 
 /**
@@ -96,7 +99,22 @@ export interface NodeSeed {
   summary?: string;
   /** Texto já salvo do item, um parágrafo por linha. Só para folhas. */
   text?: string;
+  /** Versões já guardadas do texto, da mais antiga para a mais recente. */
+  versions?: VersionSeed[];
   children?: NodeSeed[];
+}
+
+export interface VersionSeed {
+  id: string;
+  kind: VersionKind;
+  label?: string;
+  text: string;
+  createdAt: string;
+}
+
+interface StoredVersion {
+  version: DocumentVersion;
+  content: unknown;
 }
 
 const fail = (code: CommandError['code'], message: string): never => {
@@ -113,6 +131,8 @@ export class FakeManuscript {
   private books: StoredBook[] = [];
   private nodes: StoredNode[] = [];
   private documents = new Map<string, StoredDocument>();
+  /** Versões de cada texto, da mais antiga para a mais recente. */
+  private versions = new Map<string, StoredVersion[]>();
   private tampered = new Set<string>();
   private created = 0;
   /** Problemas que a verificação de estrutura deve devolver. */
@@ -150,12 +170,24 @@ export class FakeManuscript {
             deletedAt: null,
             deletedWith: null,
           });
+          // Com versões guardadas, o texto atual vem depois de todas elas.
+          const history = item.versions ?? [];
           if (item.text !== undefined) {
             this.documents.set(
               item.id,
-              this.toStored(textContent(item.text), 1, '2026-11-20T09:15:00Z'),
+              this.toStored(textContent(item.text), history.length + 1, '2026-11-20T09:15:00Z'),
             );
           }
+          history.forEach((version, index) => {
+            this.pushVersion(item.id, {
+              id: version.id,
+              kind: version.kind,
+              label: version.label ?? '',
+              content: textContent(version.text),
+              revision: index + 1,
+              createdAt: version.createdAt,
+            });
+          });
           add(item.children ?? [], item.id);
         });
       };
@@ -538,6 +570,9 @@ export class FakeManuscript {
     const stored = this.toStored(structuredClone(content), current + 1, this.now);
     this.documents.set(nodeId, stored);
     this.tampered.delete(nodeId);
+    // Simplificação do núcleo: só o primeiro salvamento cria uma versão
+    // automática (no núcleo, uma a cada 10 minutos de edição).
+    if (!this.versions.has(nodeId)) this.snapshot(nodeId, 'auto', '');
     return {
       nodeId,
       revision: stored.revision,
@@ -562,6 +597,103 @@ export class FakeManuscript {
   /** Simula um texto alterado por fora do aplicativo. */
   markTampered(nodeId: string): void {
     this.tampered.add(nodeId);
+  }
+
+  // ----------------------------------------------------------------- versões
+
+  private pushVersion(
+    nodeId: string,
+    entry: {
+      id: string;
+      kind: VersionKind;
+      label: string;
+      content: unknown;
+      revision: number;
+      createdAt: string;
+    },
+  ): DocumentVersion {
+    const text = plainText(entry.content);
+    const version: DocumentVersion = {
+      id: entry.id,
+      revision: entry.revision,
+      kind: entry.kind,
+      label: entry.label,
+      wordCount: text.split('\n').reduce((total, line) => total + countWords(line), 0),
+      charCount: Array.from(text.replaceAll('\n', '')).length,
+      createdAt: entry.createdAt,
+    };
+    const list = this.versions.get(nodeId) ?? [];
+    list.push({ version, content: structuredClone(entry.content) });
+    this.versions.set(nodeId, list);
+    return { ...version };
+  }
+
+  /** Guarda o texto atual de um item como versão. */
+  private snapshot(nodeId: string, kind: VersionKind, label: string): DocumentVersion {
+    const stored =
+      this.documents.get(nodeId) ??
+      fail('VALIDATION', 'invalid value for `nodeId`: the text was never saved');
+    return this.pushVersion(nodeId, {
+      id: this.nextId('versao'),
+      kind,
+      label,
+      content: stored.content,
+      revision: stored.revision,
+      createdAt: this.now,
+    });
+  }
+
+  listVersions(nodeId: string): DocumentVersion[] {
+    return [...(this.versions.get(nodeId) ?? [])].reverse().map((entry) => ({ ...entry.version }));
+  }
+
+  private findVersion(versionId: string): { nodeId: string; entry: StoredVersion } {
+    for (const [nodeId, list] of this.versions) {
+      const entry = list.find((candidate) => candidate.version.id === versionId);
+      if (entry) return { nodeId, entry };
+    }
+    return fail('NOT_FOUND', `version \`${versionId}\` was not found`);
+  }
+
+  getVersion(versionId: string): VersionContent {
+    const { entry } = this.findVersion(versionId);
+    return { version: { ...entry.version }, content: structuredClone(entry.content) };
+  }
+
+  createVersion(nodeId: string, label: string): DocumentVersion {
+    const trimmed = label.trim();
+    if (!trimmed) fail('VALIDATION', 'invalid value for `label`: must not be empty');
+    this.textHolder(nodeId);
+    return this.snapshot(nodeId, 'manual', trimmed);
+  }
+
+  restoreVersion(nodeId: string, versionId: string, baseRevision: number): TextDocument {
+    this.textHolder(nodeId);
+    const current =
+      this.documents.get(nodeId) ?? fail('NOT_FOUND', `version \`${versionId}\` was not found`);
+    if (current.revision !== baseRevision) {
+      fail(
+        'CONFLICT',
+        `document \`${nodeId}\` is at revision ${String(current.revision)}, but the change was based on revision ${String(baseRevision)}`,
+      );
+    }
+    const found = this.findVersion(versionId);
+    if (found.nodeId !== nodeId) fail('NOT_FOUND', `version \`${versionId}\` was not found`);
+    this.snapshot(nodeId, 'beforeRestore', '');
+    this.documents.set(
+      nodeId,
+      this.toStored(structuredClone(found.entry.content), current.revision + 1, this.now),
+    );
+    this.tampered.delete(nodeId);
+    return this.getDocument(nodeId);
+  }
+
+  /** Ao fechar um texto alterado desde a última versão, o núcleo guarda uma versão. */
+  closeDocument(nodeId: string): null {
+    const stored = this.documents.get(nodeId);
+    const latest = this.versions.get(nodeId)?.at(-1);
+    if (stored && latest?.version.revision !== stored.revision) this.snapshot(nodeId, 'auto', '');
+    return null;
   }
 
   /** Atende um comando de conteúdo; `undefined` se o comando não é daqui. */
@@ -604,6 +736,16 @@ export class FakeManuscript {
         return this.getDocument(text('nodeId'));
       case 'document_save':
         return this.saveDocument(text('nodeId'), args.baseRevision as number, args.content);
+      case 'document_close':
+        return this.closeDocument(text('nodeId'));
+      case 'versions_list':
+        return this.listVersions(text('nodeId'));
+      case 'version_get':
+        return this.getVersion(text('versionId'));
+      case 'version_create':
+        return this.createVersion(text('nodeId'), text('label'));
+      case 'version_restore':
+        return this.restoreVersion(text('nodeId'), text('versionId'), args.baseRevision as number);
       default:
         return undefined;
     }

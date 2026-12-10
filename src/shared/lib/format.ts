@@ -48,3 +48,20 @@ export function formatTime(iso: string): string {
 export function formatNumber(value: number): string {
   return new Intl.NumberFormat(LOCALE).format(value);
 }
+
+/** Se o instante `iso` cai hoje, ontem ou em outro dia, no relógio de quem usa. */
+export function dayRelativeTo(
+  iso: string,
+  now: Date = new Date(),
+): 'today' | 'yesterday' | 'other' {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return 'other';
+  const sameDay = (left: Date, right: Date) =>
+    left.getFullYear() === right.getFullYear() &&
+    left.getMonth() === right.getMonth() &&
+    left.getDate() === right.getDate();
+  if (sameDay(date, now)) return 'today';
+  const yesterday = new Date(now);
+  yesterday.setDate(now.getDate() - 1);
+  return sameDay(date, yesterday) ? 'yesterday' : 'other';
+}

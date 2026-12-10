@@ -1,4 +1,4 @@
-import type { BookSeed, NodeSeed } from './fake-manuscript';
+import type { BookSeed, NodeSeed, VersionSeed } from './fake-manuscript';
 
 /**
  * Livro de exemplo com estrutura completa, em ordem de leitura:
@@ -12,15 +12,21 @@ import type { BookSeed, NodeSeed } from './fake-manuscript';
  *     - A carta
  * - Epílogo (capítulo na raiz)
  *
- * `texts` dá texto já salvo a itens, pelo id (um parágrafo por linha).
+ * `texts` dá texto já salvo a itens, pelo id (um parágrafo por linha), e
+ * `versions`, versões já guardadas desses textos.
  */
-export function maresBook(texts: Record<string, string> = {}): BookSeed {
+export function maresBook(
+  texts: Record<string, string> = {},
+  versions: Record<string, VersionSeed[]> = {},
+): BookSeed {
   const withTexts = (nodes: NodeSeed[]): NodeSeed[] =>
     nodes.map((node) => {
       const text = texts[node.id];
+      const history = versions[node.id];
       return {
         ...node,
         ...(text === undefined ? {} : { text }),
+        ...(history === undefined ? {} : { versions: history }),
         ...(node.children ? { children: withTexts(node.children) } : {}),
       };
     });

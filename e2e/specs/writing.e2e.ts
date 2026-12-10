@@ -48,7 +48,6 @@ async function waitUntilSaved(): Promise<void> {
 }
 
 async function openBook(): Promise<void> {
-  await $('li[data-project-id] h3 a').click();
   await $('li[data-book-id] h3 a').click();
   await $('[aria-label="Estrutura do livro"]').waitForDisplayed();
 }
@@ -147,6 +146,10 @@ describe('escrita e salvamento', () => {
 
   it('depois de reabrir o aplicativo, o texto e a formatação continuam', async () => {
     await browser.reloadSession();
+    await $('li[data-project-id] h3 a').click();
+    await $('li[data-book-id] h3 a').waitForDisplayed();
+    // O fechamento foi normal: nenhum aviso de sessão interrompida.
+    await expect($('section[aria-labelledby="sessao-anterior"]')).not.toBeExisting();
     await openBook();
     await nodeRow('Cena: No cais').$('[data-row-main]').click();
 

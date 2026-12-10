@@ -1,7 +1,9 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
-import { projectFixture, renderApp } from '@/test/app';
+import { formatDate, formatTime } from '@/shared/lib/format';
+import { commandError, projectFixture, renderApp } from '@/test/app';
+import { maresBook } from '@/test/manuscript-fixtures';
 
 const mares = projectFixture();
 const path = `/projects/${mares.id}`;
@@ -96,5 +98,90 @@ describe('Projeto', () => {
 
     expect(await screen.findByText(/Aberto em 10 de dez\. de 2026/)).toBeInTheDocument();
     expect(callsTo('project_close')).toHaveLength(1);
+  });
+
+  describe('quando o Enredo não foi fechado normalmente', () => {
+    const previousSession = {
+      startedAt: '2026-11-20T08:00:00Z',
+      changedTexts: [
+        {
+          nodeId: 'estacao',
+          bookId: 'livro-mares',
+          bookTitle: 'A Casa das Marés',
+          kind: 'scene' as const,
+          title: 'A estação',
+          savedAt: '2026-11-20T09:15:00Z',
+        },
+        {
+          nodeId: 'epilogo',
+          bookId: 'livro-mares',
+          bookTitle: 'A Casa das Marés',
+          kind: 'chapter' as const,
+          title: '',
+          savedAt: '2026-11-20T09:01:00Z',
+        },
+      ],
+    };
+
+    it('avisa e lista os textos alterados, com a hora do último salvamento', async () => {
+      const { user, router } = renderApp({
+        path,
+        core: {
+          projects: [mares],
+          books: [maresBook({ estacao: 'A estação estava vazia.' })],
+          previousSession,
+        },
+      });
+
+      const notice = await screen.findByRole('region', {
+        name: 'O Enredo não foi fechado normalmente da última vez',
+      });
+      const items = within(
+        within(notice).getByRole('list', { name: 'Textos alterados na sessão anterior' }),
+      ).getAllByRole('listitem');
+      expect(items.map((item) => item.textContent)).toEqual([
+        `A estaçãoA Casa das Marés · último salvamento: ${formatDate('2026-11-20T09:15:00Z')}, ${formatTime('2026-11-20T09:15:00Z')}`,
+        `Capítulo sem títuloA Casa das Marés · último salvamento: ${formatDate('2026-11-20T09:01:00Z')}, ${formatTime('2026-11-20T09:01:00Z')}`,
+      ]);
+
+      // Cada texto abre direto na escrita.
+      await user.click(within(notice).getByRole('link', { name: 'A estação' }));
+      await waitFor(() => {
+        expect(router.state.location.pathname).toBe(
+          `/projects/${mares.id}/books/livro-mares/write/estacao`,
+        );
+      });
+    });
+
+    it('o aviso some depois de dispensado', async () => {
+      const { user, callsTo } = renderApp({
+        path,
+        core: { projects: [mares], previousSession },
+      });
+
+      const notice = await screen.findByRole('region', {
+        name: 'O Enredo não foi fechado normalmente da última vez',
+      });
+      await user.click(within(notice).getByRole('button', { name: 'Entendi' }));
+
+      await waitFor(() => {
+        expect(screen.queryByRole('region', { name: /não foi fechado normalmente/ })).toBeNull();
+      });
+      expect(callsTo('project_dismiss_previous_session')[0]?.args).toEqual({
+        projectId: mares.id,
+      });
+    });
+
+    it('sem sessão interrompida, ou se o aviso não puder ser lido, nada aparece', async () => {
+      renderApp({
+        path,
+        core: {
+          projects: [mares],
+          failures: { project_previous_session: commandError('IO', 'disk') },
+        },
+      });
+      await screen.findByRole('region', { name: 'Livros' });
+      expect(screen.queryByRole('region', { name: /não foi fechado normalmente/ })).toBeNull();
+    });
   });
 });

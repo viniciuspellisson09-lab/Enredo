@@ -34,6 +34,11 @@ pub fn to_compact_utc(instant: OffsetDateTime) -> String {
         .unwrap_or_else(|_| String::from("00000101T000000Z"))
 }
 
+/// Lê uma data no formato persistido (ou outro RFC 3339). `None` se não for válida.
+pub fn parse_iso_utc(text: &str) -> Option<OffsetDateTime> {
+    OffsetDateTime::parse(text, &time::format_description::well_known::Rfc3339).ok()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -56,5 +61,12 @@ mod tests {
     fn compact_format_is_safe_for_file_names() {
         let instant = datetime!(2026-12-09 20:25:53 UTC);
         assert_eq!(to_compact_utc(instant), "20261209T202553Z");
+    }
+
+    #[test]
+    fn persisted_dates_are_read_back() {
+        let instant = datetime!(2026-12-09 20:25:53.123 UTC);
+        assert_eq!(parse_iso_utc(&to_iso_utc(instant)), Some(instant));
+        assert_eq!(parse_iso_utc("ontem"), None);
     }
 }

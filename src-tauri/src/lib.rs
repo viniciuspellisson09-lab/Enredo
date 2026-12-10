@@ -85,12 +85,39 @@ pub fn run() {
             commands::manuscript::project_check_structure,
             commands::manuscript::document_get,
             commands::manuscript::document_save,
+            commands::manuscript::document_close,
+            commands::history::versions_list,
+            commands::history::version_get,
+            commands::history::version_create,
+            commands::history::version_restore,
+            commands::history::project_previous_session,
+            commands::history::project_dismiss_previous_session,
         ])
-        .run(tauri::generate_context!());
+        .build(tauri::generate_context!());
 
-    if let Err(error) = result {
-        tracing::error!(%error, "Enredo terminated with an error");
-        eprintln!("Enredo terminated with an error: {error}");
-        std::process::exit(1);
+    match result {
+        Ok(app) => app.run(|app, event| {
+            if let tauri::RunEvent::Exit = event {
+                shut_down(app);
+            }
+        }),
+        Err(error) => {
+            tracing::error!(%error, "Enredo terminated with an error");
+            eprintln!("Enredo terminated with an error: {error}");
+            std::process::exit(1);
+        }
+    }
+}
+
+/// Encerra o núcleo antes de o processo sair: fecha o projeto em uso (o que
+/// cria as versões finais e marca a sessão como encerrada normalmente) e
+/// consolida os bancos.
+fn shut_down(app: &tauri::AppHandle) {
+    let Some(state) = app.try_state::<AppState>() else {
+        return;
+    };
+    if let Ok(core) = state.core() {
+        tauri::async_runtime::block_on(core.shutdown());
+        tracing::info!("Enredo closed normally");
     }
 }

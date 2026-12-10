@@ -1012,3 +1012,4 @@ async fn structure_survives_closing_and_reopening_the_project() {
 }
 
 mod documents;
+mod history;

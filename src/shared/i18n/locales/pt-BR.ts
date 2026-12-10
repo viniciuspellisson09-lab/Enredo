@@ -96,6 +96,11 @@ export const ptBR = {
       submitError: 'Não foi possível remover o projeto da biblioteca',
     },
   },
+  time: {
+    today: 'Hoje, {{time}}',
+    yesterday: 'Ontem, {{time}}',
+    onDate: '{{date}}, {{time}}',
+  },
   project: {
     back: 'Biblioteca',
     loading: 'Abrindo o projeto…',
@@ -106,6 +111,14 @@ export const ptBR = {
     updated: 'Alterado em {{date}}',
     archivedNotice: 'Este projeto está arquivado.',
     unarchive: 'Desarquivar',
+    previousSession: {
+      title: 'O Enredo não foi fechado normalmente da última vez',
+      description:
+        'O que foi salvo está guardado. Confira o fim de cada texto alterado naquela sessão: o que foi digitado depois do último salvamento pode não ter sido gravado.',
+      listLabel: 'Textos alterados na sessão anterior',
+      savedAt: 'último salvamento: {{when}}',
+      dismiss: 'Entendi',
+    },
     maintenance: {
       title: 'Manutenção',
       trash: 'Lixeira',
@@ -323,6 +336,54 @@ export const ptBR = {
       loadError: 'Não foi possível ler a versão gravada',
       keepLocal: 'Ficar com a desta tela',
       useStored: 'Usar a gravada',
+    },
+    history: {
+      open: 'Histórico',
+      title: 'Histórico de versões',
+      close: 'Fechar o histórico',
+      description:
+        'O Enredo guarda versões deste texto enquanto você escreve, ao fechar o texto e antes de cada restauração.',
+      loading: 'Carregando versões…',
+      loadError: 'Não foi possível carregar o histórico',
+      empty: 'Ainda não há versões. A primeira é guardada no primeiro salvamento.',
+      listLabel: 'Versões deste texto',
+      saveVersion: 'Salvar versão',
+      kind: {
+        auto: 'Automática',
+        manual: 'Com nome',
+        beforeRestore: 'Antes de restaurar',
+        beforeReplace: 'Antes de substituir',
+      },
+      words_zero: '{{formatted}} palavras',
+      words_one: '{{formatted}} palavra',
+      words_other: '{{formatted}} palavras',
+      create: {
+        title: 'Salvar uma versão com nome',
+        description:
+          'Guarda o texto como está agora. Versões com nome nunca são apagadas automaticamente.',
+        label: 'Nome da versão',
+        placeholder: 'Por exemplo: antes da revisão do editor',
+        required: 'Dê um nome à versão.',
+        tooLong: 'Use no máximo {{max}} caracteres.',
+        submit: 'Salvar versão',
+        saving: 'Salvando…',
+        cancel: 'Cancelar',
+        error: 'Não foi possível salvar a versão',
+        unsaved: 'O texto não pôde ser salvo agora, então a versão não foi criada. Tente de novo.',
+      },
+      preview: {
+        loading: 'Carregando a versão…',
+        loadError: 'Não foi possível abrir a versão',
+        restore: 'Restaurar esta versão',
+        restoring: 'Restaurando…',
+        restoreHint:
+          'O texto atual será guardado no histórico antes, então dá para voltar a ele depois.',
+        current: 'Esta versão é igual ao texto atual.',
+        close: 'Fechar',
+        restoreError: 'Não foi possível restaurar a versão',
+        changed:
+          'O texto mudou enquanto a versão era restaurada. Nada foi alterado; tente de novo.',
+      },
     },
     leave: {
       title: 'O texto ainda não foi salvo',
