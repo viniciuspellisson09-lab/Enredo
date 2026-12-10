@@ -749,3 +749,88 @@ async fn project_database_from_step_1_5_gains_goals_comments_and_covers_without_
     assert_eq!(backups_in(dir.path()).len(), 1);
     assert!(upgraded.integrity_check().await.unwrap().is_ok());
 }
+
+/// As migrações do projeto na etapa 1.7 da FASE 1 (última antes das fichas).
+const PROJECT_STEP_1_7: [(&str, &str); 9] = [
+    PROJECT_STEP_1_5[0],
+    PROJECT_STEP_1_5[1],
+    PROJECT_STEP_1_5[2],
+    PROJECT_STEP_1_5[3],
+    PROJECT_STEP_1_5[4],
+    PROJECT_STEP_1_5[5],
+    (
+        "0007_goals.sql",
+        include_str!("../../../migrations/project/0007_goals.sql"),
+    ),
+    (
+        "0008_comments.sql",
+        include_str!("../../../migrations/project/0008_comments.sql"),
+    ),
+    (
+        "0009_covers.sql",
+        include_str!("../../../migrations/project/0009_covers.sql"),
+    ),
+];
+
+#[tokio::test]
+async fn project_database_from_step_1_7_gains_the_sheets_without_counting_as_changed() {
+    let dir = TempDir::new().unwrap();
+    let path = dir.path().join("project.db");
+
+    let step_1_7 = migrator_from(&dir.path().join("step-1-7"), &PROJECT_STEP_1_7).await;
+    let old = Database::open_with_migrator(&path, &step_1_7)
+        .await
+        .unwrap();
+    sqlx::query(
+        "INSERT INTO books (id, title, position, created_at, updated_at) \
+         VALUES ('b-1', 'O Farol', 0, '2026-12-10T03:00:00.000Z', '2026-12-10T03:00:00.000Z')",
+    )
+    .execute(old.pool())
+    .await
+    .unwrap();
+    sqlx::query("UPDATE project_changes SET backed_up = counter")
+        .execute(old.pool())
+        .await
+        .unwrap();
+    old.close().await;
+
+    let upgraded = Database::open(&path, DatabaseKind::Project).await.unwrap();
+    assert_eq!(
+        upgraded.schema_version().await.unwrap(),
+        upgraded.latest_known_version()
+    );
+    let title: String = sqlx::query_scalar("SELECT title FROM books")
+        .fetch_one(upgraded.pool())
+        .await
+        .unwrap();
+    assert_eq!(title, "O Farol");
+    let counts: (i64, i64, i64, i64) = sqlx::query_as(
+        "SELECT (SELECT count(*) FROM categories), (SELECT count(*) FROM templates), \
+         (SELECT count(*) FROM template_fields), (SELECT count(*) FROM entities)",
+    )
+    .fetch_one(upgraded.pool())
+    .await
+    .unwrap();
+    assert_eq!(counts, (19, 19, 112, 0));
+    // As categorias prontas não contam como alteração do autor.
+    let pending: i64 = sqlx::query_scalar("SELECT counter - backed_up FROM project_changes")
+        .fetch_one(upgraded.pool())
+        .await
+        .unwrap();
+    assert_eq!(pending, 0);
+    // Criar uma ficha conta.
+    sqlx::query(
+        "INSERT INTO entities (id, category_id, template_id, name, created_at, updated_at) \
+         VALUES ('e-1', 'category-character', 'template-character', 'Inês', 'x', 'x')",
+    )
+    .execute(upgraded.pool())
+    .await
+    .unwrap();
+    let pending: i64 = sqlx::query_scalar("SELECT counter - backed_up FROM project_changes")
+        .fetch_one(upgraded.pool())
+        .await
+        .unwrap();
+    assert_eq!(pending, 1);
+    assert_eq!(backups_in(dir.path()).len(), 1);
+    assert!(upgraded.integrity_check().await.unwrap().is_ok());
+}

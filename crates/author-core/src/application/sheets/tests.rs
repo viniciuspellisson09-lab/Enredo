@@ -1,0 +1,822 @@
+use serde_json::json;
+use tempfile::TempDir;
+
+use super::*;
+use crate::domain::sheet::{CategoryGroup, ChoiceOption};
+use crate::error::ErrorCode;
+use crate::infrastructure::{asset_store, project_store};
+
+/// Um projeto real em pasta temporária, com o `project.db` migrado.
+struct Fixture {
+    _dir: TempDir,
+    database: Arc<Database>,
+    sheets: Sheets,
+}
+
+impl Fixture {
+    async fn new() -> Self {
+        let dir = TempDir::new().unwrap();
+        let database = Arc::new(project_store::open(dir.path()).await.unwrap());
+        Self {
+            _dir: dir,
+            sheets: Sheets::new(Arc::clone(&database)),
+            database,
+        }
+    }
+
+    async fn character(&self, name: &str) -> EntitySheet {
+        self.sheets
+            .create_entity("category-character", name)
+            .await
+            .unwrap()
+    }
+
+    async fn custom_category(&self, name: &str) -> Category {
+        self.sheets
+            .create_category(NewCategory {
+                name: name.to_owned(),
+                group: CategoryGroup::World,
+                template_id: None,
+            })
+            .await
+            .unwrap()
+    }
+}
+
+fn value_of<'a>(sheet: &'a EntitySheet, field_id: &str) -> Option<&'a Value> {
+    sheet
+        .values
+        .iter()
+        .find(|value| value.field_id == field_id)
+        .map(|value| &value.value)
+}
+
+fn code(result: CoreResult<impl std::fmt::Debug>) -> ErrorCode {
+    result.unwrap_err().code()
+}
+
+fn at(minutes: i64) -> OffsetDateTime {
+    OffsetDateTime::from_unix_timestamp(1_800_000_000).unwrap_or(OffsetDateTime::UNIX_EPOCH)
+        + Duration::minutes(minutes)
+}
+
+#[tokio::test]
+async fn a_new_project_has_the_built_in_categories_and_templates() {
+    let fixture = Fixture::new().await;
+    let categories = fixture.sheets.categories().await.unwrap();
+    assert_eq!(categories.len(), 19);
+    assert_eq!(categories[0].id, "category-character");
+    assert_eq!(categories[0].group, CategoryGroup::Characters);
+    assert!(
+        categories[1..]
+            .iter()
+            .all(|c| c.group == CategoryGroup::World)
+    );
+    assert!(categories.iter().all(|c| c.entity_count == 0 && !c.hidden));
+
+    let character = fixture.sheets.template("template-character").await.unwrap();
+    let titles: Vec<&str> = character
+        .sections
+        .iter()
+        .map(|s| s.title.as_str())
+        .collect();
+    assert_eq!(
+        titles,
+        [
+            "Identidade",
+            "Aparência",
+            "Personalidade",
+            "Psicologia",
+            "História",
+            "Narrativa",
+            "Voz e comunicação"
+        ]
+    );
+    let templates = fixture.sheets.templates().await.unwrap();
+    assert_eq!(templates.len(), 19);
+}
+
+#[tokio::test]
+async fn values_are_checked_saved_and_cleared() {
+    let fixture = Fixture::new().await;
+    let ines = fixture.character("Inês").await;
+    assert_eq!(ines.template.id, "template-character");
+    assert!(ines.values.is_empty());
+
+    let sheet = fixture
+        .sheets
+        .set_value(
+            &ines.id,
+            "field-character-full_name",
+            &json!("  Inês Maria  "),
+        )
+        .await
+        .unwrap();
+    assert_eq!(
+        value_of(&sheet, "field-character-full_name"),
+        Some(&json!("Inês Maria"))
+    );
+    let sheet = fixture
+        .sheets
+        .set_value(
+            &ines.id,
+            "field-character-birth_date",
+            &json!({ "year": 302, "month": 3 }),
+        )
+        .await
+        .unwrap();
+    assert_eq!(sheet.values.len(), 2);
+
+    // Tipo errado e campo de outro modelo são recusados.
+    assert_eq!(
+        code(
+            fixture
+                .sheets
+                .set_value(&ines.id, "field-character-birth_date", &json!("302"))
+                .await
+        ),
+        ErrorCode::Validation
+    );
+    let paragraph = json!({
+        "type": "doc",
+        "content": [{ "type": "paragraph", "content": [{ "type": "text", "text": "Porto" }] }]
+    });
+    assert_eq!(
+        code(
+            fixture
+                .sheets
+                .set_value(&ines.id, "field-place-history", &paragraph)
+                .await
+        ),
+        ErrorCode::Validation
+    );
+    assert_eq!(
+        code(
+            fixture
+                .sheets
+                .set_value(&ines.id, "field-nada", &json!("x"))
+                .await
+        ),
+        ErrorCode::NotFound
+    );
+
+    // Vazio retira o valor.
+    let sheet = fixture
+        .sheets
+        .set_value(&ines.id, "field-character-full_name", &json!(" "))
+        .await
+        .unwrap();
+    assert_eq!(value_of(&sheet, "field-character-full_name"), None);
+}
+
+#[tokio::test]
+async fn references_respect_categories_and_are_cleared_on_purge() {
+    let fixture = Fixture::new().await;
+    let ines = fixture.character("Inês").await;
+    let city = fixture
+        .sheets
+        .create_entity("category-city", "Porto Velho")
+        .await
+        .unwrap();
+    let sword = fixture
+        .sheets
+        .create_entity("category-object", "Espada")
+        .await
+        .unwrap();
+    let birthplace = "field-character-birthplace";
+
+    assert_eq!(
+        code(
+            fixture
+                .sheets
+                .set_value(&ines.id, birthplace, &json!(sword.id))
+                .await
+        ),
+        ErrorCode::Validation
+    );
+    assert_eq!(
+        code(
+            fixture
+                .sheets
+                .set_value(&ines.id, birthplace, &json!("nenhuma"))
+                .await
+        ),
+        ErrorCode::NotFound
+    );
+    let sheet = fixture
+        .sheets
+        .set_value(&ines.id, birthplace, &json!(city.id))
+        .await
+        .unwrap();
+    assert_eq!(value_of(&sheet, birthplace), Some(&json!(city.id)));
+
+    // Na lixeira, a referência continua; apagada de vez, some.
+    fixture.sheets.delete_entity(&city.id).await.unwrap();
+    let sheet = fixture.sheets.entity(&ines.id).await.unwrap();
+    assert_eq!(value_of(&sheet, birthplace), Some(&json!(city.id)));
+    assert_eq!(
+        code(fixture.sheets.purge_entity(&ines.id).await),
+        ErrorCode::NotFound
+    );
+    fixture.sheets.purge_entity(&city.id).await.unwrap();
+    let sheet = fixture.sheets.entity(&ines.id).await.unwrap();
+    assert_eq!(value_of(&sheet, birthplace), None);
+    assert_eq!(
+        code(fixture.sheets.entity(&city.id).await),
+        ErrorCode::NotFound
+    );
+}
+
+#[tokio::test]
+async fn a_sheet_cannot_refer_to_itself() {
+    let fixture = Fixture::new().await;
+    let category = fixture.custom_category("Navios").await;
+    let template = fixture
+        .sheets
+        .template(&category.template_id)
+        .await
+        .unwrap();
+    let template = fixture
+        .sheets
+        .add_field(
+            &template.sections[0].id,
+            NewField {
+                label: String::from("Navio irmão"),
+                field_type: FieldType::EntityRef,
+                options: FieldOptions::default(),
+            },
+        )
+        .await
+        .unwrap();
+    let field = &template.sections[0].fields[1].id;
+    let ship = fixture
+        .sheets
+        .create_entity(&category.id, "Aurora")
+        .await
+        .unwrap();
+    assert_eq!(
+        code(
+            fixture
+                .sheets
+                .set_value(&ship.id, field, &json!(ship.id))
+                .await
+        ),
+        ErrorCode::Validation
+    );
+}
+
+#[tokio::test]
+async fn removed_fields_and_other_templates_keep_their_values() {
+    let fixture = Fixture::new().await;
+    let ines = fixture.character("Inês").await;
+    fixture
+        .sheets
+        .set_value(&ines.id, "field-character-hair", &json!("Ruivo"))
+        .await
+        .unwrap();
+
+    let template = fixture
+        .sheets
+        .remove_field("field-character-hair")
+        .await
+        .unwrap();
+    assert!(
+        template
+            .sections
+            .iter()
+            .flat_map(|section| &section.fields)
+            .all(|field| field.id != "field-character-hair")
+    );
+    let sheet = fixture.sheets.entity(&ines.id).await.unwrap();
+    assert_eq!(sheet.outside_values.len(), 1);
+    assert_eq!(sheet.outside_values[0].label, "Cabelo");
+    assert_eq!(sheet.outside_values[0].value, json!("Ruivo"));
+
+    // Fora do modelo, o valor só pode ser apagado.
+    assert_eq!(
+        code(
+            fixture
+                .sheets
+                .set_value(&ines.id, "field-character-hair", &json!("Loiro"))
+                .await
+        ),
+        ErrorCode::Validation
+    );
+
+    // Trocar de modelo também não perde nada.
+    let sheet = fixture
+        .sheets
+        .set_value(&ines.id, "field-character-full_name", &json!("Inês Maria"))
+        .await
+        .unwrap();
+    assert_eq!(sheet.values.len(), 1);
+    let sheet = fixture
+        .sheets
+        .change_template(&ines.id, "template-concept")
+        .await
+        .unwrap();
+    assert!(sheet.values.is_empty());
+    assert_eq!(sheet.outside_values.len(), 2);
+    let sheet = fixture
+        .sheets
+        .change_template(&ines.id, "template-character")
+        .await
+        .unwrap();
+    assert_eq!(sheet.values.len(), 1);
+
+    let sheet = fixture
+        .sheets
+        .set_value(&ines.id, "field-character-hair", &Value::Null)
+        .await
+        .unwrap();
+    assert!(sheet.outside_values.is_empty());
+}
+
+#[tokio::test]
+async fn templates_can_be_copied_and_edited() {
+    let fixture = Fixture::new().await;
+    let copy = fixture
+        .sheets
+        .create_template("Personagem curto", Some("template-character"))
+        .await
+        .unwrap();
+    assert_eq!(copy.sections.len(), 7);
+    assert!(copy.built_in_key.is_none());
+    assert_ne!(copy.sections[0].id, "section-character-identity");
+
+    let template = fixture.sheets.add_section(&copy.id, "Magia").await.unwrap();
+    let magic = template.sections[7].id.clone();
+    let template = fixture.sheets.move_section(&magic, 0).await.unwrap();
+    assert_eq!(template.sections[0].title, "Magia");
+    assert_eq!(
+        template
+            .sections
+            .iter()
+            .map(|s| s.position)
+            .collect::<Vec<_>>(),
+        (0..8).collect::<Vec<_>>()
+    );
+
+    let template = fixture
+        .sheets
+        .add_field(
+            &magic,
+            NewField {
+                label: String::from("Afinidade"),
+                field_type: FieldType::Choice,
+                options: FieldOptions {
+                    choices: vec![
+                        ChoiceOption {
+                            id: String::new(),
+                            label: String::from("Fogo"),
+                        },
+                        ChoiceOption {
+                            id: String::new(),
+                            label: String::from("Água"),
+                        },
+                    ],
+                    categories: Vec::new(),
+                },
+            },
+        )
+        .await
+        .unwrap();
+    let field = template.sections[0].fields[0].clone();
+    let fire = field.options.choices[0].id.clone();
+    assert!(!fire.is_empty());
+
+    // Uma opção em uso não sai do campo.
+    fixture
+        .sheets
+        .set_category_template("category-character", &copy.id)
+        .await
+        .unwrap();
+    let ines = fixture.character("Inês").await;
+    assert_eq!(ines.template.id, copy.id);
+    fixture
+        .sheets
+        .set_value(&ines.id, &field.id, &json!(fire))
+        .await
+        .unwrap();
+    let only_water = FieldOptions {
+        choices: vec![field.options.choices[1].clone()],
+        categories: Vec::new(),
+    };
+    assert_eq!(
+        code(
+            fixture
+                .sheets
+                .update_field(&field.id, "Afinidade", only_water.clone())
+                .await
+        ),
+        ErrorCode::Validation
+    );
+    let mut renamed = field.options.clone();
+    renamed.choices[0].label = String::from("Chama");
+    let template = fixture
+        .sheets
+        .update_field(&field.id, "Elemento", renamed)
+        .await
+        .unwrap();
+    assert_eq!(template.sections[0].fields[0].label, "Elemento");
+    assert_eq!(template.sections[0].fields[0].options.choices[0].id, fire);
+
+    // Mover o campo para outra seção do mesmo modelo.
+    let identity = template.sections[1].id.clone();
+    let template = fixture
+        .sheets
+        .move_field(&field.id, &identity, 0)
+        .await
+        .unwrap();
+    assert!(template.sections[0].fields.is_empty());
+    assert_eq!(template.sections[1].fields[0].id, field.id);
+    assert_eq!(
+        code(
+            fixture
+                .sheets
+                .move_field(&field.id, "section-character-identity", 0)
+                .await
+        ),
+        ErrorCode::Validation
+    );
+
+    // A seção removida some do modelo; o valor fica fora do modelo.
+    let template = fixture.sheets.remove_section(&identity).await.unwrap();
+    assert_eq!(template.sections.len(), 7);
+    let sheet = fixture.sheets.entity(&ines.id).await.unwrap();
+    assert_eq!(sheet.outside_values.len(), 1);
+
+    let template = fixture
+        .sheets
+        .update_section(&magic, Some("Dons"), Some(true))
+        .await
+        .unwrap();
+    assert_eq!(template.sections[0].title, "Dons");
+    assert!(template.sections[0].hidden);
+    let renamed = fixture
+        .sheets
+        .rename_template(&copy.id, "Herói")
+        .await
+        .unwrap();
+    assert_eq!(renamed.name, "Herói");
+}
+
+#[tokio::test]
+async fn custom_categories_get_a_template_and_only_empty_ones_are_deleted() {
+    let fixture = Fixture::new().await;
+    let ships = fixture.custom_category("Navios").await;
+    assert_eq!(ships.position, 18);
+    assert!(ships.built_in_key.is_none());
+    let template = fixture.sheets.template(&ships.template_id).await.unwrap();
+    assert_eq!(template.name, "Navios");
+    assert_eq!(
+        template.sections[0].fields[0].field_type,
+        FieldType::LongText
+    );
+
+    let categories = fixture.sheets.move_category(&ships.id, 0).await.unwrap();
+    let world: Vec<&Category> = categories
+        .iter()
+        .filter(|c| c.group == CategoryGroup::World)
+        .collect();
+    assert_eq!(world[0].id, ships.id);
+    assert_eq!(world[1].id, "category-place");
+
+    let renamed = fixture
+        .sheets
+        .rename_category(&ships.id, "Embarcações")
+        .await
+        .unwrap();
+    assert_eq!(renamed.name, "Embarcações");
+    let hidden = fixture
+        .sheets
+        .set_category_hidden("category-planet", true)
+        .await
+        .unwrap();
+    assert!(hidden.hidden);
+
+    assert_eq!(
+        code(fixture.sheets.delete_category("category-planet").await),
+        ErrorCode::Validation
+    );
+    let ship = fixture
+        .sheets
+        .create_entity(&ships.id, "Aurora")
+        .await
+        .unwrap();
+    fixture.sheets.delete_entity(&ship.id).await.unwrap();
+    // Uma ficha na lixeira ainda segura a categoria.
+    assert_eq!(
+        code(fixture.sheets.delete_category(&ships.id).await),
+        ErrorCode::Validation
+    );
+    fixture.sheets.purge_entity(&ship.id).await.unwrap();
+    fixture.sheets.delete_category(&ships.id).await.unwrap();
+    let categories = fixture.sheets.categories().await.unwrap();
+    assert_eq!(categories.len(), 19);
+    let positions: Vec<u32> = categories
+        .iter()
+        .filter(|c| c.group == CategoryGroup::World)
+        .map(|c| c.position)
+        .collect();
+    assert_eq!(positions, (0..18).collect::<Vec<_>>());
+}
+
+#[tokio::test]
+async fn sheets_are_listed_duplicated_trashed_and_restored() {
+    let fixture = Fixture::new().await;
+    let ines = fixture.character("Inês").await;
+    fixture.character("bento").await;
+    fixture
+        .sheets
+        .set_aliases(&ines.id, &[String::from("Nena"), String::from(" nena ")])
+        .await
+        .unwrap();
+    fixture
+        .sheets
+        .set_value(&ines.id, "field-character-eyes", &json!("Verdes"))
+        .await
+        .unwrap();
+    fixture
+        .sheets
+        .set_section_hidden(&ines.id, "section-character-voice", true)
+        .await
+        .unwrap();
+
+    let copy = fixture.sheets.duplicate_entity(&ines.id).await.unwrap();
+    assert_eq!(copy.name, "Inês (cópia)");
+    assert_eq!(copy.aliases, ["Nena"]);
+    assert_eq!(
+        value_of(&copy, "field-character-eyes"),
+        Some(&json!("Verdes"))
+    );
+    assert_eq!(copy.hidden_sections, ["section-character-voice"]);
+    assert!(fixture.sheets.history(&copy.id).await.unwrap().is_empty());
+
+    let names: Vec<String> = fixture
+        .sheets
+        .entities("category-character")
+        .await
+        .unwrap()
+        .into_iter()
+        .map(|entity| entity.name)
+        .collect();
+    assert_eq!(names, ["bento", "Inês", "Inês (cópia)"]);
+    let categories = fixture.sheets.categories().await.unwrap();
+    assert_eq!(categories[0].entity_count, 3);
+
+    fixture.sheets.delete_entity(&ines.id).await.unwrap();
+    assert_eq!(
+        fixture
+            .sheets
+            .entities("category-character")
+            .await
+            .unwrap()
+            .len(),
+        2
+    );
+    assert_eq!(
+        code(fixture.sheets.rename_entity(&ines.id, "Outra").await),
+        ErrorCode::NotFound
+    );
+    let trash = fixture.sheets.trashed_entities().await.unwrap();
+    assert_eq!(trash.len(), 1);
+    assert_eq!(trash[0].aliases, ["Nena"]);
+    let restored = fixture.sheets.restore_entity(&ines.id).await.unwrap();
+    assert_eq!(
+        value_of(&restored, "field-character-eyes"),
+        Some(&json!("Verdes"))
+    );
+    assert_eq!(
+        code(fixture.sheets.restore_entity(&ines.id).await),
+        ErrorCode::NotFound
+    );
+}
+
+#[tokio::test]
+async fn history_merges_quick_edits_and_restores_old_values() {
+    let fixture = Fixture::new().await;
+    let ines = fixture.character("Inês").await;
+    let eyes = "field-character-eyes";
+    for (minute, text) in [(0, "Verdes"), (4, "Verde-escuros"), (8, "Verde-musgo")] {
+        fixture
+            .sheets
+            .set_value_at(&ines.id, eyes, &json!(text), at(minute))
+            .await
+            .unwrap();
+    }
+    let history = fixture.sheets.history(&ines.id).await.unwrap();
+    assert_eq!(history.len(), 1);
+    assert_eq!(history[0].old_value, None);
+    assert_eq!(history[0].new_value, Some(json!("Verde-musgo")));
+    assert_eq!(history[0].field_label.as_deref(), Some("Olhos"));
+
+    // Mais de 10 minutos depois, um registro novo.
+    fixture
+        .sheets
+        .set_value_at(&ines.id, eyes, &json!("Castanhos"), at(30))
+        .await
+        .unwrap();
+    let history = fixture.sheets.history(&ines.id).await.unwrap();
+    assert_eq!(history.len(), 2);
+    assert_eq!(history[0].old_value, Some(json!("Verde-musgo")));
+
+    // Voltar ao valor de antes da sequência apaga o registro.
+    fixture
+        .sheets
+        .set_value_at(&ines.id, eyes, &json!("Verde-musgo"), at(32))
+        .await
+        .unwrap();
+    assert_eq!(fixture.sheets.history(&ines.id).await.unwrap().len(), 1);
+
+    // Restaurar volta ao valor anterior e entra no histórico.
+    fixture
+        .sheets
+        .rename_entity(&ines.id, "Inês Maria")
+        .await
+        .unwrap();
+    fixture
+        .sheets
+        .set_summary(&ines.id, "Faroleira.")
+        .await
+        .unwrap();
+    let history = fixture.sheets.history(&ines.id).await.unwrap();
+    let rename = history
+        .iter()
+        .find(|change| change.target == ChangeTarget::Name)
+        .unwrap();
+    let sheet = fixture.sheets.restore_change(&rename.id).await.unwrap();
+    assert_eq!(sheet.name, "Inês");
+    let field_change = history
+        .iter()
+        .find(|change| change.target == ChangeTarget::Field)
+        .unwrap();
+    let sheet = fixture
+        .sheets
+        .restore_change(&field_change.id)
+        .await
+        .unwrap();
+    assert_eq!(value_of(&sheet, eyes), None);
+    assert_eq!(sheet.summary, "Faroleira.");
+}
+
+#[tokio::test]
+async fn history_keeps_a_year_or_the_latest_fifty_per_field() {
+    let fixture = Fixture::new().await;
+    let ines = fixture.character("Inês").await;
+    let eyes = "field-character-eyes";
+    let hair = "field-character-hair";
+    fixture
+        .sheets
+        .set_value_at(&ines.id, hair, &json!("Ruivo"), at(0))
+        .await
+        .unwrap();
+    // 60 edições espaçadas de 20 minutos, todas há mais de um ano.
+    for step in 0..60 {
+        fixture
+            .sheets
+            .set_value_at(&ines.id, eyes, &json!(format!("tom {step}")), at(step * 20))
+            .await
+            .unwrap();
+    }
+    let year_later = 60 * 20 + 366 * 24 * 60;
+    fixture
+        .sheets
+        .set_value_at(&ines.id, eyes, &json!("Azuis"), at(year_later))
+        .await
+        .unwrap();
+    let history = fixture.sheets.history(&ines.id).await.unwrap();
+    let eyes_changes = history
+        .iter()
+        .filter(|c| c.field_id.as_deref() == Some(eyes))
+        .count();
+    assert_eq!(eyes_changes, 50);
+    // Os registros de outro campo não entram na conta.
+    let hair_changes = history
+        .iter()
+        .filter(|c| c.field_id.as_deref() == Some(hair))
+        .count();
+    assert_eq!(hair_changes, 1);
+}
+
+#[tokio::test]
+async fn sheet_images_keep_their_files() {
+    let fixture = Fixture::new().await;
+    let category = fixture.custom_category("Mapas").await;
+    let template = fixture
+        .sheets
+        .template(&category.template_id)
+        .await
+        .unwrap();
+    let template = fixture
+        .sheets
+        .add_field(
+            &template.sections[0].id,
+            NewField {
+                label: String::from("Mapa"),
+                field_type: FieldType::Image,
+                options: FieldOptions::default(),
+            },
+        )
+        .await
+        .unwrap();
+    let field = template.sections[0].fields[1].id.clone();
+    let mut conn = fixture.database.pool().acquire().await.unwrap();
+    let sha = "a".repeat(64);
+    sqlx::query(
+        "INSERT INTO assets (id, kind, file_name, mime, sha256, byte_size, width, height, \
+         created_at) VALUES ('a-1', 'cover', ?1 || '.png', 'image/png', ?1, 10, 1, 1, \
+         '2026-12-10T00:00:00.000Z')",
+    )
+    .bind(&sha)
+    .execute(&mut *conn)
+    .await
+    .unwrap();
+    drop(conn);
+
+    let map = fixture
+        .sheets
+        .create_entity(&category.id, "Norte")
+        .await
+        .unwrap();
+    assert_eq!(
+        code(
+            fixture
+                .sheets
+                .set_value(&map.id, &field, &json!("a-2"))
+                .await
+        ),
+        ErrorCode::NotFound
+    );
+    fixture
+        .sheets
+        .set_value_at(&map.id, &field, &json!("a-1"), at(0))
+        .await
+        .unwrap();
+    let mut conn = fixture.database.pool().acquire().await.unwrap();
+    assert!(
+        asset_store::remove_unused_assets(&mut conn)
+            .await
+            .unwrap()
+            .is_empty()
+    );
+    drop(conn);
+
+    // Sem a imagem na ficha, o histórico ainda pode trazê-la de volta.
+    fixture
+        .sheets
+        .set_value_at(&map.id, &field, &Value::Null, at(30))
+        .await
+        .unwrap();
+    let mut conn = fixture.database.pool().acquire().await.unwrap();
+    assert!(
+        asset_store::remove_unused_assets(&mut conn)
+            .await
+            .unwrap()
+            .is_empty()
+    );
+    drop(conn);
+
+    fixture.sheets.delete_entity(&map.id).await.unwrap();
+    fixture.sheets.purge_entity(&map.id).await.unwrap();
+    let mut conn = fixture.database.pool().acquire().await.unwrap();
+    assert_eq!(
+        asset_store::remove_unused_assets(&mut conn).await.unwrap(),
+        [format!("{sha}.png")]
+    );
+}
+
+#[tokio::test]
+async fn names_and_aliases_are_validated() {
+    let fixture = Fixture::new().await;
+    assert_eq!(
+        code(
+            fixture
+                .sheets
+                .create_entity("category-character", "  ")
+                .await
+        ),
+        ErrorCode::Validation
+    );
+    assert_eq!(
+        code(fixture.sheets.create_entity("category-nada", "Inês").await),
+        ErrorCode::NotFound
+    );
+    let ines = fixture.character("Inês").await;
+    let long = vec![String::from("x"); 1]
+        .into_iter()
+        .chain((0..60).map(|n| format!("apelido {n}")))
+        .collect::<Vec<_>>();
+    assert_eq!(
+        code(fixture.sheets.set_aliases(&ines.id, &long).await),
+        ErrorCode::Validation
+    );
+    let sheet = fixture
+        .sheets
+        .rename_entity(&ines.id, "  Inês ")
+        .await
+        .unwrap();
+    assert_eq!(sheet.name, "Inês");
+    // Nada mudou: nada entra no histórico.
+    assert!(fixture.sheets.history(&ines.id).await.unwrap().is_empty());
+}

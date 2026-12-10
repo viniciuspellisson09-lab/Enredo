@@ -4,3 +4,4 @@ pub mod diagnostics;
 pub mod library;
 pub mod manuscript;
 pub mod settings;
+pub mod sheets;

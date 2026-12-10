@@ -16,6 +16,7 @@ use time::{OffsetDateTime, UtcOffset};
 use tokio::sync::Mutex;
 
 use crate::application::manuscript::Manuscript;
+use crate::application::sheets::Sheets;
 use crate::domain::id::new_id;
 use crate::domain::project::{
     ProjectDetails, ProjectSummary, folder_name_for, is_safe_folder_name, validated_name,
@@ -288,6 +289,13 @@ impl Library {
         let entry = self.entry(id).await?;
         let utc_offset = self.backup_policy().await.utc_offset;
         Ok(Manuscript::new(self.ensure_open(&entry).await?).with_utc_offset(utc_offset))
+    }
+
+    /// Fichas de personagens e do universo do projeto `id` (abre o projeto
+    /// se preciso, como [`Library::manuscript`]).
+    pub async fn sheets(&self, id: &str) -> CoreResult<Sheets> {
+        let entry = self.entry(id).await?;
+        Ok(Sheets::new(self.ensure_open(&entry).await?))
     }
 
     /// Devolve o banco do projeto, abrindo-o se preciso. Só um projeto fica

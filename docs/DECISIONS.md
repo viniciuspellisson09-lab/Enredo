@@ -67,6 +67,26 @@ Pequenos ajustes ao plano aprovado, sem mudança de tecnologia central nem do mo
 | 1.8   | As metas de desempenho são medidas no núcleo (`crates/author-core/tests/performance.rs`, com otimização, no CI em Linux e Windows) e, para abrir um texto, também na tela (`e2e/specs/performance.e2e.ts`, do clique até a última palavra aparecer). Os manuscritos são sintéticos, gerados pelos próprios testes.                                              |
 | 1.8   | Acessibilidade conferida com `axe-core` 4 (MPL-2.0), dependência só dos testes de ponta a ponta: ele entra pela sessão do WebDriver e não vai para o aplicativo. As regras são as da WCAG 2.1 A e AA, nos temas escuro e claro.                                                                                                                                 |
 
+## FASE 2: decisões do plano
+
+Plano da FASE 2 aprovado pelo autor do projeto em 2026-12-10, com as cinco recomendações aceitas.
+
+| Tema                   | Decisão                                                                                                                                                                                                        |
+| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Grafo de relações      | O grafo visual fica para a FASE 3. Na FASE 2, as relações aparecem em listas na ficha.                                                                                                                         |
+| Calendários (tempo)    | A data é guardada pelas partes (era, ano, mês, dia, hora, precisão) mais uma chave de ordenação calculada. Meses de tamanho fixo, eras e regra simples de ano bissexto. Resolve a pendência "Modelo de tempo". |
+| Arquivos do acervo     | PNG, JPEG, WebP, PDF, TXT, MD, DOCX, ODT, MP3, OGG, WAV e M4A, até 50 MB cada. Imagens e áudio abrem no aplicativo; documentos no programa padrão do Windows, com confirmação. Executáveis nunca.              |
+| Participação nas cenas | Ligada à mão. O aplicativo sugere fichas pelo nome e pelos apelidos, mas nunca liga sozinho.                                                                                                                   |
+| Histórico das fichas   | Por campo, com volta. Ficam os registros dos últimos 12 meses ou os 50 mais recentes de cada campo, o que for maior.                                                                                           |
+
+## FASE 2: ajustes durante a execução
+
+| Etapa | Ajuste                                                                                                                                                                                                                                                                                              |
+| ----- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2.1   | Edições seguidas do mesmo alvo de uma ficha em menos de 10 minutos viram um registro só no histórico; se a sequência volta ao valor inicial, o registro some. Restaurar um registro grava o valor anterior como uma alteração nova.                                                                 |
+| 2.1   | Campos e seções removidos de um modelo continuam no banco (`removed_at`); os valores aparecem na ficha como "fora do modelo" e só podem ser apagados. O tipo de um campo não muda depois de criado, e uma opção de escolha em uso não pode ser removida (o rótulo pode mudar).                      |
+| 2.1   | Categorias prontas podem ser ocultadas, não excluídas. Uma categoria do autor só é excluída sem nenhuma ficha, nem na lixeira. Sem modelo escolhido, a categoria nova ganha um modelo com o nome dela, a seção "Geral" e o campo "Descrição". Apagar uma ficha de vez esvazia as referências a ela. |
+
 ## Premissas adotadas (ambiguidades da especificação)
 
 Valem até decisão em contrário.
@@ -87,6 +107,5 @@ Valem até decisão em contrário.
 
 | Tema                                               | Quando decidir   |
 | -------------------------------------------------- | ---------------- |
-| Modelo de tempo para calendários fictícios         | Antes da FASE 2  |
 | Motor de PDF (embutido em Rust ou Pandoc auxiliar) | Início da FASE 5 |
 | Atualização automática e assinatura de código      | FASE 6           |

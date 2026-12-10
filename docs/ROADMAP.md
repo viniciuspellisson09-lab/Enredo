@@ -4,15 +4,15 @@ Estado das fases definidas na seção 26 da `MASTER_SPECIFICATION.md`, com os aj
 `DECISIONS.md`. Uma fase só começa depois que a anterior cumpre os critérios de aceitação e o plano
 da nova fase é aprovado.
 
-| Fase | Escopo                                                                               | Estado                            |
-| ---- | ------------------------------------------------------------------------------------ | --------------------------------- |
-| 0    | Fundação: repositório, núcleo, banco, casca Tauri, interface base, testes, CI        | Concluída e aceita em 2026-12-10  |
-| 1    | Núcleo de escrita: biblioteca, livros, árvore do manuscrito, editor, versões, backup | Em andamento: etapa 1.1 concluída |
-| 2    | Mundo: entidades, fichas, relações, notas e pesquisa, acervo de arquivos             | Não iniciada                      |
-| 3    | Organização: linhas do tempo, quadros, estrutura narrativa                           | Não iniciada                      |
-| 4    | IA: adaptadores de provedores, contexto do projeto, cânone                           | Não iniciada                      |
-| 5    | Publicação: revisão, exportação e formatos de saída                                  | Não iniciada                      |
-| 6    | Acabamento: desempenho, acessibilidade, atualização e distribuição                   | Não iniciada                      |
+| Fase | Escopo                                                                               | Estado                           |
+| ---- | ------------------------------------------------------------------------------------ | -------------------------------- |
+| 0    | Fundação: repositório, núcleo, banco, casca Tauri, interface base, testes, CI        | Concluída e aceita em 2026-12-10 |
+| 1    | Núcleo de escrita: biblioteca, livros, árvore do manuscrito, editor, versões, backup | Concluída                        |
+| 2    | Mundo: entidades, fichas, relações, notas e pesquisa, acervo de arquivos             | Em andamento: etapa 2.1          |
+| 3    | Organização: linhas do tempo, quadros, estrutura narrativa                           | Não iniciada                     |
+| 4    | IA: adaptadores de provedores, contexto do projeto, cânone                           | Não iniciada                     |
+| 5    | Publicação: revisão, exportação e formatos de saída                                  | Não iniciada                     |
+| 6    | Acabamento: desempenho, acessibilidade, atualização e distribuição                   | Não iniciada                     |
 
 ## FASE 0: Fundação
 
@@ -213,3 +213,32 @@ O aviso de sessão anterior não encerrada normalmente foi movido para a etapa 1
 
 Ficam para conferência manual: escolher uma capa no seletor do Windows e instalar em Windows 10
 (só Windows 11 foi conferido).
+
+## FASE 2: World Building
+
+Plano aprovado em 2026-12-10 (decisões em `DECISIONS.md`, "FASE 2: decisões do plano"). Trabalho
+no branch `fase-2/mundo`.
+
+| Etapa | Escopo                                                                              | Estado       |
+| ----- | ----------------------------------------------------------------------------------- | ------------ |
+| 2.1   | Motor de fichas no núcleo: categorias, modelos, fichas, valores, histórico, lixeira | Concluída    |
+| 2.2   | Telas de Personagens e Mundo, navegação do projeto                                  | Não iniciada |
+| 2.3   | Personalização de categorias e modelos. Instalador para teste                       | Não iniciada |
+| 2.4   | Relações entre fichas, com tipos do autor e pontos de evolução                      | Não iniciada |
+| 2.5   | Linha do tempo e calendários                                                        | Não iniciada |
+| 2.6   | Notas e acervo de arquivos. Instalador para teste                                   | Não iniciada |
+| 2.7   | Participação nas cenas e busca do projeto (Ctrl+K)                                  | Não iniciada |
+| 2.8   | Fechamento: desempenho, acessibilidade, segurança, documentação e relatório         | Não iniciada |
+
+### Etapa 2.1: verificação
+
+| Item                                                                          | Verificação                     | Resultado |
+| ----------------------------------------------------------------------------- | ------------------------------- | --------- |
+| Projeto novo tem as 19 categorias prontas e os modelos                        | Testes do núcleo                | Passou    |
+| Valores conferidos por tipo; referências respeitam categoria e não a si mesma | Testes do núcleo                | Passou    |
+| Remover campo, seção ou trocar de modelo não perde valores                    | Testes do núcleo                | Passou    |
+| Histórico junta edições rápidas, restaura e guarda 12 meses ou 50 por campo   | Testes do núcleo (relógio fixo) | Passou    |
+| Lixeira, restauração e exclusão definitiva (referências esvaziadas)           | Testes do núcleo                | Passou    |
+| Imagens de fichas não são apagadas enquanto em uso ou no histórico            | Testes do núcleo                | Passou    |
+| Projeto da etapa 1.7 atualizado sem perda e sem contar como alteração         | Teste de migração               | Passou    |
+| CI em Linux e Windows                                                         | GitHub Actions                  | Pendente  |

@@ -88,13 +88,24 @@ pub async fn set_book_cover(
     Ok(done.rows_affected() > 0)
 }
 
-/// Apaga os registros de capas que nada mais usa (nem livros na lixeira) e
-/// devolve os nomes dos arquivos, para tirá-los da pasta depois do commit.
+/// Apaga os registros de arquivos que nada mais usa e devolve os nomes, para
+/// tirá-los da pasta depois do commit. Contam como uso: capas (também de
+/// livros na lixeira), imagens de fichas (também na lixeira) e imagens que o
+/// histórico de uma ficha pode trazer de volta.
 pub async fn remove_unused_assets(conn: &mut SqliteConnection) -> CoreResult<Vec<String>> {
     let rows = sqlx::query(concat!(
         "DELETE FROM assets WHERE id NOT IN (",
         "SELECT cover_asset_id FROM project_meta WHERE cover_asset_id IS NOT NULL ",
-        "UNION SELECT cover_asset_id FROM books WHERE cover_asset_id IS NOT NULL) ",
+        "UNION SELECT cover_asset_id FROM books WHERE cover_asset_id IS NOT NULL ",
+        "UNION SELECT image_asset_id FROM entities WHERE image_asset_id IS NOT NULL ",
+        "UNION SELECT v.value ->> '$' FROM entity_values v ",
+        "JOIN template_fields f ON f.id = v.field_id WHERE f.field_type = 'image' ",
+        "UNION SELECT c.old_value ->> '$' FROM entity_changes c ",
+        "JOIN template_fields f ON f.id = c.field_id ",
+        "WHERE f.field_type = 'image' AND c.old_value IS NOT NULL ",
+        "UNION SELECT c.new_value ->> '$' FROM entity_changes c ",
+        "JOIN template_fields f ON f.id = c.field_id ",
+        "WHERE f.field_type = 'image' AND c.new_value IS NOT NULL) ",
         "RETURNING file_name"
     ))
     .fetch_all(conn)

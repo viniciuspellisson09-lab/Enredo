@@ -85,6 +85,11 @@ própria.** Toda leitura e escrita passa por um comando declarado, que delega ao
   `.partial` e renomeado antes da transação que o registra; arquivos que ficam sem uso são
   apagados só depois do commit. O catálogo guarda uma cópia da capa e do progresso para a
   Biblioteca (`CatalogProgress`), atualizada ao fechar o projeto.
+- Fichas (etapa 2.1): `application/sheets.rs` (`Sheets`, obtido por `Library::sheets`), regras e
+  validação dos valores em `domain/sheet.rs`, SQL em `infrastructure/sheet_store.rs`. Categorias,
+  modelos (seções e campos tipados) e fichas usam o mesmo motor; o histórico por alvo é gravado
+  na mesma transação da alteração, juntando edições de menos de 10 minutos e apagando o que
+  passou do prazo.
 - A interface não informa caminhos. O núcleo deriva a pasta do projeto pelo `id` e recusa nomes de
   pasta fora do padrão, mesmo que venham de um catálogo adulterado.
 - `SettingsService<R: SettingsRepository>` lê e grava preferências. Um valor salvo ilegível nunca

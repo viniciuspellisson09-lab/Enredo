@@ -10,6 +10,7 @@ pub mod project;
 pub mod search;
 pub mod session;
 pub mod settings;
+pub mod sheet;
 pub mod text;
 pub mod timestamp;
 pub mod version;

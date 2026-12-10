@@ -302,6 +302,35 @@ A mesma migração acrescenta `project_meta.cover_asset_id` e `books.cover_asset
 ou remover uma capa, linhas que nada mais usa (contando livros na lixeira) saem de `assets` e o
 arquivo é apagado da pasta. Gatilhos somam 1 a `project_changes.counter`.
 
+### Fichas (migração `project/0010_sheets`, etapa 2.1)
+
+Um motor só para personagens e para o universo (decisão D8). Valores em JSON, conferidos pelo
+núcleo conforme o tipo do campo antes de gravar.
+
+| Tabela                   | Conteúdo                                                                                                                                                                                                                           |
+| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `templates`              | Modelos de ficha: `id`, `name` (1 a 120), `built_in_key` (`UNIQUE`, nulo nos do autor), datas.                                                                                                                                     |
+| `template_sections`      | Seções: `template_id` (`CASCADE`), `key`, `title`, `position`, `hidden` (0/1, oculta em todas as fichas do modelo), `removed_at`.                                                                                                  |
+| `template_fields`        | Campos: `section_id` (`CASCADE`), `key`, `label`, `field_type` (`short_text`, `long_text`, `number`, `boolean`, `date`, `choice`, `multi_choice`, `text_list`, `entity_ref`, `image`), `options` (JSON), `position`, `removed_at`. |
+| `categories`             | `name` (1 a 80), `built_in_key` (`UNIQUE`), `group_key` (`characters` ou `world`), `template_id` (modelo das fichas novas), `position`, `hidden_at`, datas.                                                                        |
+| `entities`               | Fichas: `category_id`, `template_id`, `name` (1 a 200), `summary` (até 2.000), `image_asset_id` (→ `assets`), datas, `deleted_at` (lixeira).                                                                                       |
+| `entity_aliases`         | Apelidos: chave (`entity_id`, `position`), `alias` (1 a 200). `CASCADE`.                                                                                                                                                           |
+| `entity_values`          | Chave (`entity_id`, `field_id`), `value` (JSON válido), `updated_at`. Valores de campos removidos ficam guardados.                                                                                                                 |
+| `entity_hidden_sections` | Seções ocultas numa ficha só: (`entity_id`, `section_id`).                                                                                                                                                                         |
+| `entity_changes`         | Histórico: `target` (`name`, `summary`, `aliases`, `field`), `field_id` (só com `field`), `old_value`/`new_value` (JSON ou nulo = vazio), `changed_at`.                                                                            |
+
+Formatos de valor: texto curto (até 500 caracteres, uma linha); texto longo no formato do editor;
+número finito; verdadeiro/falso; data como objeto `{calendarId?, era?, year, month?, day?, hour?,
+minute?}` (cada parte exige a anterior); escolha pelo `id` da opção; escolha múltipla e lista de
+textos como listas (até 100 itens); referência e imagem pelo `id`. Valor vazio retira a linha.
+
+A migração insere 19 categorias prontas (`category-<chave>`), cada uma com o seu modelo
+(`template-<chave>`), seções (`section-<chave>-<seção>`) e campos (`field-<chave>-<campo>`), 112
+campos no total. Elas entram antes dos gatilhos, então atualizar um projeto não conta como
+alteração para o backup automático. Gatilhos somam 1 a `project_changes.counter` em toda
+alteração das tabelas acima, menos `entity_changes`. `remove_unused_assets` passa a considerar
+imagens de fichas, também as que o histórico pode restaurar.
+
 ## Arquivo de backup `.enredo` (etapa 1.5)
 
 Um zip comum, com exatamente estas entradas:

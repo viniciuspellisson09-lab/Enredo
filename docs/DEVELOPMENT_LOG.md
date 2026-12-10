@@ -733,3 +733,28 @@ depois dos testes de arrastar (menu que não abre em 10 s); passa na repetição
 `pnpm audit` só nas ferramentas de teste.
 
 **Próximo passo.** Plano da FASE 2 (World Building), para aprovação antes de qualquer código.
+
+## FASE 2, etapa 2.1: motor de fichas (2026-12-10)
+
+**Feito.** Migração `project/0010_sheets` (modelos, seções, campos, categorias, fichas,
+apelidos, valores, seções ocultas por ficha e histórico), com as 19 categorias prontas e 112
+campos. Tipos e validação em `domain/sheet.rs`; SQL em `infrastructure/sheet_store.rs`; serviço
+`Sheets` em `application/sheets.rs`, obtido por `Library::sheets`. Operações: categorias (criar,
+renomear, ocultar, mover, trocar modelo, excluir vazia), modelos (criar vazio ou cópia, renomear;
+seções e campos: acrescentar, alterar, mover, remover sem perder valores), fichas (criar, abrir,
+renomear, resumo, apelidos, valores, seções ocultas, trocar modelo, duplicar, lixeira, restaurar,
+apagar de vez) e histórico (listar, restaurar). `remove_unused_assets` passou a considerar imagens
+de fichas e do histórico.
+
+**Ainda sem tela nem comandos:** os comandos da casca e as telas entram na etapa 2.2, junto com
+`API_CONTRACTS.md` e os tipos gerados para a interface.
+
+| Verificação                                  | Onde   | Resultado                    |
+| -------------------------------------------- | ------ | ---------------------------- |
+| `cargo test --workspace`                     | Linux  | Passaram (197 da biblioteca) |
+| clippy (workspace e `x86_64-pc-windows-gnu`) | Linux  | Sem avisos                   |
+| `cargo fmt`, `cargo deny check`              | Linux  | Passaram                     |
+| CI em Linux e Windows                        | GitHub | Pendente                     |
+
+**Problemas conhecidos.** Nenhum novo. A escolha de imagem para fichas ainda não existe; quando
+existir (etapa 2.6), apagar uma ficha de vez deve também tirar da pasta os arquivos sem uso.
