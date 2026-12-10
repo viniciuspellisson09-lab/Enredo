@@ -574,6 +574,15 @@ painel), localiza no texto e substitui no livro com confirmação (o comentário
 trecho trocado) e liga e desliga o modo foco. Ele encontrou um plural errado ("1 textos"),
 corrigido.
 
+### Verificação no Windows (CI do GitHub)
+
+Execução 48557815211 (commit `79a6b36`): no Windows (WebView2 158), 172 testes Rust e 52 testes
+de ponta a ponta passando, incluindo os 4 do roteiro novo; o instalador foi gerado, instalado em
+modo silencioso e o programa instalado abriu. No Linux, a primeira tentativa travou ao abrir a
+sessão do WebDriver no roteiro seguinte ao novo (tempo esgotado em `POST /session`, sem erro do
+aplicativo); a mesma sequência passou aqui e a nova tentativa no CI passou inteira (8 de 8
+roteiros). Tratado como instabilidade do driver no CI; se voltar, investigar.
+
 ### Não verificado
 
 - Desempenho da busca no livro com textos muito longos: fica para as medições da etapa 1.8.

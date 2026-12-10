@@ -152,17 +152,17 @@ O aviso de sessão anterior não encerrada normalmente foi movido para a etapa 1
 
 ### Etapa 1.6: verificação
 
-| Critério                                                                              | Verificação                             | Resultado      |
-| ------------------------------------------------------------------------------------- | --------------------------------------- | -------------- |
-| Separador de cena só entre blocos de cima, por botão, atalho, `***` ou `<hr>` colado  | Testes do núcleo, de interface e E2E    | Passou (Linux) |
-| Comentário preso ao trecho por marca com o id; vários no mesmo trecho                 | Testes do núcleo, de interface e E2E    | Passou (Linux) |
-| Trecho apagado: o comentário continua listado como órfão                              | Testes de interface                     | Passou         |
-| Resolver, reabrir, editar; excluir pede confirmação e tira a marca do texto           | Testes do núcleo e de interface         | Passou         |
-| Notas do autor sobre o texto inteiro, no mesmo painel                                 | Testes do núcleo e de interface         | Passou         |
-| Localizar no texto: através das marcas, maiúsculas e palavra inteira opcionais        | Testes do núcleo, de interface e E2E    | Passou (Linux) |
-| Substituir no texto: uma ou todas, Ctrl+Z desfaz                                      | Testes de interface                     | Passou         |
-| Substituir no livro: confirmação, versão `beforeReplace` de cada texto, uma transação | Testes do núcleo, de interface e E2E    | Passou (Linux) |
-| Meta de palavras do livro, meta diária do projeto e palavras de hoje                  | Testes do núcleo, de interface e E2E    | Passou (Linux) |
-| Modo foco esconde navegação, estrutura e cabeçalho; Esc volta                         | Testes de interface e E2E               | Passou (Linux) |
-| Projetos da etapa 1.5 ganham metas e comentários sem perda                            | Teste do núcleo                         | Passou         |
-| Tudo acima no Windows                                                                 | CI (compilação, testes e ponta a ponta) | Aguardando CI  |
+| Critério                                                                              | Verificação                             | Resultado               |
+| ------------------------------------------------------------------------------------- | --------------------------------------- | ----------------------- |
+| Separador de cena só entre blocos de cima, por botão, atalho, `***` ou `<hr>` colado  | Testes do núcleo, de interface e E2E    | Passou (Linux)          |
+| Comentário preso ao trecho por marca com o id; vários no mesmo trecho                 | Testes do núcleo, de interface e E2E    | Passou (Linux)          |
+| Trecho apagado: o comentário continua listado como órfão                              | Testes de interface                     | Passou                  |
+| Resolver, reabrir, editar; excluir pede confirmação e tira a marca do texto           | Testes do núcleo e de interface         | Passou                  |
+| Notas do autor sobre o texto inteiro, no mesmo painel                                 | Testes do núcleo e de interface         | Passou                  |
+| Localizar no texto: através das marcas, maiúsculas e palavra inteira opcionais        | Testes do núcleo, de interface e E2E    | Passou (Linux)          |
+| Substituir no texto: uma ou todas, Ctrl+Z desfaz                                      | Testes de interface                     | Passou                  |
+| Substituir no livro: confirmação, versão `beforeReplace` de cada texto, uma transação | Testes do núcleo, de interface e E2E    | Passou (Linux)          |
+| Meta de palavras do livro, meta diária do projeto e palavras de hoje                  | Testes do núcleo, de interface e E2E    | Passou (Linux)          |
+| Modo foco esconde navegação, estrutura e cabeçalho; Esc volta                         | Testes de interface e E2E               | Passou (Linux)          |
+| Projetos da etapa 1.5 ganham metas e comentários sem perda                            | Teste do núcleo                         | Passou                  |
+| Tudo acima no Windows                                                                 | CI (compilação, testes e ponta a ponta) | Passou (CI, 2026-12-10) |
