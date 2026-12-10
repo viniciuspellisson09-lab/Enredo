@@ -49,6 +49,34 @@ fn zip_time(local: OffsetDateTime) -> zip::DateTime {
 }
 
 /// Grava um backup do banco aberto `database`, que mora em `project_dir`.
+/// Prefixo das cópias temporárias do banco feitas para um backup.
+const SNAPSHOT_PREFIX: &str = ".backup-";
+
+/// Apaga cópias temporárias de backups interrompidos (processo encerrado no
+/// meio). Só as antigas, para nunca tocar em um backup em andamento.
+pub(super) fn remove_stale_snapshots(project_dir: &Path) {
+    let Ok(entries) = std::fs::read_dir(project_dir) else {
+        return;
+    };
+    let stale_after = std::time::Duration::from_secs(60 * 60);
+    for entry in entries.flatten() {
+        let name = entry.file_name();
+        let name = name.to_string_lossy();
+        if !(name.starts_with(SNAPSHOT_PREFIX) && name.ends_with(".db")) {
+            continue;
+        }
+        let old = entry
+            .metadata()
+            .and_then(|meta| meta.modified())
+            .ok()
+            .and_then(|modified| modified.elapsed().ok())
+            .is_some_and(|age| age >= stale_after);
+        if old && let Err(error) = std::fs::remove_file(entry.path()) {
+            tracing::warn!(file = %name, %error, "could not remove a stale backup copy");
+        }
+    }
+}
+
 async fn snapshot(
     database: &Database,
     project_dir: &Path,
@@ -62,7 +90,7 @@ async fn snapshot(
 
     // A cópia consistente fica na pasta do projeto (disco local), não na
     // pasta de backups, que pode estar sincronizada com a nuvem.
-    let copy = project_dir.join(format!(".backup-{}.db", new_id()));
+    let copy = project_dir.join(format!("{SNAPSHOT_PREFIX}{}.db", new_id()));
     let result = async {
         project_store::copy_database(database, &copy).await?;
         let manifest = Manifest {

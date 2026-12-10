@@ -599,3 +599,26 @@ async fn a_manifest_lists_every_file_with_its_size_and_hash() {
     );
     assert!(!restored_assets.join(".oculto").exists());
 }
+
+#[tokio::test]
+async fn opening_a_project_removes_only_old_leftover_copies() {
+    let fixture = Fixture::new().await;
+    let project = fixture.create("Saga").await;
+    let dir = fixture.folder_of(&project.id).await;
+    let old = dir.join(".backup-antigo.db");
+    let recent = dir.join(".backup-recente.db");
+    std::fs::write(&old, b"x").unwrap();
+    std::fs::write(&recent, b"x").unwrap();
+    let two_hours_ago = std::time::SystemTime::now() - std::time::Duration::from_secs(2 * 60 * 60);
+    std::fs::File::options()
+        .write(true)
+        .open(&old)
+        .unwrap()
+        .set_modified(two_hours_ago)
+        .unwrap();
+
+    fixture.library.open(&project.id).await.unwrap();
+
+    assert!(!old.exists());
+    assert!(recent.exists());
+}

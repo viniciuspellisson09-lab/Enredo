@@ -467,7 +467,7 @@ com instalador para teste.
 
 | Verificação                                                   | Onde   | Resultado                                                |
 | ------------------------------------------------------------- | ------ | -------------------------------------------------------- |
-| `cargo test --workspace`                                      | Linux  | 170 passaram (17 novos nesta etapa)                      |
+| `cargo test --workspace`                                      | Linux  | 172 passaram (19 novos nesta etapa)                      |
 | `cargo clippy --workspace --all-targets -- -D warnings`       | Linux  | Sem avisos                                               |
 | `cargo clippy --target x86_64-pc-windows-gnu -p enredo`       | Linux  | Sem avisos (checagem de tipos para Windows)              |
 | `cargo fmt --check`, `cargo deny check`                       | Linux  | Passaram                                                 |
@@ -494,7 +494,15 @@ confere a pasta de backups em Configurações.
 
 ### Verificação no Windows (CI do GitHub)
 
-Pendente: será registrada aqui depois da execução do CI.
+Primeira execução (48540358808, commit `520bf8e`): Linux verde; no Windows, testes Rust,
+instalador, instalação e os 5 testes de backup passaram, mas o roteiro da escrita falhou ao
+reabrir: apareceu o aviso de sessão interrompida depois de um fechamento normal. Causa: ao
+fechar, o núcleo fazia o backup automático antes de apagar a marca de sessão, e o driver de
+testes do Windows encerra o processo logo depois do fechamento. Correção: a marca é apagada
+antes do backup (o texto já está todo gravado nesse ponto). Junto, dois cuidados para um
+processo encerrado no meio de um backup: um `.partial` que sobrou ocupa o nome (o próximo backup
+usa `-2`), e cópias temporárias do banco com mais de uma hora são apagadas ao abrir o projeto
+(2 testes novos). Resultado da nova execução: pendente.
 
 ### Não verificado
 

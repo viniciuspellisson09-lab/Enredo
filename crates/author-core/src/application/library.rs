@@ -316,6 +316,7 @@ impl Library {
             return Err(CoreError::not_found("project", entry.id.clone()));
         }
         let previous_session = start_session(&entry.id, &database).await;
+        backup::remove_stale_snapshots(&project_dir);
         *open = Some(OpenProject {
             id: entry.id.clone(),
             database: Arc::clone(&database),
@@ -345,11 +346,14 @@ impl Library {
         {
             tracing::error!(project = %open.id, %error, "could not create the closing versions");
         }
-        if auto_backup {
-            self.auto_backup_on_close(&open).await;
-        }
+        // A sessão termina antes do backup: o texto já está todo gravado, e
+        // um processo encerrado durante o backup não deve gerar o aviso de
+        // sessão interrompida.
         if let Err(error) = end_session(&open.database).await {
             tracing::error!(project = %open.id, %error, "could not mark the session as ended");
+        }
+        if auto_backup {
+            self.auto_backup_on_close(&open).await;
         }
         open.database.close().await;
     }

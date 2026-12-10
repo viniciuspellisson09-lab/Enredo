@@ -118,7 +118,9 @@ fn free_backup_path(dir: &Path, stem: &str) -> CoreResult<PathBuf> {
             format!("{stem}-{attempt}.{BACKUP_EXTENSION}")
         };
         let path = dir.join(name);
-        if !path.exists() {
+        // Um `.partial` que ficou de um processo interrompido também ocupa o nome.
+        let partial = path.with_extension(format!("{BACKUP_EXTENSION}.partial"));
+        if !path.exists() && !partial.exists() {
             return Ok(path);
         }
     }
@@ -421,4 +423,19 @@ pub fn verify_backup(
         }
     }
     Ok((entry_of(path, &manifest, size), manifest))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_leftover_partial_file_keeps_its_name_taken() {
+        let dir = tempfile::TempDir::new().unwrap();
+        std::fs::write(dir.path().join("saga_2026-12-10_2130.enredo.partial"), b"x").unwrap();
+
+        let path = free_backup_path(dir.path(), "saga_2026-12-10_2130").unwrap();
+
+        assert_eq!(path, dir.path().join("saga_2026-12-10_2130-2.enredo"));
+    }
 }
