@@ -7,7 +7,7 @@ export const ptBR = {
   },
   nav: {
     label: 'Navegação principal',
-    home: 'Início',
+    library: 'Biblioteca',
     settings: 'Configurações',
   },
   states: {
@@ -15,6 +15,8 @@ export const ptBR = {
     retry: 'Tentar novamente',
     errorTitle: 'Algo deu errado',
     technicalDetails: 'Detalhes técnicos',
+    close: 'Fechar',
+    cancel: 'Cancelar',
   },
   startup: {
     loading: 'Abrindo o Enredo…',
@@ -26,17 +28,86 @@ export const ptBR = {
     errorHint:
       'Nenhum dado foi apagado. Se o problema continuar, guarde uma cópia da pasta de dados antes de qualquer tentativa de reparo.',
   },
-  home: {
-    title: 'Enredo',
-    version: 'Versão {{version}}',
-    foundationTitle: 'Versão de fundação',
-    foundationBody:
-      'Esta versão contém a base do aplicativo: armazenamento local, preferências e diagnóstico. A biblioteca de projetos e o editor de manuscritos chegam na próxima fase.',
-    availableTitle: 'Disponível agora',
-    appearanceLink: 'Aparência',
-    appearanceDescription: 'Escolha entre o tema escuro e o tema claro.',
-    diagnosticsLink: 'Diagnóstico',
-    diagnosticsDescription: 'Veja a versão do aplicativo e o estado do banco de dados.',
+  library: {
+    title: 'Biblioteca',
+    description: 'Seus projetos literários, guardados neste computador.',
+    newProject: 'Novo projeto',
+    loading: 'Carregando seus projetos…',
+    loadError: 'Não foi possível carregar a biblioteca',
+    emptyTitle: 'Nenhum projeto ainda',
+    emptyDescription: 'Um projeto reúne um ou mais livros e tudo o que pertence ao mesmo universo.',
+    emptyAction: 'Criar o primeiro projeto',
+    activeTitle: 'Projetos',
+    noActive: 'Todos os seus projetos estão arquivados.',
+    archivedTitle: 'Arquivados',
+    archivedDescription:
+      'Projetos arquivados continuam intactos e podem voltar a qualquer momento.',
+    actionError: 'Não foi possível concluir a ação',
+    card: {
+      actions: 'Ações de {{name}}',
+      open: 'Abrir',
+      edit: 'Editar informações',
+      duplicate: 'Duplicar',
+      archive: 'Arquivar',
+      unarchive: 'Desarquivar',
+      forget: 'Remover da biblioteca',
+      lastOpened: 'Aberto em {{date}}',
+      created: 'Criado em {{date}}',
+      missingBadge: 'Pasta não encontrada',
+      missingHint:
+        'A pasta deste projeto não está mais onde deveria. Se ela voltar para a biblioteca, o projeto reaparece sozinho.',
+    },
+    form: {
+      createTitle: 'Novo projeto',
+      createDescription: 'Você pode mudar estas informações depois.',
+      editTitle: 'Editar informações',
+      name: 'Nome',
+      genre: 'Gênero',
+      description: 'Descrição',
+      optional: '(opcional)',
+      create: 'Criar projeto',
+      creating: 'Criando…',
+      save: 'Salvar',
+      saving: 'Salvando…',
+      submitError: 'Não foi possível salvar o projeto',
+      errors: {
+        nameRequired: 'Dê um nome ao projeto.',
+        nameTooLong: 'O nome pode ter até {{max}} caracteres.',
+        genreTooLong: 'O gênero pode ter até {{max}} caracteres.',
+        descriptionTooLong: 'A descrição pode ter até {{max}} caracteres.',
+      },
+    },
+    duplicate: {
+      title: 'Duplicar projeto',
+      description:
+        'Cria um projeto novo e independente, com todo o conteúdo de “{{name}}”. O original não muda.',
+      name: 'Nome da cópia',
+      defaultName: '{{name}} (cópia)',
+      confirm: 'Duplicar',
+      duplicating: 'Duplicando…',
+      submitError: 'Não foi possível duplicar o projeto',
+    },
+    forget: {
+      title: 'Remover da biblioteca?',
+      description:
+        '“{{name}}” sai da lista. Nenhum arquivo é apagado: se a pasta voltar para a biblioteca, o projeto reaparece.',
+      confirm: 'Remover da biblioteca',
+      removing: 'Removendo…',
+      submitError: 'Não foi possível remover o projeto da biblioteca',
+    },
+  },
+  project: {
+    back: 'Biblioteca',
+    loading: 'Abrindo o projeto…',
+    openError: 'Não foi possível abrir o projeto',
+    edit: 'Editar informações',
+    noDescription: 'Sem descrição.',
+    created: 'Criado em {{date}}',
+    updated: 'Alterado em {{date}}',
+    archivedNotice: 'Este projeto está arquivado.',
+    unarchive: 'Desarquivar',
+    contentTitle: 'Livros',
+    contentPending: 'Livros, capítulos e cenas entram na próxima etapa desta fase.',
   },
   settings: {
     title: 'Configurações',
@@ -87,6 +158,7 @@ export const ptBR = {
   },
   errors: {
     VALIDATION: 'Um valor informado não é válido.',
+    NOT_FOUND: 'O item não foi encontrado. Ele pode ter sido movido ou removido.',
     DATABASE_CORRUPTED:
       'O banco de dados do Enredo está corrompido ou não pôde ser lido. O arquivo não foi alterado.',
     DATABASE_NEWER_THAN_APP:

@@ -19,6 +19,13 @@ export function formatBytes(bytes: number): string {
   }).format(value);
 }
 
+/** Data por extenso curto, por exemplo `9 de dez. de 2026`. Vazio se a data for inválida. */
+export function formatDate(iso: string): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return '';
+  return new Intl.DateTimeFormat(LOCALE, { dateStyle: 'medium' }).format(date);
+}
+
 const OS_NAMES: Record<string, string> = {
   windows: 'Windows',
   linux: 'Linux',

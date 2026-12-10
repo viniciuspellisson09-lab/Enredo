@@ -6,6 +6,8 @@ export type {
   DatabaseDiagnostics,
   DiagnosticsReport,
   ErrorCode,
+  ProjectDetails,
+  ProjectSummary,
   Theme,
 } from './bindings';
 export { useBootstrap } from './hooks';

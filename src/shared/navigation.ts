@@ -8,7 +8,9 @@ export interface ModuleDefinition {
   id: string;
   /** Rota de entrada do módulo. */
   to: '/' | '/settings';
-  labelKey: 'nav.home' | 'nav.settings';
+  labelKey: 'nav.library' | 'nav.settings';
+  /** Rotas que também pertencem ao módulo e mantêm o item destacado. */
+  alsoActiveUnder?: string;
   icon: LucideIcon;
   /** `primary`: topo da barra lateral. `footer`: rodapé, para itens do aplicativo. */
   placement: 'primary' | 'footer';

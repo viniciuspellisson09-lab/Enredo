@@ -7,8 +7,10 @@ import {
   type RouterHistory,
 } from '@tanstack/react-router';
 
-import { HomePage } from '@/modules/home';
+import { LibraryPage } from '@/modules/library';
+import { ProjectPage } from '@/modules/project';
 import { SettingsPage } from '@/modules/settings';
+import { commands } from '@/shared/api';
 import { isSettingsSection, type SettingsSection } from '@/shared/navigation';
 
 import { AppShell } from './shell/AppShell';
@@ -18,10 +20,21 @@ const rootRoute = createRootRoute({
   notFoundComponent: () => <Navigate to="/" replace />,
 });
 
-const homeRoute = createRoute({
+const libraryRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/',
-  component: HomePage,
+  component: LibraryPage,
+});
+
+const projectRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/projects/$projectId',
+  component: ProjectPage,
+  // Sair do projeto libera os arquivos dele. Se o fechamento falhar, o núcleo
+  // registra o motivo e fecha o projeto ao abrir outro ou ao encerrar.
+  onLeave: () => {
+    commands.projectClose().catch(() => undefined);
+  },
 });
 
 const settingsRoute = createRoute({
@@ -33,7 +46,7 @@ const settingsRoute = createRoute({
     isSettingsSection(search.section) ? { section: search.section } : {},
 });
 
-const routeTree = rootRoute.addChildren([homeRoute, settingsRoute]);
+const routeTree = rootRoute.addChildren([libraryRoute, projectRoute, settingsRoute]);
 
 /**
  * O histórico por hash funciona igual no servidor de desenvolvimento e dentro

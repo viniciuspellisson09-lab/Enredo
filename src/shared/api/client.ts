@@ -12,6 +12,8 @@ import type {
   CommandError,
   DiagnosticsReport,
   ErrorCode,
+  ProjectDetails,
+  ProjectSummary,
   Theme,
 } from './bindings';
 
@@ -68,4 +70,18 @@ export const commands = {
   settingsSetTheme: (theme: Theme) => call<AppearanceSettings>('settings_set_theme', { theme }),
   diagnosticsGet: () => call<DiagnosticsReport>('diagnostics_get'),
   diagnosticsOpenLogsFolder: () => call<null>('diagnostics_open_logs_folder'),
+
+  libraryList: () => call<ProjectSummary[]>('library_list'),
+  libraryCreateProject: (details: ProjectDetails) =>
+    call<ProjectSummary>('library_create_project', { details }),
+  libraryUpdateProject: (id: string, details: ProjectDetails) =>
+    call<ProjectSummary>('library_update_project', { id, details }),
+  librarySetProjectArchived: (id: string, archived: boolean) =>
+    call<ProjectSummary>('library_set_project_archived', { id, archived }),
+  libraryDuplicateProject: (id: string, name: string) =>
+    call<ProjectSummary>('library_duplicate_project', { id, name }),
+  libraryForgetMissingProject: (id: string) => call<null>('library_forget_missing_project', { id }),
+
+  projectOpen: (id: string) => call<ProjectSummary>('project_open', { id }),
+  projectClose: () => call<null>('project_close'),
 } as const;

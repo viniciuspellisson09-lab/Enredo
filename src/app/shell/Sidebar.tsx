@@ -1,4 +1,4 @@
-import { Link } from '@tanstack/react-router';
+import { Link, useLocation } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 
 import { modules } from '@/app/modules';
@@ -10,16 +10,22 @@ import { AppMark } from './AppMark';
 function NavItem({ module }: { module: ModuleDefinition }) {
   const { t } = useTranslation();
   const Icon = module.icon;
+  const pathname = useLocation({ select: (location) => location.pathname });
+  // Telas internas do módulo (um projeto aberto, por exemplo) mantêm o item marcado.
+  const within =
+    module.alsoActiveUnder !== undefined && pathname.startsWith(`${module.alsoActiveUnder}/`);
   return (
     <li>
       <Link
         to={module.to}
         activeOptions={{ exact: true }}
+        {...(within ? { 'aria-current': 'true' as const } : {})}
         className={cn(
           'flex h-9 items-center gap-3 rounded-md px-3 text-sidebar-foreground transition-colors outline-none',
           'hover:bg-sidebar-accent hover:text-sidebar-accent-foreground',
           'focus-visible:ring-2 focus-visible:ring-ring',
           'data-[status=active]:bg-sidebar-accent data-[status=active]:font-medium data-[status=active]:text-sidebar-accent-foreground',
+          within && 'bg-sidebar-accent font-medium text-sidebar-accent-foreground',
         )}
       >
         <Icon aria-hidden="true" className="size-4 shrink-0" />
