@@ -138,6 +138,9 @@
       ]
     },
     {
+      "type": "sceneBreak"
+    },
+    {
       "type": "bulletList",
       "content": [
         {

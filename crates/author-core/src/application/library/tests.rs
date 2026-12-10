@@ -707,6 +707,7 @@ async fn write_scene(library: &Library, id: &str, title: &str, text: &str) -> St
             subtitle: String::new(),
             genre: String::new(),
             description: String::new(),
+            word_goal: None,
         })
         .await
         .unwrap();

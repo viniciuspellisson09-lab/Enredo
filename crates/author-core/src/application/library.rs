@@ -286,7 +286,8 @@ impl Library {
     /// não dependem de a interface ter aberto o projeto antes.
     pub async fn manuscript(&self, id: &str) -> CoreResult<Manuscript> {
         let entry = self.entry(id).await?;
-        Ok(Manuscript::new(self.ensure_open(&entry).await?))
+        let utc_offset = self.backup_policy().await.utc_offset;
+        Ok(Manuscript::new(self.ensure_open(&entry).await?).with_utc_offset(utc_offset))
     }
 
     /// Devolve o banco do projeto, abrindo-o se preciso. Só um projeto fica

@@ -33,6 +33,7 @@ export type {
   TrashKind,
   VersionContent,
   VersionKind,
+  WritingProgress,
 } from './bindings';
 export { useBootstrap } from './hooks';
 export { onCloseRequested } from './lifecycle';

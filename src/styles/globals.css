@@ -190,6 +190,19 @@
     @apply border-l-2 border-border pl-4 text-muted-foreground italic;
   }
 
+  /* Separador de cena: três asteriscos centralizados, sem linha. */
+  .enredo-prose hr[data-scene-break] {
+    @apply my-6 h-auto border-0 text-center text-muted-foreground;
+  }
+
+  .enredo-prose hr[data-scene-break]::after {
+    content: '*\2003*\2003*';
+  }
+
+  .enredo-prose hr[data-scene-break].ProseMirror-selectednode {
+    @apply rounded-sm outline-2 outline-ring;
+  }
+
   .enredo-prose ul {
     @apply list-disc pl-6;
   }

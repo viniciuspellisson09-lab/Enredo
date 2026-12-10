@@ -111,6 +111,8 @@ export interface FakeCore {
   /** O que o seletor de pastas devolve (`null`: cancelado). */
   chosenFolder?: string | null;
   backupSettings?: Partial<BackupSettingsView>;
+  /** Meta diária de palavras do projeto simulado. */
+  dailyGoal?: number | null;
   /** Comandos que falham com o erro indicado, como o núcleo falharia. */
   failures?: Partial<Record<string, CommandError>>;
 }
@@ -146,6 +148,7 @@ export function renderApp({
   const calls: { command: string; args: unknown }[] = [];
   // Um único projeto com conteúdo basta para os testes de interface.
   const manuscript = new FakeManuscript(FAKE_NOW, core.books ?? []);
+  manuscript.dailyGoal = core.dailyGoal ?? null;
   manuscript.structureProblems = core.structureProblems ?? [];
 
   // Biblioteca em memória com as mesmas regras visíveis do núcleo: textos

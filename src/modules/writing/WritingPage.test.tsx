@@ -252,4 +252,63 @@ describe('Tela de escrita', () => {
     expect(order.indexOf('document_save')).toBeLessThan(order.indexOf('app_close_window'));
     expect(manuscript.storedText('estacao')).toBe('A estação estava vazia. Fim.');
   });
+
+  it('conta as palavras escritas hoje e mostra a meta diária', async () => {
+    start('estacao', { estacao: 'A estação estava vazia.' }, { dailyGoal: 500 });
+    const editor = await editorFor('A estação');
+    const bar = await screen.findByRole('progressbar', { name: 'Progresso da meta diária' });
+    expect(bar).toHaveAttribute('aria-valuetext', 'Hoje: 0 de 500 palavras');
+
+    write(editor, ' Ninguém esperava.');
+    await waitFor(() => {
+      expect(bar).toHaveAttribute('aria-valuetext', 'Hoje: 2 de 500 palavras');
+    }, SAVE_WAIT);
+  });
+
+  it('sem meta diária, mostra só as palavras de hoje', async () => {
+    start();
+    await editorFor('A estação');
+    expect(await screen.findByTestId('words-today')).toHaveTextContent('Hoje: nenhuma palavra');
+  });
+
+  it('insere um separador de cena pela barra de formatação', async () => {
+    const { user, manuscript } = start();
+    const editor = await editorFor('A estação');
+    act(() => {
+      editor.commands.focus('end');
+    });
+
+    await user.click(screen.getByRole('button', { name: 'Separador de cena' }));
+    expect(editor.getJSON().content.map((block) => block.type)).toEqual([
+      'paragraph',
+      'sceneBreak',
+      'paragraph',
+    ]);
+    await waitFor(() => {
+      expect(manuscript.storedText('estacao')).toContain('* * *');
+    }, SAVE_WAIT);
+  });
+
+  it('o modo foco esconde a navegação e a estrutura, e Esc volta', async () => {
+    const { user } = start();
+    await editorFor('A estação');
+    const navigation = () => screen.queryByRole('navigation', { name: 'Navegação principal' });
+    const structure = () => screen.queryByRole('navigation', { name: 'Estrutura do livro' });
+    expect(navigation()).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Modo foco' }));
+    expect(navigation()).not.toBeInTheDocument();
+    expect(structure()).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { level: 1 })).not.toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: 'Texto de A estação' })).toBeVisible();
+
+    await user.keyboard('{Escape}');
+    expect(navigation()).toBeInTheDocument();
+    expect(structure()).toBeInTheDocument();
+
+    await user.keyboard('{Control>}{Shift>}F{/Shift}{/Control}');
+    expect(navigation()).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Sair do modo foco' }));
+    expect(navigation()).toBeInTheDocument();
+  });
 });

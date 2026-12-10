@@ -7,6 +7,7 @@ import { useTranslation } from 'react-i18next';
 import { ProjectBackupsSection } from '@/modules/backup';
 import { DeleteProjectDialog, ProjectFormDialog, useSetProjectArchived } from '@/modules/library';
 import { BooksSection, MaintenanceSection } from '@/modules/manuscript';
+import { DailyGoalSection } from '@/modules/writing';
 import { commands, queryKeys, type ProjectSummary } from '@/shared/api';
 import { formatDate } from '@/shared/lib/format';
 import { Badge } from '@/shared/ui/badge';
@@ -88,6 +89,7 @@ function ProjectDetailsView({ project }: { project: ProjectSummary }) {
 
       <PreviousSessionNotice projectId={project.id} />
       <BooksSection projectId={project.id} />
+      <DailyGoalSection projectId={project.id} />
       <MaintenanceSection projectId={project.id} />
       <ProjectBackupsSection projectId={project.id} />
       <PageSection

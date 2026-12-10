@@ -681,3 +681,58 @@ async fn project_database_from_step_1_4_gains_the_change_counter() {
     assert_eq!(backups_in(dir.path()).len(), 1);
     assert!(upgraded.integrity_check().await.unwrap().is_ok());
 }
+
+/// As migrações do projeto na etapa 1.5 da FASE 1.
+const PROJECT_STEP_1_5: [(&str, &str); 6] = [
+    PROJECT_STEP_1_4[0],
+    PROJECT_STEP_1_4[1],
+    PROJECT_STEP_1_4[2],
+    PROJECT_STEP_1_4[3],
+    PROJECT_STEP_1_4[4],
+    (
+        "0006_change_counter.sql",
+        include_str!("../../../migrations/project/0006_change_counter.sql"),
+    ),
+];
+
+#[tokio::test]
+async fn project_database_from_step_1_5_gains_goals_without_losing_books() {
+    let dir = TempDir::new().unwrap();
+    let path = dir.path().join("project.db");
+
+    let step_1_5 = migrator_from(&dir.path().join("step-1-5"), &PROJECT_STEP_1_5).await;
+    let old = Database::open_with_migrator(&path, &step_1_5)
+        .await
+        .unwrap();
+    sqlx::query(
+        "INSERT INTO books (id, title, position, created_at, updated_at) \
+         VALUES ('b-1', 'O Farol', 0, '2026-12-10T03:00:00.000Z', '2026-12-10T03:00:00.000Z')",
+    )
+    .execute(old.pool())
+    .await
+    .unwrap();
+    old.close().await;
+
+    let upgraded = Database::open(&path, DatabaseKind::Project).await.unwrap();
+    assert_eq!(
+        upgraded.schema_version().await.unwrap(),
+        upgraded.latest_known_version()
+    );
+    let goal: (String, Option<i64>) = sqlx::query_as("SELECT title, word_goal FROM books")
+        .fetch_one(upgraded.pool())
+        .await
+        .unwrap();
+    assert_eq!(goal, (String::from("O Farol"), None));
+    // As metas respeitam os limites também no banco.
+    let refused = sqlx::query("UPDATE books SET word_goal = 0")
+        .execute(upgraded.pool())
+        .await;
+    assert!(refused.is_err());
+    let days: i64 = sqlx::query_scalar("SELECT count(*) FROM writing_days")
+        .fetch_one(upgraded.pool())
+        .await
+        .unwrap();
+    assert_eq!(days, 0);
+    assert_eq!(backups_in(dir.path()).len(), 1);
+    assert!(upgraded.integrity_check().await.unwrap().is_ok());
+}

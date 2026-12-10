@@ -16,5 +16,6 @@ export const queryKeys = {
   version: (projectId: string, versionId: string) => ['version', projectId, versionId] as const,
   backups: (projectId: string) => ['backups', projectId] as const,
   allBackups: ['backups'],
+  writingProgress: (projectId: string) => ['writing-progress', projectId] as const,
   previousSession: (projectId: string) => ['previous-session', projectId] as const,
 } as const;

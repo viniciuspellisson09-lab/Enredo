@@ -55,6 +55,8 @@ const APP_COMMANDS: &[&str] = &[
     "settings_set_backup_options",
     "settings_choose_backup_folder",
     "settings_reset_backup_folder",
+    "writing_progress_get",
+    "writing_set_daily_goal",
 ];
 
 fn main() {

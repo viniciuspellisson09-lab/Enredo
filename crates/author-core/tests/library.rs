@@ -88,6 +88,7 @@ async fn manuscript_opens_the_project_on_demand_and_is_copied_when_duplicating()
             subtitle: String::new(),
             genre: String::new(),
             description: String::new(),
+            word_goal: None,
         })
         .await
         .unwrap();

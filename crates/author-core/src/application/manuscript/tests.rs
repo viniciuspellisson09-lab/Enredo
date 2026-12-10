@@ -90,6 +90,7 @@ fn book_details(title: &str) -> BookDetails {
         subtitle: String::new(),
         genre: String::new(),
         description: String::new(),
+        word_goal: None,
     }
 }
 
@@ -167,6 +168,7 @@ async fn books_are_created_in_order_trimmed_and_counted() {
             subtitle: String::from(" Livro um "),
             genre: String::from("Fantasia"),
             description: String::from("Um faroleiro."),
+            word_goal: Some(80_000),
         })
         .await
         .unwrap();
@@ -174,6 +176,7 @@ async fn books_are_created_in_order_trimmed_and_counted() {
 
     assert_eq!(first.title, "O Farol");
     assert_eq!(first.subtitle, "Livro um");
+    assert_eq!(first.word_goal, Some(80_000));
     assert_eq!(
         (first.part_count, first.chapter_count, first.scene_count),
         (0, 0, 0)
@@ -1012,4 +1015,5 @@ async fn structure_survives_closing_and_reopening_the_project() {
 }
 
 mod documents;
+mod goals;
 mod history;

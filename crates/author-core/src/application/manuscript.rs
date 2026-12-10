@@ -17,15 +17,16 @@ use std::sync::Arc;
 
 use serde_json::Value;
 use sqlx::{Sqlite, SqliteConnection, Transaction};
-use time::OffsetDateTime;
+use time::{OffsetDateTime, UtcOffset};
 
 use crate::domain::document::{
     DocumentSaved, SCHEMA_VERSION, TextDocument, content_hash, empty_content, validate_content,
 };
 use crate::domain::id::new_id;
 use crate::domain::manuscript::{
-    Book, BookDetails, BookOutline, ManuscriptNode, NewNode, NodeDetails, NodeKind,
-    StructureProblem, StructureProblemKind, TrashItem, TrashKind, check_structure,
+    Book, BookDetails, BookOutline, DAILY_WORD_GOAL_MAX, ManuscriptNode, NewNode, NodeDetails,
+    NodeKind, StructureProblem, StructureProblemKind, TrashItem, TrashKind, WritingProgress,
+    check_structure, validated_goal,
 };
 use crate::domain::timestamp::{now_iso_utc, to_iso_utc};
 use crate::error::{CoreError, CoreResult};
@@ -38,11 +39,60 @@ mod history;
 
 pub struct Manuscript {
     database: Arc<Database>,
+    /// Fuso de quem usa, para contar as palavras de cada dia no relógio local.
+    utc_offset: UtcOffset,
 }
 
 impl Manuscript {
     pub fn new(database: Arc<Database>) -> Self {
-        Self { database }
+        Self {
+            database,
+            utc_offset: UtcOffset::UTC,
+        }
+    }
+
+    pub fn with_utc_offset(self, utc_offset: UtcOffset) -> Self {
+        Self { utc_offset, ..self }
+    }
+
+    /// Data local de um instante, `AAAA-MM-DD`.
+    fn local_day(&self, at: OffsetDateTime) -> String {
+        let date = at.to_offset(self.utc_offset).date();
+        format!(
+            "{:04}-{:02}-{:02}",
+            date.year(),
+            u8::from(date.month()),
+            date.day()
+        )
+    }
+
+    /// Palavras escritas hoje e a meta diária do projeto.
+    pub async fn writing_progress(&self) -> CoreResult<WritingProgress> {
+        self.writing_progress_at(OffsetDateTime::now_utc()).await
+    }
+
+    pub(crate) async fn writing_progress_at(
+        &self,
+        at: OffsetDateTime,
+    ) -> CoreResult<WritingProgress> {
+        let day = self.local_day(at);
+        let mut conn = self.database.pool().acquire().await?;
+        let words = store::written_words(&mut conn, &day).await?;
+        let daily_goal = store::daily_word_goal(&mut conn).await?;
+        Ok(WritingProgress {
+            day,
+            words_today: clamp_words(words),
+            daily_goal,
+        })
+    }
+
+    /// Define (ou tira, com `None`) a meta diária de palavras do projeto.
+    pub async fn set_daily_goal(&self, goal: Option<u32>) -> CoreResult<WritingProgress> {
+        let goal = validated_goal("dailyGoal", goal, DAILY_WORD_GOAL_MAX)?;
+        let mut tx = self.write().await?;
+        store::set_daily_word_goal(&mut tx, goal).await?;
+        tx.commit().await?;
+        self.writing_progress().await
     }
 
     /// Abre uma transação que já reserva a escrita, para que duas operações
@@ -495,7 +545,9 @@ impl Manuscript {
         };
 
         // (revisão, instante, texto gravado agora)
-        let saved = match store::find_document(&mut tx, node_id).await? {
+        let current = store::find_document(&mut tx, node_id).await?;
+        let words_before = current.as_ref().map_or(0, |current| current.word_count);
+        let saved = match current {
             None if base_revision == 0 => {
                 let document_id = new_id();
                 store::insert_document(&mut tx, &document_id, &write).await?;
@@ -516,9 +568,15 @@ impl Manuscript {
                 (base_revision.saturating_add(1), now, Some(current.id))
             }
         };
+        let day = self.local_day(at);
         if let Some(document_id) = &saved.2 {
             history::version_if_due(&mut tx, document_id, at).await?;
+            let written = i64::from(valid.word_count) - i64::from(words_before);
+            if written != 0 {
+                store::add_written_words(&mut tx, &day, written).await?;
+            }
         }
+        let words_today = store::written_words(&mut tx, &day).await?;
         tx.commit().await?;
 
         Ok(DocumentSaved {
@@ -527,8 +585,14 @@ impl Manuscript {
             word_count: valid.word_count,
             char_count: valid.char_count,
             updated_at: saved.1,
+            words_today: clamp_words(words_today),
         })
     }
+}
+
+/// Palavras de um dia no tipo da interface (limitadas, por segurança).
+fn clamp_words(words: i64) -> i32 {
+    i32::try_from(words).unwrap_or(if words < 0 { i32::MIN } else { i32::MAX })
 }
 
 /// Confere que o item pode ter texto próprio: existe, está visível e é

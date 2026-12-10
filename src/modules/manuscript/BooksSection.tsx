@@ -16,6 +16,7 @@ import { useTranslation } from 'react-i18next';
 import type { Book } from '@/shared/api';
 import { Badge } from '@/shared/ui/badge';
 import { Button } from '@/shared/ui/button';
+import { GoalProgress } from '@/shared/ui/goal-progress';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -26,7 +27,7 @@ import {
 import { PageSection } from '@/shared/ui/page';
 import { EmptyState, ErrorState, LoadingState } from '@/shared/ui/states';
 
-import { useBookCounts } from './book-counts';
+import { useBookCounts, useBookGoal } from './book-counts';
 import { BookFormDialog } from './BookFormDialog';
 import {
   useBooks,
@@ -61,6 +62,7 @@ function BookRow({
   const { t } = useTranslation();
   const navigate = useNavigate();
   const counts = useBookCounts();
+  const goalText = useBookGoal();
   const archived = book.archivedAt !== null;
   const destination = {
     to: '/projects/$projectId/books/$bookId',
@@ -88,6 +90,14 @@ function BookRow({
           {book.genre ? <Badge>{book.genre}</Badge> : null}
           <span>{counts(book)}</span>
         </div>
+        {book.wordGoal !== null ? (
+          <GoalProgress
+            done={book.wordCount}
+            goal={book.wordGoal}
+            label={t('books.goalLabel')}
+            text={goalText(book) ?? ''}
+          />
+        ) : null}
       </div>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>

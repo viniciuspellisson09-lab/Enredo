@@ -53,6 +53,8 @@
     "allow-settings-get-backup",
     "allow-settings-set-backup-options",
     "allow-settings-choose-backup-folder",
-    "allow-settings-reset-backup-folder"
+    "allow-settings-reset-backup-folder",
+    "allow-writing-progress-get",
+    "allow-writing-set-daily-goal"
   ]
 }

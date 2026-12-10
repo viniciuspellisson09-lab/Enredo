@@ -34,6 +34,7 @@ import type { ManuscriptNode, NodeKind } from '@/shared/api';
 import { formatNumber } from '@/shared/lib/format';
 import { cn } from '@/shared/lib/utils';
 import { Button } from '@/shared/ui/button';
+import { GoalProgress } from '@/shared/ui/goal-progress';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -44,7 +45,7 @@ import {
 import { Page } from '@/shared/ui/page';
 import { EmptyState, ErrorState, LoadingState } from '@/shared/ui/states';
 
-import { useBookCounts } from './book-counts';
+import { useBookCounts, useBookGoal } from './book-counts';
 import { NodeFormDialog, type NodeFormTarget } from './NodeFormDialog';
 import { useDeleteNode, useMoveNode, useOutline, useRestoreFromTrash } from './queries';
 import {
@@ -303,6 +304,7 @@ export function BookStructurePage() {
   const deleteNode = useDeleteNode(projectId);
   const restore = useRestoreFromTrash(projectId);
   const counts = useBookCounts();
+  const goalText = useBookGoal();
   const titleOf = useNodeTitle();
   const navigate = useNavigate();
 
@@ -409,6 +411,14 @@ export function BookStructurePage() {
                 <p className="break-words text-muted-foreground">{outline.data.book.subtitle}</p>
               ) : null}
               <p className="text-[0.8125rem] text-muted-foreground">{counts(outline.data.book)}</p>
+              {outline.data.book.wordGoal !== null ? (
+                <GoalProgress
+                  done={outline.data.book.wordCount}
+                  goal={outline.data.book.wordGoal}
+                  label={t('books.goalLabel')}
+                  text={goalText(outline.data.book) ?? ''}
+                />
+              ) : null}
             </div>
             <div className="flex shrink-0 items-center gap-2">
               <Button

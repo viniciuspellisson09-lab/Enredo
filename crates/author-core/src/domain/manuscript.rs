@@ -65,7 +65,13 @@ pub struct BookDetails {
     pub subtitle: String,
     pub genre: String,
     pub description: String,
+    /// Meta de palavras do livro; nula quando não há meta.
+    #[serde(default)]
+    pub word_goal: Option<u32>,
 }
+
+/// Maior meta de palavras aceita para um livro.
+pub const BOOK_WORD_GOAL_MAX: u32 = 10_000_000;
 
 impl BookDetails {
     pub fn validated(self) -> CoreResult<Self> {
@@ -84,7 +90,36 @@ impl BookDetails {
                 DESCRIPTION_MAX_CHARS,
                 true,
             )?,
+            word_goal: validated_goal("wordGoal", self.word_goal, BOOK_WORD_GOAL_MAX)?,
         })
+    }
+}
+
+/// Maior meta diária de palavras aceita para um projeto.
+pub const DAILY_WORD_GOAL_MAX: u32 = 100_000;
+
+/// Progresso de escrita do dia, no relógio de quem usa.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+#[cfg_attr(feature = "ts-export", derive(ts_rs::TS))]
+pub struct WritingProgress {
+    /// Data local, `AAAA-MM-DD`.
+    pub day: String,
+    /// Palavras escritas no dia: a soma das diferenças de cada salvamento.
+    /// Fica negativa num dia em que mais se cortou do que se escreveu.
+    pub words_today: i32,
+    /// Meta diária do projeto, se houver.
+    pub daily_goal: Option<u32>,
+}
+
+/// Uma meta de palavras: ausente, ou de 1 até `max`.
+pub fn validated_goal(field: &'static str, goal: Option<u32>, max: u32) -> CoreResult<Option<u32>> {
+    match goal {
+        Some(goal) if !(1..=max).contains(&goal) => Err(CoreError::Validation {
+            field,
+            reason: format!("must be between 1 and {max}"),
+        }),
+        goal => Ok(goal),
     }
 }
 
@@ -119,6 +154,8 @@ pub struct Book {
     pub scene_count: u32,
     /// Palavras dos textos do livro, fora da lixeira.
     pub word_count: u32,
+    /// Meta de palavras do livro, se houver.
+    pub word_goal: Option<u32>,
 }
 
 /// Título e resumo de um item da estrutura. O título pode ficar vazio: a
@@ -598,6 +635,7 @@ mod tests {
             subtitle: String::from(" Livro um "),
             genre: String::new(),
             description: String::from("linha um\nlinha dois"),
+            word_goal: Some(80_000),
         }
         .validated()
         .unwrap();
@@ -616,12 +654,27 @@ mod tests {
 
         let long = BookDetails {
             title: "a".repeat(TITLE_MAX_CHARS + 1),
-            ..details
+            ..details.clone()
         };
         assert!(matches!(
             long.validated(),
             Err(CoreError::Validation { field: "title", .. })
         ));
+
+        for goal in [0, BOOK_WORD_GOAL_MAX + 1] {
+            let goal = BookDetails {
+                word_goal: Some(goal),
+                ..details.clone()
+            };
+            assert!(matches!(
+                goal.validated(),
+                Err(CoreError::Validation {
+                    field: "wordGoal",
+                    ..
+                })
+            ));
+        }
+        assert_eq!(details.word_goal, Some(80_000));
     }
 
     #[test]

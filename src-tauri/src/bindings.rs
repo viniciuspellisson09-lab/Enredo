@@ -12,7 +12,7 @@ use author_core::domain::backup::{BackupCheck, BackupEntry, BackupKind, BackupPr
 use author_core::domain::document::{DocumentSaved, TextDocument};
 use author_core::domain::manuscript::{
     Book, BookDetails, BookOutline, ManuscriptNode, NewNode, NodeDetails, NodeKind,
-    StructureProblem, StructureProblemKind, TrashItem, TrashKind,
+    StructureProblem, StructureProblemKind, TrashItem, TrashKind, WritingProgress,
 };
 use author_core::domain::project::{ProjectDetails, ProjectSummary};
 use author_core::domain::session::{ChangedText, PreviousSession};
@@ -72,6 +72,7 @@ fn generate() -> String {
         BackupCheck::decl(&config),
         BackupSettingsView::decl(&config),
         BackupOptions::decl(&config),
+        WritingProgress::decl(&config),
     ];
 
     let mut output = String::from(HEADER);

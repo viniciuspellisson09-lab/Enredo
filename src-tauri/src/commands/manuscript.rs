@@ -6,7 +6,7 @@
 use author_core::domain::document::{DocumentSaved, TextDocument};
 use author_core::domain::manuscript::{
     Book, BookDetails, BookOutline, ManuscriptNode, NewNode, NodeDetails, StructureProblem,
-    TrashItem,
+    TrashItem, WritingProgress,
 };
 use tauri::State;
 
@@ -221,4 +221,25 @@ pub async fn document_close(
 ) -> CommandResult<()> {
     let manuscript = state.core()?.library().manuscript(&project_id).await?;
     Ok(manuscript.close_document(&node_id).await?)
+}
+
+/// Palavras escritas hoje no projeto e a meta diária.
+#[tauri::command]
+pub async fn writing_progress_get(
+    state: State<'_, AppState>,
+    project_id: String,
+) -> CommandResult<WritingProgress> {
+    let manuscript = state.core()?.library().manuscript(&project_id).await?;
+    Ok(manuscript.writing_progress().await?)
+}
+
+/// Define a meta diária de palavras do projeto (`null` tira a meta).
+#[tauri::command]
+pub async fn writing_set_daily_goal(
+    state: State<'_, AppState>,
+    project_id: String,
+    goal: Option<u32>,
+) -> CommandResult<WritingProgress> {
+    let manuscript = state.core()?.library().manuscript(&project_id).await?;
+    Ok(manuscript.set_daily_goal(goal).await?)
 }

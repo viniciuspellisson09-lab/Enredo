@@ -58,7 +58,11 @@ available: boolean, };
 
 export type NodeKind = "part" | "chapter" | "scene";
 
-export type BookDetails = { title: string, subtitle: string, genre: string, description: string, };
+export type BookDetails = { title: string, subtitle: string, genre: string, description: string, 
+/**
+ * Meta de palavras do livro; nula quando não há meta.
+ */
+wordGoal: number | null, };
 
 export type Book = { id: string, title: string, subtitle: string, genre: string, description: string, position: number, 
 /**
@@ -72,7 +76,11 @@ partCount: number, chapterCount: number, sceneCount: number,
 /**
  * Palavras dos textos do livro, fora da lixeira.
  */
-wordCount: number, };
+wordCount: number, 
+/**
+ * Meta de palavras do livro, se houver.
+ */
+wordGoal: number | null, };
 
 export type NodeDetails = { title: string, summary: string, };
 
@@ -139,7 +147,11 @@ updatedAt: string | null,
  */
 intact: boolean, };
 
-export type DocumentSaved = { nodeId: string, revision: number, wordCount: number, charCount: number, updatedAt: string, };
+export type DocumentSaved = { nodeId: string, revision: number, wordCount: number, charCount: number, updatedAt: string, 
+/**
+ * Palavras escritas hoje no projeto, já contando este salvamento.
+ */
+wordsToday: number, };
 
 export type VersionKind = "auto" | "manual" | "beforeRestore" | "beforeReplace";
 
@@ -194,3 +206,18 @@ folder: string,
 customFolder: boolean, };
 
 export type BackupOptions = { autoEnabled: boolean, keep: number, };
+
+export type WritingProgress = { 
+/**
+ * Data local, `AAAA-MM-DD`.
+ */
+day: string, 
+/**
+ * Palavras escritas no dia: a soma das diferenças de cada salvamento.
+ * Fica negativa num dia em que mais se cortou do que se escreveu.
+ */
+wordsToday: number, 
+/**
+ * Meta diária do projeto, se houver.
+ */
+dailyGoal: number | null, };

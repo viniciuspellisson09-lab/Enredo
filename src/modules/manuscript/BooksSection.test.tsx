@@ -48,6 +48,7 @@ describe('Livros do projeto', () => {
         subtitle: 'Volume um',
         genre: '',
         description: '',
+        wordGoal: null,
       },
     });
   });
@@ -97,6 +98,38 @@ describe('Livros do projeto', () => {
       id: 'livro-mares',
       details: { title: 'A Casa do Farol', subtitle: 'Volume um', genre: 'Romance' },
     });
+  });
+
+  it('define a meta de palavras do livro e mostra o progresso', async () => {
+    const { user, callsTo } = renderApp({
+      path,
+      core: { projects: [mares], books: [maresBook()] },
+    });
+
+    const region = await booksRegion();
+    await within(region).findByRole('link', { name: 'A Casa das Marés' });
+    expect(within(region).queryByRole('progressbar')).not.toBeInTheDocument();
+
+    const menu = await openMenu(user, 'A Casa das Marés');
+    await user.click(within(menu).getByRole('menuitem', { name: 'Editar informações' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Editar livro' });
+    const goal = within(dialog).getByLabelText(/Meta de palavras/);
+    await user.type(goal, 'muitas');
+    await user.click(within(dialog).getByRole('button', { name: 'Salvar' }));
+    expect(
+      await within(dialog).findByText('Use um número inteiro de 1 a 10.000.000.'),
+    ).toBeInTheDocument();
+    expect(callsTo('books_update')).toHaveLength(0);
+
+    await user.clear(goal);
+    await user.type(goal, '80.000');
+    await user.click(within(dialog).getByRole('button', { name: 'Salvar' }));
+
+    const bar = await within(region).findByRole('progressbar', {
+      name: 'Progresso da meta do livro',
+    });
+    expect(bar.getAttribute('aria-valuetext')).toMatch(/de 80\.000 palavras/);
+    expect(callsTo('books_update')[0]?.args).toMatchObject({ details: { wordGoal: 80_000 } });
   });
 
   it('muda a ordem dos livros pelo menu', async () => {

@@ -113,6 +113,8 @@ pub fn run() {
             commands::backup::settings_set_backup_options,
             commands::backup::settings_choose_backup_folder,
             commands::backup::settings_reset_backup_folder,
+            commands::manuscript::writing_progress_get,
+            commands::manuscript::writing_set_daily_goal,
         ])
         .build(tauri::generate_context!());
 

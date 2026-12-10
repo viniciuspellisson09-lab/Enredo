@@ -15,6 +15,10 @@ export function plainText(content: unknown): string {
       blocks.push(inline(node));
       return;
     }
+    if (node.type === 'sceneBreak') {
+      blocks.push('* * *');
+      return;
+    }
     for (const child of children(node)) visit(child);
   };
 

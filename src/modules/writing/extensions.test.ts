@@ -19,6 +19,7 @@ const ALL_FEATURES = [
   '<p>Linha um<br>linha dois</p>',
   '<p></p>',
   '<blockquote><p>Uma citação.</p></blockquote>',
+  '<hr data-scene-break="">',
   '<ul><li><p>Item</p><ul><li><p>Subitem</p></li></ul></li></ul>',
   '<ol start="3"><li><p>Três</p></li><li><p>Quatro</p></li></ol>',
   '<p>— Travessão, “aspas”, guarda-chuva e acentuação: ação, pôr, à.</p>',
@@ -35,6 +36,7 @@ const NODE_TYPES = new Set([
   'listItem',
   'text',
   'hardBreak',
+  'sceneBreak',
 ]);
 const MARK_TYPES = new Set(['bold', 'italic', 'underline']);
 
@@ -81,5 +83,30 @@ describe('contrato do editor com o núcleo', () => {
     expect(editor?.getText()).toContain('riscado');
     expect(editor?.getText()).toContain('bloco de código');
     expect(editor?.getText()).toContain('célula');
+  });
+
+  it('o separador de cena fica só entre os blocos de cima', () => {
+    const json = render(
+      '<blockquote><p>Antes</p><hr><p>Depois</p></blockquote><ul><li><p>a</p><hr></li></ul>',
+    );
+    const inside = (node: JSONContent): boolean =>
+      (node.content ?? []).some((child) => child.type === 'sceneBreak' || inside(child));
+    for (const block of json.content ?? []) {
+      expect(inside(block)).toBe(false);
+    }
+  });
+
+  it('inserir um separador deixa o cursor num parágrafo depois dele', () => {
+    render('<p>Fim da cena.</p>');
+    editor?.commands.focus('end');
+    editor?.commands.insertSceneBreak();
+    editor?.commands.insertContent('Nova cena.');
+
+    expect(editor?.getJSON().content.map((block) => block.type)).toEqual([
+      'paragraph',
+      'sceneBreak',
+      'paragraph',
+    ]);
+    expect(editor?.getText()).toContain('Nova cena.');
   });
 });

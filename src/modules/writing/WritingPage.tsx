@@ -1,6 +1,6 @@
 import { Link, useBlocker, useParams } from '@tanstack/react-router';
-import { ArrowLeft, Pencil } from 'lucide-react';
-import { useState } from 'react';
+import { ArrowLeft, Maximize2, Minimize2, Pencil } from 'lucide-react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import {
@@ -12,6 +12,7 @@ import {
   type NodeFormTarget,
 } from '@/modules/manuscript';
 import type { ManuscriptNode } from '@/shared/api';
+import { isFocusMode, setFocusMode, useFocusMode } from '@/shared/focus-mode';
 import { formatNumber } from '@/shared/lib/format';
 import { cn } from '@/shared/lib/utils';
 import { Button } from '@/shared/ui/button';
@@ -215,6 +216,26 @@ export function WritingPage() {
   const outline = useOutline(projectId, bookId);
   const titleOf = useNodeTitle();
   const [form, setForm] = useState<NodeFormTarget | null>(null);
+  const focus = useFocusMode();
+
+  // Ctrl+Shift+F liga e desliga o modo de concentração; Esc sai dele.
+  // Sair da tela de escrita sempre o desliga.
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.defaultPrevented) return;
+      if (event.ctrlKey && event.shiftKey && event.key.toLowerCase() === 'f') {
+        event.preventDefault();
+        setFocusMode(!isFocusMode());
+      } else if (event.key === 'Escape' && isFocusMode()) {
+        setFocusMode(false);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      setFocusMode(false);
+    };
+  }, []);
 
   const nodes = outline.data?.nodes;
   const node = nodes?.find((item) => item.id === nodeId);
@@ -245,39 +266,61 @@ export function WritingPage() {
     );
   } else {
     const title = titleOf(node);
+    const focusButton = (
+      <Button
+        variant="ghost"
+        size="sm"
+        className="shrink-0 text-muted-foreground"
+        aria-pressed={focus}
+        title={focus ? t('writing.focus.hint') : 'Ctrl+Shift+F'}
+        onClick={() => {
+          setFocusMode(!focus);
+        }}
+      >
+        {focus ? <Minimize2 aria-hidden="true" /> : <Maximize2 aria-hidden="true" />}
+        {focus ? t('writing.focus.exit') : t('writing.focus.enter')}
+      </Button>
+    );
     body = (
       <>
-        <header className="flex items-start justify-between gap-4 px-8 pt-6 pb-4">
-          <div className="flex min-w-0 flex-col gap-0.5">
-            <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
-              {t(`structure.kinds.${node.kind}`)}
-            </p>
-            <h1
-              className={cn(
-                'text-xl font-semibold tracking-tight break-words',
-                node.title ? 'text-foreground' : 'text-muted-foreground italic',
-              )}
-            >
-              {title}
-            </h1>
-            {node.summary ? (
-              <p className="line-clamp-2 max-w-prose text-[0.8125rem] text-muted-foreground">
-                {node.summary}
+        {focus ? (
+          <div className="flex justify-end px-6 pt-3">{focusButton}</div>
+        ) : (
+          <header className="flex items-start justify-between gap-4 px-8 pt-6 pb-4">
+            <div className="flex min-w-0 flex-col gap-0.5">
+              <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
+                {t(`structure.kinds.${node.kind}`)}
               </p>
-            ) : null}
-          </div>
-          <Button
-            variant="ghost"
-            size="sm"
-            className="shrink-0 text-muted-foreground"
-            onClick={() => {
-              setForm({ mode: 'edit', node });
-            }}
-          >
-            <Pencil aria-hidden="true" />
-            {t('structure.row.edit')}
-          </Button>
-        </header>
+              <h1
+                className={cn(
+                  'text-xl font-semibold tracking-tight break-words',
+                  node.title ? 'text-foreground' : 'text-muted-foreground italic',
+                )}
+              >
+                {title}
+              </h1>
+              {node.summary ? (
+                <p className="line-clamp-2 max-w-prose text-[0.8125rem] text-muted-foreground">
+                  {node.summary}
+                </p>
+              ) : null}
+            </div>
+            <div className="flex shrink-0 items-center gap-1">
+              <Button
+                variant="ghost"
+                size="sm"
+                className="text-muted-foreground"
+                onClick={() => {
+                  setForm({ mode: 'edit', node });
+                }}
+              >
+                <Pencil aria-hidden="true" />
+                {t('structure.row.edit')}
+              </Button>
+              {focusButton}
+            </div>
+          </header>
+        )}
         {holdsText(nodes, node) ? (
           <DocumentPane
             key={node.id}
@@ -294,29 +337,31 @@ export function WritingPage() {
 
   return (
     <div className="flex h-full">
-      <aside className="flex w-60 shrink-0 flex-col gap-3 overflow-y-auto border-r border-border px-2 py-4">
-        <Link
-          to="/projects/$projectId/books/$bookId"
-          params={{ projectId, bookId }}
-          className="mx-2 inline-flex items-center gap-1.5 self-start rounded-sm text-[0.8125rem] text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
-        >
-          <ArrowLeft aria-hidden="true" className="size-3.5" />
-          {t('writing.back')}
-        </Link>
-        {outline.data ? (
-          <>
-            <p className="mx-2 text-sm font-semibold break-words text-foreground">
-              {outline.data.book.title}
-            </p>
-            <OutlineNav
-              projectId={projectId}
-              bookId={bookId}
-              nodes={outline.data.nodes}
-              currentId={nodeId}
-            />
-          </>
-        ) : null}
-      </aside>
+      {focus ? null : (
+        <aside className="flex w-60 shrink-0 flex-col gap-3 overflow-y-auto border-r border-border px-2 py-4">
+          <Link
+            to="/projects/$projectId/books/$bookId"
+            params={{ projectId, bookId }}
+            className="mx-2 inline-flex items-center gap-1.5 self-start rounded-sm text-[0.8125rem] text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <ArrowLeft aria-hidden="true" className="size-3.5" />
+            {t('writing.back')}
+          </Link>
+          {outline.data ? (
+            <>
+              <p className="mx-2 text-sm font-semibold break-words text-foreground">
+                {outline.data.book.title}
+              </p>
+              <OutlineNav
+                projectId={projectId}
+                bookId={bookId}
+                nodes={outline.data.nodes}
+                currentId={nodeId}
+              />
+            </>
+          ) : null}
+        </aside>
+      )}
       <div className="flex min-w-0 flex-1 flex-col">{body}</div>
 
       <LeaveGuard />

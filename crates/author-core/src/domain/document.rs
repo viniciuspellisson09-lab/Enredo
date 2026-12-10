@@ -10,6 +10,7 @@
 //! - `doc`: um ou mais blocos;
 //! - blocos: `paragraph`, `heading` (níveis 1 a 3), `blockquote`,
 //!   `bulletList`, `orderedList`;
+//! - `sceneBreak` (separador de cena, sem conteúdo), só no nível de cima;
 //! - `listItem`: um parágrafo seguido de outros blocos;
 //! - dentro de parágrafos e cabeçalhos: `text` e `hardBreak`;
 //! - marcas de texto: `bold`, `italic`, `underline`.
@@ -66,6 +67,8 @@ pub struct DocumentSaved {
     pub word_count: u32,
     pub char_count: u32,
     pub updated_at: String,
+    /// Palavras escritas hoje no projeto, já contando este salvamento.
+    pub words_today: i32,
 }
 
 /// Conteúdo conferido, pronto para gravar.
@@ -252,6 +255,12 @@ fn check_block(value: &Value, depth: usize, counter: &mut Counter) -> CoreResult
                 .iter()
                 .try_for_each(|item| check_list_item(item, depth + 1, counter))
         }
+        // O separador divide o texto em trechos: só faz sentido entre blocos
+        // do nível de cima, nunca dentro de citações ou listas.
+        "sceneBreak" if depth == 1 => allow_keys(node, &["type"]),
+        "sceneBreak" => Err(invalid(
+            "a scene break is only allowed between top-level blocks",
+        )),
         other => Err(invalid(&format!("block type `{other}` is not allowed"))),
     }
 }
@@ -380,6 +389,7 @@ mod tests {
                 { "type": "text", "text": "outra linha", "marks": [{ "type": "underline" }] },
             ] }),
             json!({ "type": "blockquote", "content": [paragraph("Citação.")] }),
+            json!({ "type": "sceneBreak" }),
             json!({ "type": "bulletList", "content": [
                 { "type": "listItem", "content": [
                     paragraph("um"),
@@ -576,5 +586,13 @@ mod tests {
             content_hash("abc"),
             "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
         );
+    }
+
+    #[test]
+    fn a_scene_break_is_only_accepted_between_top_level_blocks() {
+        let inside_quote = json!({ "type": "blockquote", "content": [{ "type": "sceneBreak" }] });
+        assert!(rejected(&doc(vec![inside_quote])).contains("scene break"));
+        let with_text = json!({ "type": "sceneBreak", "content": [paragraph("x")] });
+        assert!(rejected(&doc(vec![with_text])).contains("unexpected field"));
     }
 }

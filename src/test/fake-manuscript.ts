@@ -14,6 +14,7 @@ import type {
   TrashItem,
   VersionContent,
   VersionKind,
+  WritingProgress,
 } from '@/shared/api';
 
 /**
@@ -72,6 +73,10 @@ export function plainText(content: unknown): string {
       );
       return;
     }
+    if (node.type === 'sceneBreak') {
+      lines.push('* * *');
+      return;
+    }
     (node.content ?? []).forEach(visit);
   };
   visit(content);
@@ -89,6 +94,7 @@ export interface BookSeed {
   subtitle?: string;
   genre?: string;
   archived?: boolean;
+  wordGoal?: number;
   nodes?: NodeSeed[];
 }
 
@@ -135,6 +141,9 @@ export class FakeManuscript {
   private versions = new Map<string, StoredVersion[]>();
   private tampered = new Set<string>();
   private created = 0;
+  /** Palavras escritas hoje, pela diferença de cada salvamento. */
+  wordsToday = 0;
+  dailyGoal: number | null = null;
   /** Problemas que a verificação de estrutura deve devolver. */
   structureProblems: StructureProblem[] = [];
 
@@ -149,6 +158,7 @@ export class FakeManuscript {
         subtitle: seed.subtitle ?? '',
         genre: seed.genre ?? '',
         description: '',
+        wordGoal: seed.wordGoal ?? null,
         position,
         archivedAt: seed.archived ? '2026-11-25T10:00:00Z' : null,
         createdAt: '2026-11-02T14:30:00Z',
@@ -217,6 +227,7 @@ export class FakeManuscript {
       subtitle: book.subtitle,
       genre: book.genre,
       description: book.description,
+      wordGoal: book.wordGoal,
       position: book.position,
       archivedAt: book.archivedAt,
       createdAt: book.createdAt,
@@ -319,6 +330,7 @@ export class FakeManuscript {
       subtitle: details.subtitle.trim(),
       genre: details.genre.trim(),
       description: details.description.trim(),
+      wordGoal: details.wordGoal,
       position: this.liveBooks().length,
       archivedAt: null,
       createdAt: this.now,
@@ -335,6 +347,7 @@ export class FakeManuscript {
     book.subtitle = details.subtitle.trim();
     book.genre = details.genre.trim();
     book.description = details.description.trim();
+    book.wordGoal = details.wordGoal;
     book.updatedAt = this.now;
     return this.toBook(book);
   }
@@ -568,6 +581,7 @@ export class FakeManuscript {
       );
     }
     const stored = this.toStored(structuredClone(content), current + 1, this.now);
+    this.wordsToday += stored.wordCount - (this.documents.get(nodeId)?.wordCount ?? 0);
     this.documents.set(nodeId, stored);
     this.tampered.delete(nodeId);
     // Simplificação do núcleo: só o primeiro salvamento cria uma versão
@@ -579,7 +593,19 @@ export class FakeManuscript {
       wordCount: stored.wordCount,
       charCount: stored.charCount,
       updatedAt: stored.updatedAt,
+      wordsToday: this.wordsToday,
     };
+  }
+
+  writingProgress(): WritingProgress {
+    return { day: this.now.slice(0, 10), wordsToday: this.wordsToday, dailyGoal: this.dailyGoal };
+  }
+
+  setDailyGoal(goal: number | null): WritingProgress {
+    if (goal !== null && (goal < 1 || goal > 100_000))
+      fail('VALIDATION', 'dailyGoal: out of range');
+    this.dailyGoal = goal;
+    return this.writingProgress();
   }
 
   /** O texto gravado de um item, como texto simples (para conferir nos testes). */
@@ -732,6 +758,10 @@ export class FakeManuscript {
         return this.emptyTrash();
       case 'project_check_structure':
         return this.structureProblems;
+      case 'writing_progress_get':
+        return this.writingProgress();
+      case 'writing_set_daily_goal':
+        return this.setDailyGoal(args.goal as number | null);
       case 'document_get':
         return this.getDocument(text('nodeId'));
       case 'document_save':

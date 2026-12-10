@@ -2,6 +2,8 @@ import { useState, type SyntheticEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import type { Book, BookDetails } from '@/shared/api';
+import { formatNumber } from '@/shared/lib/format';
+import { GOAL_LIMITS, parseGoal } from '@/shared/lib/goal';
 import { Button } from '@/shared/ui/button';
 import { Dialog, DialogClose, DialogContent, DialogFooter } from '@/shared/ui/dialog';
 import { Field, Input, Textarea } from '@/shared/ui/field';
@@ -27,13 +29,18 @@ function BookForm({
     subtitle: book?.subtitle ?? '',
     genre: book?.genre ?? '',
     description: book?.description ?? '',
+    wordGoal: book?.wordGoal ?? null,
   });
+  const [goalText, setGoalText] = useState(() =>
+    book?.wordGoal ? formatNumber(book.wordGoal) : '',
+  );
+  const [goalInvalid, setGoalInvalid] = useState(false);
   const [problems, setProblems] = useState<BookProblems>({});
 
   const pending = create.isPending || update.isPending;
   const submitError = create.error ?? update.error;
 
-  function change(field: keyof BookDetails, value: string) {
+  function change(field: Exclude<keyof BookDetails, 'wordGoal'>, value: string) {
     setDetails((current) => ({ ...current, [field]: value }));
     setProblems((current) =>
       Object.fromEntries(Object.entries(current).filter(([key]) => key !== field)),
@@ -45,13 +52,16 @@ function BookForm({
     if (pending) return;
     const found = validateBookDetails(details);
     setProblems(found);
-    if (Object.keys(found).length > 0) return;
+    const wordGoal = parseGoal(goalText, GOAL_LIMITS.book);
+    setGoalInvalid(wordGoal === undefined);
+    if (Object.keys(found).length > 0 || wordGoal === undefined) return;
 
     const options = { onSuccess: onDone };
+    const submitted = { ...details, wordGoal };
     if (book) {
-      update.mutate({ id: book.id, details }, options);
+      update.mutate({ id: book.id, details: submitted }, options);
     } else {
-      create.mutate(details, options);
+      create.mutate(submitted, options);
     }
   }
 
@@ -129,6 +139,32 @@ function BookForm({
             onChange={(event) => {
               change('description', event.target.value);
             }}
+          />
+        )}
+      </Field>
+
+      <Field
+        label={t('books.form.wordGoal')}
+        optionalLabel={t('books.form.optional')}
+        hint={t('books.form.wordGoalHint')}
+        error={
+          goalInvalid
+            ? t('books.form.errors.wordGoalInvalid', { max: formatNumber(GOAL_LIMITS.book) })
+            : undefined
+        }
+      >
+        {(control) => (
+          <Input
+            {...control}
+            name="wordGoal"
+            inputMode="numeric"
+            className="w-40"
+            value={goalText}
+            onChange={(event) => {
+              setGoalText(event.target.value);
+              setGoalInvalid(false);
+            }}
+            autoComplete="off"
           />
         )}
       </Field>

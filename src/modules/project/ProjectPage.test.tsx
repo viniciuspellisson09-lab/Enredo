@@ -184,4 +184,35 @@ describe('Projeto', () => {
       expect(screen.queryByRole('region', { name: /não foi fechado normalmente/ })).toBeNull();
     });
   });
+
+  it('define e tira a meta diária de palavras', async () => {
+    const { user, callsTo } = renderApp({ path, core: { projects: [mares] } });
+
+    const region = await screen.findByRole('region', { name: 'Escrita de hoje' });
+    expect(await within(region).findByTestId('words-today')).toHaveTextContent(
+      'Hoje: nenhuma palavra',
+    );
+    const field = within(region).getByLabelText('Meta diária de palavras');
+    await user.type(field, '0');
+    await user.click(within(region).getByRole('button', { name: 'Salvar' }));
+    expect(
+      await within(region).findByText('Use um número inteiro de 1 a 100.000.'),
+    ).toBeInTheDocument();
+
+    await user.clear(field);
+    await user.type(field, '1.500');
+    await user.click(within(region).getByRole('button', { name: 'Salvar' }));
+    expect(
+      await within(region).findByRole('progressbar', { name: 'Progresso da meta diária' }),
+    ).toHaveAttribute('aria-valuetext', 'Hoje: 0 de 1.500 palavras');
+    expect(callsTo('writing_set_daily_goal')[0]?.args).toEqual({
+      projectId: mares.id,
+      goal: 1500,
+    });
+
+    await user.clear(field);
+    await user.click(within(region).getByRole('button', { name: 'Salvar' }));
+    expect(await within(region).findByTestId('words-today')).toBeInTheDocument();
+    expect(callsTo('writing_set_daily_goal')[1]?.args).toMatchObject({ goal: null });
+  });
 });

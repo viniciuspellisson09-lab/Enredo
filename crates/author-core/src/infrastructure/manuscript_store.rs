@@ -35,7 +35,7 @@ impl NodeRecord {
 macro_rules! book_query {
     ($tail:literal) => {
         concat!(
-            "SELECT b.id, b.title, b.subtitle, b.genre, b.description, b.position, b.archived_at, ",
+            "SELECT b.id, b.title, b.subtitle, b.genre, b.description, b.word_goal, b.position, b.archived_at, ",
             "b.deleted_at, b.created_at, b.updated_at, ",
             "(SELECT count(*) FROM manuscript_nodes n ",
             "WHERE n.book_id = b.id AND n.deleted_at IS NULL AND n.kind = 'part') AS part_count, ",
@@ -71,6 +71,13 @@ pub(crate) fn count(row: &SqliteRow, column: &str) -> CoreResult<u32> {
     u32::try_from(value).map_err(|_| stored_value_out_of_range(column, value))
 }
 
+pub(crate) fn optional_count(row: &SqliteRow, column: &str) -> CoreResult<Option<u32>> {
+    let value: Option<i64> = row.try_get(column)?;
+    value
+        .map(|value| u32::try_from(value).map_err(|_| stored_value_out_of_range(column, value)))
+        .transpose()
+}
+
 fn stored_value_out_of_range(column: &str, value: i64) -> CoreError {
     CoreError::Database(sqlx::Error::Decode(
         format!("column `{column}` holds {value}, outside the expected range").into(),
@@ -93,6 +100,7 @@ fn book_from_row(row: &SqliteRow) -> CoreResult<BookRecord> {
             chapter_count: count(row, "chapter_count")?,
             scene_count: count(row, "scene_count")?,
             word_count: count(row, "word_count")?,
+            word_goal: optional_count(row, "word_goal")?,
         },
         deleted_at: row.try_get("deleted_at")?,
     })
@@ -183,8 +191,8 @@ pub async fn insert_book(
     now: &str,
 ) -> CoreResult<()> {
     sqlx::query(
-        "INSERT INTO books (id, title, subtitle, genre, description, position, created_at, updated_at) \
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?7)",
+        "INSERT INTO books (id, title, subtitle, genre, description, position, created_at, updated_at, \
+         word_goal) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?7, ?8)",
     )
     .bind(id)
     .bind(&details.title)
@@ -193,6 +201,7 @@ pub async fn insert_book(
     .bind(&details.description)
     .bind(position_value(position))
     .bind(now)
+    .bind(details.word_goal)
     .execute(conn)
     .await?;
     Ok(())
@@ -205,8 +214,8 @@ pub async fn update_book_details(
     now: &str,
 ) -> CoreResult<()> {
     sqlx::query(
-        "UPDATE books SET title = ?2, subtitle = ?3, genre = ?4, description = ?5, updated_at = ?6 \
-         WHERE id = ?1",
+        "UPDATE books SET title = ?2, subtitle = ?3, genre = ?4, description = ?5, updated_at = ?6, \
+         word_goal = ?7 WHERE id = ?1",
     )
     .bind(id)
     .bind(&details.title)
@@ -214,6 +223,7 @@ pub async fn update_book_details(
     .bind(&details.genre)
     .bind(&details.description)
     .bind(now)
+    .bind(details.word_goal)
     .execute(conn)
     .await?;
     Ok(())
@@ -664,4 +674,53 @@ pub async fn all_document_hashes(
             ))
         })
         .collect()
+}
+
+// ------------------------------------------------------- metas e progresso
+
+/// Soma `words` (pode ser negativo) às palavras escritas em `day`.
+pub async fn add_written_words(
+    conn: &mut SqliteConnection,
+    day: &str,
+    words: i64,
+) -> CoreResult<()> {
+    sqlx::query(
+        "INSERT INTO writing_days (day, words) VALUES (?1, ?2) \
+         ON CONFLICT (day) DO UPDATE SET words = words + excluded.words",
+    )
+    .bind(day)
+    .bind(words)
+    .execute(conn)
+    .await?;
+    Ok(())
+}
+
+/// Palavras escritas em `day` (zero se nada foi salvo nesse dia).
+pub async fn written_words(conn: &mut SqliteConnection, day: &str) -> CoreResult<i64> {
+    let words: Option<i64> = sqlx::query_scalar("SELECT words FROM writing_days WHERE day = ?1")
+        .bind(day)
+        .fetch_optional(conn)
+        .await?;
+    Ok(words.unwrap_or(0))
+}
+
+pub async fn daily_word_goal(conn: &mut SqliteConnection) -> CoreResult<Option<u32>> {
+    let row = sqlx::query("SELECT daily_word_goal FROM project_meta LIMIT 1")
+        .fetch_optional(conn)
+        .await?;
+    match row {
+        Some(row) => optional_count(&row, "daily_word_goal"),
+        None => Ok(None),
+    }
+}
+
+pub async fn set_daily_word_goal(conn: &mut SqliteConnection, goal: Option<u32>) -> CoreResult<()> {
+    let result = sqlx::query("UPDATE project_meta SET daily_word_goal = ?1")
+        .bind(goal)
+        .execute(conn)
+        .await?;
+    if result.rows_affected() == 0 {
+        return Err(CoreError::not_found("project information", "project_meta"));
+    }
+    Ok(())
 }

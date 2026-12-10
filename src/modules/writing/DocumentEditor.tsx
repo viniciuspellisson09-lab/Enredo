@@ -17,6 +17,7 @@ import {
   ListOrdered,
   Quote,
   Redo2,
+  SeparatorHorizontal,
   TriangleAlert,
   Underline,
   Undo2,
@@ -25,7 +26,13 @@ import {
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { AppError, commands, queryKeys, type TextDocument } from '@/shared/api';
+import {
+  AppError,
+  commands,
+  queryKeys,
+  type TextDocument,
+  type WritingProgress,
+} from '@/shared/api';
 import { formatNumber } from '@/shared/lib/format';
 import { cn } from '@/shared/lib/utils';
 import { Button } from '@/shared/ui/button';
@@ -33,6 +40,7 @@ import { Button } from '@/shared/ui/button';
 import { ConflictDialog } from './ConflictDialog';
 import { editorExtensions } from './extensions';
 import { HistoryPanel, type HistoryHost } from './HistoryPanel';
+import { TodayProgress } from './progress';
 import { refreshCounts } from './queries';
 import { SaveController, type SaveState } from './save-controller';
 import { SaveStatus } from './SaveStatus';
@@ -93,6 +101,7 @@ function Toolbar({ editor }: { editor: Editor }) {
       quote: current.isActive('blockquote'),
       bullet: current.isActive('bulletList'),
       ordered: current.isActive('orderedList'),
+      canSceneBreak: current.can().insertSceneBreak(),
       canUndo: current.can().undo(),
       canRedo: current.can().redo(),
     }),
@@ -163,6 +172,13 @@ function Toolbar({ editor }: { editor: Editor }) {
         icon={ListOrdered}
         active={state.ordered}
         onClick={() => chain().toggleOrderedList().run()}
+      />
+      <ToolbarButton
+        label={t('writing.toolbar.sceneBreak')}
+        shortcut="Ctrl+Alt+Enter"
+        icon={SeparatorHorizontal}
+        disabled={!state.canSceneBreak}
+        onClick={() => chain().insertSceneBreak().run()}
       />
       <span aria-hidden="true" className="mx-1.5 h-5 w-px bg-border" />
       <ToolbarButton
@@ -249,8 +265,13 @@ export function DocumentEditor({
       revision: start.revision,
       savedAt: start.updatedAt,
       getContent: () => editorRef.current?.getJSON(),
-      save: (content, baseRevision) =>
-        commands.documentSave(projectId, nodeId, baseRevision, content),
+      save: async (content, baseRevision) => {
+        const saved = await commands.documentSave(projectId, nodeId, baseRevision, content);
+        queryClient.setQueryData<WritingProgress>(queryKeys.writingProgress(projectId), (old) =>
+          old ? { ...old, wordsToday: saved.wordsToday } : old,
+        );
+        return saved;
+      },
       isConflict: (error) => error instanceof AppError && error.code === 'CONFLICT',
       onSaved: (result) => {
         setCounts({ words: result.wordCount, chars: result.charCount });
@@ -394,6 +415,8 @@ export function DocumentEditor({
             formatted: formatNumber(counts.chars),
           })}
         </span>
+        <span aria-hidden="true">·</span>
+        <TodayProgress projectId={projectId} />
         <span className="ml-auto">{t('writing.counts.hint')}</span>
       </footer>
 

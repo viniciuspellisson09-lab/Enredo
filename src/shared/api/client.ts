@@ -32,6 +32,7 @@ import type {
   Theme,
   TrashItem,
   VersionContent,
+  WritingProgress,
 } from './bindings';
 
 /** Erro de um comando, com o código estável que a interface traduz. */
@@ -150,6 +151,11 @@ export const commands = {
   trashRestore: (projectId: string, id: string) => call<null>('trash_restore', { projectId, id }),
   trashPurge: (projectId: string, id: string) => call<null>('trash_purge', { projectId, id }),
   trashEmpty: (projectId: string) => call<number>('trash_empty', { projectId }),
+
+  writingProgressGet: (projectId: string) =>
+    call<WritingProgress>('writing_progress_get', { projectId }),
+  writingSetDailyGoal: (projectId: string, goal: number | null) =>
+    call<WritingProgress>('writing_set_daily_goal', { projectId, goal }),
 
   backupsList: (projectId: string) => call<BackupEntry[]>('backups_list', { projectId }),
   backupCreate: (projectId: string) => call<BackupEntry>('backup_create', { projectId }),
