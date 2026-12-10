@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-manuscript-update-node"
+description = "Enables the manuscript_update_node command without any pre-configured scope."
+commands.allow = ["manuscript_update_node"]
+
+[[permission]]
+identifier = "deny-manuscript-update-node"
+description = "Denies the manuscript_update_node command without any pre-configured scope."
+commands.deny = ["manuscript_update_node"]

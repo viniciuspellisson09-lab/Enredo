@@ -8,6 +8,10 @@ use std::path::{Path, PathBuf};
 
 use author_core::ErrorCode;
 use author_core::application::diagnostics::DatabaseDiagnostics;
+use author_core::domain::manuscript::{
+    Book, BookDetails, BookOutline, ManuscriptNode, NewNode, NodeDetails, NodeKind,
+    StructureProblem, StructureProblemKind, TrashItem, TrashKind,
+};
 use author_core::domain::project::{ProjectDetails, ProjectSummary};
 use author_core::domain::settings::{AppearanceSettings, Theme};
 use ts_rs::{Config, TS};
@@ -40,6 +44,17 @@ fn generate() -> String {
         DiagnosticsReport::decl(&config),
         ProjectDetails::decl(&config),
         ProjectSummary::decl(&config),
+        NodeKind::decl(&config),
+        BookDetails::decl(&config),
+        Book::decl(&config),
+        NodeDetails::decl(&config),
+        NewNode::decl(&config),
+        ManuscriptNode::decl(&config),
+        BookOutline::decl(&config),
+        TrashKind::decl(&config),
+        TrashItem::decl(&config),
+        StructureProblemKind::decl(&config),
+        StructureProblem::decl(&config),
     ];
 
     let mut output = String::from(HEADER);

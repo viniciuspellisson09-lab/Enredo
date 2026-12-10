@@ -442,3 +442,52 @@ async fn project_database_from_phase_0_gains_details_and_keeps_its_identity() {
     assert_eq!(row.get::<Option<String>, _>("archived_at"), None);
     assert_eq!(backups_in(dir.path()).len(), 1);
 }
+
+/// As migrações do projeto na etapa 1.1 da FASE 1.
+const PROJECT_STEP_1_1: [(&str, &str); 2] = [
+    PROJECT_PHASE_0,
+    (
+        "0002_project_details.sql",
+        include_str!("../../../migrations/project/0002_project_details.sql"),
+    ),
+];
+
+#[tokio::test]
+async fn project_database_from_step_1_1_gains_books_and_structure_and_keeps_its_data() {
+    let dir = TempDir::new().unwrap();
+    let path = dir.path().join("project.db");
+
+    let step_1_1 = migrator_from(&dir.path().join("step-1-1"), &PROJECT_STEP_1_1).await;
+    let old = Database::open_with_migrator(&path, &step_1_1)
+        .await
+        .unwrap();
+    sqlx::query(
+        "INSERT INTO project_meta \
+         (id, name, format_version, created_with, created_at, updated_at, description, genre) \
+         VALUES ('p-1', 'Maré Alta', 1, '0.1.0', '2026-12-10T02:00:00.000Z', \
+                 '2026-12-10T02:00:00.000Z', 'Três irmãs.', 'Romance')",
+    )
+    .execute(old.pool())
+    .await
+    .unwrap();
+    old.close().await;
+
+    let upgraded = Database::open(&path, DatabaseKind::Project).await.unwrap();
+
+    assert_eq!(
+        upgraded.schema_version().await.unwrap(),
+        upgraded.latest_known_version()
+    );
+    assert!(table_exists(&upgraded, "books").await);
+    assert!(table_exists(&upgraded, "manuscript_nodes").await);
+    let row = sqlx::query("SELECT id, name, description, genre FROM project_meta")
+        .fetch_one(upgraded.pool())
+        .await
+        .unwrap();
+    assert_eq!(row.get::<String, _>("id"), "p-1");
+    assert_eq!(row.get::<String, _>("name"), "Maré Alta");
+    assert_eq!(row.get::<String, _>("description"), "Três irmãs.");
+    assert_eq!(row.get::<String, _>("genre"), "Romance");
+    assert_eq!(backups_in(dir.path()).len(), 1);
+    assert!(upgraded.integrity_check().await.unwrap().is_ok());
+}

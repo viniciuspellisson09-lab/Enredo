@@ -4,4 +4,5 @@
 pub mod app;
 pub mod diagnostics;
 pub mod library;
+pub mod manuscript;
 pub mod settings;

@@ -2,6 +2,7 @@
 
 use serde::{Deserialize, Serialize};
 
+use crate::domain::text::validated_text;
 use crate::error::{CoreError, CoreResult};
 
 pub const NAME_MAX_CHARS: usize = 120;
@@ -49,32 +50,6 @@ pub fn validated_name(name: &str) -> CoreResult<String> {
         });
     }
     Ok(name)
-}
-
-fn validated_text(
-    field: &'static str,
-    value: &str,
-    max_chars: usize,
-    multiline: bool,
-) -> CoreResult<String> {
-    let value = value.trim();
-    let length = value.chars().count();
-    if length > max_chars {
-        return Err(CoreError::Validation {
-            field,
-            reason: format!("has {length} characters, the limit is {max_chars}"),
-        });
-    }
-    let is_forbidden = |character: char| {
-        character.is_control() && !(multiline && matches!(character, '\n' | '\r' | '\t'))
-    };
-    if value.chars().any(is_forbidden) {
-        return Err(CoreError::Validation {
-            field,
-            reason: String::from("contains control characters"),
-        });
-    }
-    Ok(value.to_owned())
 }
 
 /// Um projeto como aparece na biblioteca.

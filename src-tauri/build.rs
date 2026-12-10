@@ -18,6 +18,22 @@ const APP_COMMANDS: &[&str] = &[
     "library_forget_missing_project",
     "project_open",
     "project_close",
+    "books_list",
+    "books_create",
+    "books_update",
+    "books_set_archived",
+    "books_move",
+    "books_delete",
+    "manuscript_outline",
+    "manuscript_create_node",
+    "manuscript_update_node",
+    "manuscript_move_node",
+    "manuscript_delete_node",
+    "trash_list",
+    "trash_restore",
+    "trash_purge",
+    "trash_empty",
+    "project_check_structure",
 ];
 
 fn main() {

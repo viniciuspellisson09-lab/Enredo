@@ -66,6 +66,22 @@ pub fn run() {
             commands::library::library_forget_missing_project,
             commands::library::project_open,
             commands::library::project_close,
+            commands::manuscript::books_list,
+            commands::manuscript::books_create,
+            commands::manuscript::books_update,
+            commands::manuscript::books_set_archived,
+            commands::manuscript::books_move,
+            commands::manuscript::books_delete,
+            commands::manuscript::manuscript_outline,
+            commands::manuscript::manuscript_create_node,
+            commands::manuscript::manuscript_update_node,
+            commands::manuscript::manuscript_move_node,
+            commands::manuscript::manuscript_delete_node,
+            commands::manuscript::trash_list,
+            commands::manuscript::trash_restore,
+            commands::manuscript::trash_purge,
+            commands::manuscript::trash_empty,
+            commands::manuscript::project_check_structure,
         ])
         .run(tauri::generate_context!());
 

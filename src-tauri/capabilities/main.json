@@ -16,6 +16,22 @@
     "allow-library-duplicate-project",
     "allow-library-forget-missing-project",
     "allow-project-open",
-    "allow-project-close"
+    "allow-project-close",
+    "allow-books-list",
+    "allow-books-create",
+    "allow-books-update",
+    "allow-books-set-archived",
+    "allow-books-move",
+    "allow-books-delete",
+    "allow-manuscript-outline",
+    "allow-manuscript-create-node",
+    "allow-manuscript-update-node",
+    "allow-manuscript-move-node",
+    "allow-manuscript-delete-node",
+    "allow-trash-list",
+    "allow-trash-restore",
+    "allow-trash-purge",
+    "allow-trash-empty",
+    "allow-project-check-structure"
   ]
 }

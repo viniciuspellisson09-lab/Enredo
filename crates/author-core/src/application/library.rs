@@ -14,6 +14,7 @@ use std::sync::Arc;
 
 use tokio::sync::Mutex;
 
+use crate::application::manuscript::Manuscript;
 use crate::domain::id::new_id;
 use crate::domain::project::{
     ProjectDetails, ProjectSummary, folder_name_for, is_safe_folder_name, validated_name,
@@ -218,38 +219,71 @@ impl Library {
     /// mantém como o projeto em uso. Abrir o projeto já aberto não faz nada.
     pub async fn open(&self, id: &str) -> CoreResult<ProjectSummary> {
         let entry = self.entry(id).await?;
-        let project_dir = self.project_dir(&entry)?;
-        let mut open = self.open.lock().await;
-
-        let database = match open.as_ref() {
-            Some(current) if current.id == entry.id => Arc::clone(&current.database),
-            _ => {
-                if let Some(previous) = open.take() {
-                    previous.database.close().await;
-                }
-                let database = Arc::new(project_store::open(&project_dir).await?);
-                *open = Some(OpenProject {
-                    id: entry.id.clone(),
-                    database: Arc::clone(&database),
-                });
-                database
-            }
-        };
-
+        let database = self.ensure_open(&entry).await?;
         let meta = project_store::read_meta(&database).await?;
-        if meta.id != entry.id {
-            // A pasta passou a conter outro projeto: não tratar um pelo outro.
-            if let Some(mismatched) = open.take() {
-                mismatched.database.close().await;
+
+        // A conferência só lê. Um problema é registrado, e o projeto abre
+        // mesmo assim: o autor precisa alcançar o texto para poder corrigir.
+        match Manuscript::new(Arc::clone(&database))
+            .check_structure()
+            .await
+        {
+            Ok(problems) if problems.is_empty() => {}
+            Ok(problems) => tracing::warn!(
+                project = %entry.id,
+                problems = problems.len(),
+                "manuscript structure has problems"
+            ),
+            Err(error) => {
+                tracing::error!(project = %entry.id, %error, "could not check the manuscript structure")
             }
-            return Err(CoreError::not_found("project", entry.id));
         }
-        drop(open);
 
         let now = now_iso_utc();
         self.catalog.set_last_opened(&entry.id, &now).await?;
         self.synced(entry_from_meta(&meta, entry.folder_name, Some(now)))
             .await
+    }
+
+    /// Livros e estrutura do projeto `id`. Se ele ainda não é o projeto em
+    /// uso, é aberto (e o anterior, fechado): assim as operações de conteúdo
+    /// não dependem de a interface ter aberto o projeto antes.
+    pub async fn manuscript(&self, id: &str) -> CoreResult<Manuscript> {
+        let entry = self.entry(id).await?;
+        Ok(Manuscript::new(self.ensure_open(&entry).await?))
+    }
+
+    /// Devolve o banco do projeto, abrindo-o se preciso. Só um projeto fica
+    /// aberto por vez.
+    async fn ensure_open(&self, entry: &CatalogEntry) -> CoreResult<Arc<Database>> {
+        let project_dir = self.project_dir(entry)?;
+        let mut open = self.open.lock().await;
+
+        if let Some(current) = open.as_ref().filter(|current| current.id == entry.id) {
+            return Ok(Arc::clone(&current.database));
+        }
+        if let Some(previous) = open.take() {
+            previous.database.close().await;
+        }
+
+        let database = Arc::new(project_store::open(&project_dir).await?);
+        let meta = match project_store::read_meta(&database).await {
+            Ok(meta) => meta,
+            Err(error) => {
+                database.close().await;
+                return Err(error);
+            }
+        };
+        if meta.id != entry.id {
+            // A pasta passou a conter outro projeto: não tratar um pelo outro.
+            database.close().await;
+            return Err(CoreError::not_found("project", entry.id.clone()));
+        }
+        *open = Some(OpenProject {
+            id: entry.id.clone(),
+            database: Arc::clone(&database),
+        });
+        Ok(database)
     }
 
     /// Fecha o projeto em uso, se houver.
