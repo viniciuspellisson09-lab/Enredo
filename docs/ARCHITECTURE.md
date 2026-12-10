@@ -198,6 +198,17 @@ Estado: dados vindos do núcleo ficam no TanStack Query; rotas tipadas com TanSt
 (histórico por hash). Ainda não há estado global de interface, então nenhuma biblioteca foi
 adicionada para isso.
 
+## Testes
+
+- Núcleo: testes de unidade junto ao código e de integração em `crates/author-core/tests`, com
+  SQLite e pastas reais. `tests/performance.rs` mede as metas de desempenho com manuscritos
+  sintéticos; roda só com `--ignored` e `--release` (o CI roda em Linux e Windows).
+- Casca: contrato dos tipos gerados e testes de segurança (`src-tauri/src/security.rs`).
+- Interface: Vitest com um núcleo simulado (`src/test/app.tsx`).
+- Ponta a ponta: WebdriverIO e `tauri-driver` sobre o binário real, em `e2e/specs`. Inclui a
+  auditoria de acessibilidade (`accessibility.e2e.ts`, axe-core, WCAG 2.1 AA, dois temas) e a
+  medição de abrir um texto longo na tela (`performance.e2e.ts`).
+
 ## Fluxo de exemplo: trocar o tema
 
 1. `AppearanceSection` chama `useSetTheme().mutate('light')`.

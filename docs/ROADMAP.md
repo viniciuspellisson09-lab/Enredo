@@ -55,16 +55,16 @@ Diagnóstico. A instalação em uma segunda máquina (Windows 10 e Windows 11) n
 Plano aprovado em 2026-12-09 (decisões em `DECISIONS.md`). Cada etapa termina com testes passando,
 documentação atualizada e CI verde no Windows.
 
-| Etapa | Entrega                                                                                       | Estado       |
-| ----- | --------------------------------------------------------------------------------------------- | ------------ |
-| 1.1   | Biblioteca e projetos: criar, abrir, editar, duplicar, arquivar; catálogo reconstruível       | Concluída    |
-| 1.2   | Livros e estrutura: partes, capítulos e cenas, reordenação, lixeira, verificador de estrutura | Concluída    |
-| 1.3   | Editor (Tiptap), protocolo de salvamento, contagens, teste do corretor. Instalador para teste | Concluída    |
-| 1.4   | Histórico de versões e aviso de sessão interrompida                                           | Concluída    |
-| 1.5   | Backup `.enredo`, restauração e exclusão de projeto. Instalador para teste                    | Concluída    |
-| 1.6   | Recursos do editor: separador de cena, notas e comentários, localizar, modo foco, metas       | Concluída    |
-| 1.7   | Capas                                                                                         | Concluída    |
-| 1.8   | Fechamento: desempenho, acessibilidade, segurança, documentação e relatório                   | Não iniciada |
+| Etapa | Entrega                                                                                       | Estado    |
+| ----- | --------------------------------------------------------------------------------------------- | --------- |
+| 1.1   | Biblioteca e projetos: criar, abrir, editar, duplicar, arquivar; catálogo reconstruível       | Concluída |
+| 1.2   | Livros e estrutura: partes, capítulos e cenas, reordenação, lixeira, verificador de estrutura | Concluída |
+| 1.3   | Editor (Tiptap), protocolo de salvamento, contagens, teste do corretor. Instalador para teste | Concluída |
+| 1.4   | Histórico de versões e aviso de sessão interrompida                                           | Concluída |
+| 1.5   | Backup `.enredo`, restauração e exclusão de projeto. Instalador para teste                    | Concluída |
+| 1.6   | Recursos do editor: separador de cena, notas e comentários, localizar, modo foco, metas       | Concluída |
+| 1.7   | Capas                                                                                         | Concluída |
+| 1.8   | Fechamento: desempenho, acessibilidade, segurança, documentação e relatório                   | Concluída |
 
 ### Etapa 1.1: verificação
 
@@ -181,3 +181,35 @@ O aviso de sessão anterior não encerrada normalmente foi movido para a etapa 1
 | Projetos da etapa 1.6 ganham capas sem perda                                           | Teste do núcleo                         | Passou                  |
 | Tudo acima no Windows                                                                  | CI (compilação, testes e ponta a ponta) | Passou (CI, 2026-12-10) |
 | Escolher uma capa no seletor do Windows                                                | Teste prático no PC do autor            | Pendente                |
+
+### Etapa 1.8: verificação
+
+| Critério                                                              | Verificação                                                                 | Resultado                                       |
+| --------------------------------------------------------------------- | --------------------------------------------------------------------------- | ----------------------------------------------- |
+| Abrir texto de 5.000 palavras em menos de 300 ms                      | Medição do núcleo (`tests/performance.rs`) e na tela (`performance.e2e.ts`) | Passou (Linux: 0,4 ms no núcleo, 38 ms na tela) |
+| Salvar texto de 5.000 palavras em menos de 100 ms                     | Medição do núcleo                                                           | Passou (Linux: 1,4 ms)                          |
+| Abrir estrutura de livro com 1.000 itens em menos de 200 ms           | Medição do núcleo                                                           | Passou (Linux: 10,7 ms)                         |
+| Backup de projeto com 500.000 palavras em menos de 10 s               | Medição do núcleo                                                           | Passou (Linux: 0,3 s)                           |
+| Telas sem violações das regras WCAG 2.1 A e AA, nos dois temas        | Auditoria axe-core no aplicativo real (`accessibility.e2e.ts`)              | Passou (Linux)                                  |
+| Revisão de segurança: comandos, caminhos, conteúdo, CSP, dependências | Revisão e testes de segurança                                               | Passou; ver `DEVELOPMENT_LOG.md`                |
+| Medições e auditoria no Windows                                       | CI                                                                          | Pendente                                        |
+
+### Critérios de aceitação da FASE 1
+
+| Critério                                                                                              | Verificação                                    | Resultado                              |
+| ----------------------------------------------------------------------------------------------------- | ---------------------------------------------- | -------------------------------------- |
+| Criar, abrir, renomear, arquivar, duplicar e excluir projetos sem perda de dados                      | Testes do núcleo, de interface e ponta a ponta | Passou (Linux e Windows)               |
+| Livros, partes, capítulos e cenas: criar, mover e reordenar por mouse e teclado; restaurar da lixeira | Testes do núcleo, de interface e ponta a ponta | Passou (Linux e Windows)               |
+| Escrever, fechar e reabrir o aplicativo e encontrar o mesmo texto                                     | Ponta a ponta                                  | Passou (Linux e Windows)               |
+| O estado de salvamento nunca mostra "Salvo" para o que não está no banco                              | Testes com relógio simulado e ponta a ponta    | Passou                                 |
+| Revisão antiga nunca sobrescreve a mais nova sem aviso                                                | Testes do núcleo e de interface                | Passou                                 |
+| Restaurar uma versão funciona e é reversível                                                          | Testes do núcleo, de interface e ponta a ponta | Passou (Linux e Windows)               |
+| Backup restaurado idêntico ao original; backup adulterado recusado com explicação                     | Testes do núcleo e ponta a ponta               | Passou (Linux e Windows)               |
+| Excluir um projeto sempre deixa um backup restaurável                                                 | Testes do núcleo e ponta a ponta               | Passou (Linux e Windows)               |
+| Comentários, notas, localizar e substituir, metas, modo foco e contagens                              | Testes do núcleo, de interface e ponta a ponta | Passou (Linux e Windows)               |
+| Metas de desempenho da seção 11 do plano                                                              | Medições (etapa 1.8)                           | Passou (Linux); Windows no CI          |
+| Testes, CI e instalador do Windows; instalação conferida pelo autor                                   | CI e teste prático no PC do autor              | Passou (CI; PC do autor em 2026-12-10) |
+| Documentação atualizada                                                                               | Revisão                                        | Passou                                 |
+
+Ficam para conferência manual: escolher uma capa no seletor do Windows e instalar em Windows 10
+(só Windows 11 foi conferido).

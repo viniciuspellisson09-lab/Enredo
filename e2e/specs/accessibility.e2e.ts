@@ -1,0 +1,134 @@
+/**
+ * Auditoria automática de acessibilidade (axe-core, regras WCAG 2.1 A e AA)
+ * nas telas da FASE 1, com o aplicativo real, nos temas escuro e claro.
+ *
+ * O axe entra pela sessão do WebDriver só durante o teste: ele não faz
+ * parte do aplicativo.
+ */
+import fs from 'node:fs';
+import { createRequire } from 'node:module';
+
+import { $, browser, expect } from '@wdio/globals';
+
+const axeSource = fs.readFileSync(createRequire(import.meta.url).resolve('axe-core'), 'utf8');
+
+interface Violation {
+  id: string;
+  impact: string | null;
+  help: string;
+  nodes: { target: string[]; failureSummary?: string }[];
+}
+
+const dialog = () => $('[role="dialog"]');
+
+async function submitDialog(fields: Record<string, string>): Promise<void> {
+  await dialog().waitForDisplayed();
+  for (const [name, value] of Object.entries(fields)) {
+    await dialog().$(`[name="${name}"]`).setValue(value);
+  }
+  await dialog().$('button[type="submit"]').click();
+  await dialog().waitForExist({ reverse: true });
+}
+
+/** Roda o axe na tela atual e devolve as violações, em texto legível. */
+async function audit(screen: string): Promise<string[]> {
+  // O código vai como script do próprio WebDriver: na página, a política de
+  // conteúdo (sem `unsafe-eval`) recusaria carregá-lo.
+  const injected = await browser.execute(
+    `if (!window.axe) { ${axeSource}\n } return Boolean(window.axe);`,
+  );
+  if (!injected) throw new Error('não foi possível carregar o axe-core');
+  const violations = await browser.execute(async () => {
+    const axe = (
+      window as unknown as {
+        axe: { run: (context: Document, options: object) => Promise<{ violations: Violation[] }> };
+      }
+    ).axe;
+    const result = await axe.run(document, {
+      runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] },
+      resultTypes: ['violations'],
+    });
+    return result.violations.map((violation) => ({
+      id: violation.id,
+      impact: violation.impact,
+      help: violation.help,
+      nodes: violation.nodes.map((node) => ({
+        target: node.target,
+        failureSummary: node.failureSummary,
+      })),
+    }));
+  });
+  return violations.map(
+    (violation) =>
+      `${screen}: ${violation.id} (${violation.impact ?? '?'}) ${violation.help} em ${violation.nodes
+        .map(
+          (node) =>
+            `${node.target.join(' ')} [${(node.failureSummary ?? '').replaceAll('\n', ' ')}]`,
+        )
+        .join(', ')}`,
+  );
+}
+
+const problems: string[] = [];
+
+async function auditBothThemes(screen: string): Promise<void> {
+  problems.push(...(await audit(`${screen}, tema escuro`)));
+  await browser.execute(() => {
+    document.documentElement.classList.remove('dark');
+  });
+  // Espera as transições de cor terminarem (o axe mediria a cor do meio).
+  await browser.pause(600);
+  problems.push(...(await audit(`${screen}, tema claro`)));
+  await browser.execute(() => {
+    document.documentElement.classList.add('dark');
+  });
+  await browser.pause(600);
+}
+
+describe('acessibilidade', () => {
+  it('Biblioteca vazia e com um projeto', async () => {
+    await expect($('h1')).toHaveText('Biblioteca');
+    await auditBothThemes('Biblioteca vazia');
+    await $('button=Criar o primeiro projeto').click();
+    await dialog().waitForDisplayed();
+    await auditBothThemes('Novo projeto (diálogo)');
+    await dialog().$('[name="name"]').setValue('Farol');
+    await dialog().$('button[type="submit"]').click();
+    await dialog().waitForExist({ reverse: true });
+    await auditBothThemes('Biblioteca');
+  });
+
+  it('Projeto, estrutura e escrita', async () => {
+    await $('li[data-project-id] h3 a').click();
+    await $('button=Criar o primeiro livro').click();
+    await submitDialog({ title: 'Mar', wordGoal: '1.000' });
+    await auditBothThemes('Projeto');
+
+    await $('li[data-book-id] h3 a').click();
+    await $('button=Novo capítulo').click();
+    await submitDialog({ title: 'Um' });
+    await auditBothThemes('Estrutura do livro');
+
+    await $('//li[@data-node-id][.//*[@data-row-main][@aria-label="Capítulo: Um"]]')
+      .$('[data-row-main]')
+      .click();
+    const editor = $('[role="textbox"][aria-label="Texto de Um"]');
+    await editor.click();
+    await editor.addValue('Inês chegou ao cais.');
+    await expect($('[data-save-status]')).toHaveAttribute('data-save-status', 'saved', {
+      wait: 10000,
+    });
+    await auditBothThemes('Escrita');
+  });
+
+  it('Configurações', async () => {
+    await $('nav[aria-label="Navegação principal"]').$('a*=Configurações').click();
+    await expect($('h1')).toHaveText('Configurações');
+    await auditBothThemes('Configurações');
+  });
+
+  it('nenhuma violação das regras WCAG 2.1 A e AA', () => {
+    if (problems.length > 0) console.log(problems.join('\n'));
+    expect(problems).toEqual([]);
+  });
+});

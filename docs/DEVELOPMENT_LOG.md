@@ -646,3 +646,90 @@ na etapa 1.6 (menu que não abre em 10 s depois dos testes de arrastar), e passo
 
 - Escolher uma imagem no seletor do Windows: o WebDriver não controla o seletor do sistema. Fica
   para o teste prático no PC do autor, como nos backups.
+
+## FASE 1, etapa 1.8: Fechamento (2026-12-10)
+
+### Desempenho
+
+Medições com manuscritos sintéticos gerados pelos testes (palavras sem sentido, feitas de
+sílabas, para que o backup comprima como um texto real). Mediana de 9 execuções depois de uma de
+aquecimento; na tela, mediana de 5.
+
+| Meta (plano, seção 11)                         | Onde medido            | Linux (contêiner de desenvolvimento) |
+| ---------------------------------------------- | ---------------------- | ------------------------------------ |
+| Abrir texto de 5.000 palavras: < 300 ms        | Núcleo                 | 0,4 ms                               |
+| Abrir texto de 5.000 palavras: < 300 ms        | Tela (clique → editor) | 38 ms (rodadas: 34 a 43 ms)          |
+| Salvar texto de 5.000 palavras: < 100 ms       | Núcleo                 | 1,4 ms                               |
+| Abrir estrutura de livro com 1.000 itens       | Núcleo                 | 10,7 ms                              |
+| Backup de projeto com 500.000 palavras: < 10 s | Núcleo                 | 0,3 s (arquivo de 2,8 MB)            |
+
+O CI roda as medições do núcleo em Linux e Windows (`cargo test --release -p author-core --test
+performance -- --ignored`), e a da tela junto com os testes de ponta a ponta. Cada uma falha se
+passar da meta.
+
+### Acessibilidade
+
+`e2e/specs/accessibility.e2e.ts` roda o axe-core (regras WCAG 2.1 A e AA) no aplicativo real:
+Biblioteca vazia e com projeto, diálogo de novo projeto, Projeto, Estrutura do livro, Escrita e
+Configurações, cada uma nos temas escuro e claro. Nenhuma violação. A primeira rodada acusou
+contraste baixo só porque media no meio da transição de cor ao trocar o tema; o teste espera a
+transição acabar. Continuam valendo o teste de contraste dos tokens de cor, a reordenação pelo
+teclado e os nomes acessíveis conferidos nos testes de interface.
+
+### Segurança (revisão)
+
+- **Permissões.** A interface só alcança os comandos do próprio aplicativo; nenhuma permissão de
+  `core:` ou de plugin. Os seletores de arquivo e pasta abrem no lado Rust. Testes em
+  `src-tauri/src/security.rs`.
+- **Caminhos.** A interface não envia caminhos. Os nomes que chegam da interface são conferidos
+  antes de virar caminho: pasta do projeto derivada do id, backup por `is_backup_file_name` (sem
+  barras, dois-pontos, controle ou ponto inicial), capa por `parse_cover_file_name` (hash e
+  extensão). O zip de backup é conferido antes de extrair (lista fechada, sem `..`, absolutos ou
+  links, tamanhos e SHA-256).
+- **Conteúdo.** O núcleo aceita no texto só os nós e marcas da lista fechada (sem links, imagens
+  ou HTML); a interface não usa `innerHTML`. Imagens de capa são conferidas pelo conteúdo e
+  mostradas por `blob:`.
+- **Banco.** Todo SQL é literal, com parâmetros; nada é montado com texto.
+- **CSP.** `default-src 'self'`, sem `unsafe-eval` e sem origens remotas; `img-src` só com
+  `data:` e `blob:`.
+- **Logs.** Não registram texto de manuscrito, comandos SQL nem segredos.
+- **Dependências.** `cargo deny` e `pnpm audit --prod`: sem vulnerabilidades conhecidas. O
+  `pnpm audit` completo acusa 18 avisos (4 altos) só em pacotes da ferramenta de testes de ponta a
+  ponta (`@wdio/*`, `mocha`, `cheerio`), que não vão para o aplicativo. Acompanhar as próximas
+  versões do WebdriverIO.
+
+### Testes executados
+
+| Verificação                                        | Onde   | Resultado                                                      |
+| -------------------------------------------------- | ------ | -------------------------------------------------------------- |
+| Medições do núcleo (`--release`)                   | Linux  | 3 de 3, todas dentro da meta                                   |
+| `cargo test --workspace`, clippy, fmt, deny        | Linux  | Passaram                                                       |
+| `pnpm format:check`, `pnpm lint`, `pnpm typecheck` | Linux  | Passaram                                                       |
+| `pnpm test`                                        | Linux  | 267 passaram                                                   |
+| `pnpm e2e`                                         | Linux  | 10 de 10 roteiros, 57 testes passando, 1 ignorado (só Windows) |
+| CI no Windows                                      | GitHub | Pendente                                                       |
+
+## Relatório da FASE 1
+
+**Entregue.** Biblioteca de projetos (criar, abrir, editar, duplicar, arquivar, excluir com
+backup final, importar backup); livros, partes, capítulos e cenas com reordenação por mouse e
+teclado e lixeira; editor Tiptap com salvamento por revisão e estados verdadeiros; histórico de
+versões e aviso de sessão interrompida; backups `.enredo` manuais e automáticos, com restauração
+conferida; separador de cena, comentários e notas, localizar e substituir, metas e modo foco;
+capas e progresso na Biblioteca. Os critérios de aceitação estão em `ROADMAP.md`.
+
+**Banco.** Projeto: migrações `project/0001` a `0009`. Aplicativo: `app/0001` a `0003`. Todas
+com teste de atualização a partir da versão anterior com dados.
+
+**Números.** 178 testes da biblioteca do núcleo e os de integração, 267 de interface, 57 de
+ponta a ponta no Linux.
+
+**Pendente de conferência manual.** Escolher uma capa no seletor do Windows; instalar em Windows
+10 (só Windows 11 foi conferido).
+
+**Problemas conhecidos.** No Windows, Ctrl+End vai para o parágrafo vazio depois de uma citação
+(comportamento do WebView2). O roteiro da estrutura (`manuscript.e2e.ts`) falha às vezes no Linux
+depois dos testes de arrastar (menu que não abre em 10 s); passa na repetição. Avisos do
+`pnpm audit` só nas ferramentas de teste.
+
+**Próximo passo.** Plano da FASE 2 (World Building), para aprovação antes de qualquer código.

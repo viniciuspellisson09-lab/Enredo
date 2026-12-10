@@ -63,6 +63,10 @@ jobs:
       - name: Testes Rust
         run: cargo test --workspace
 
+      # Metas de desempenho da FASE 1 (plano, seção 11), com manuscritos sintéticos.
+      - name: Medições de desempenho (núcleo)
+        run: cargo test --release -p author-core --test performance -- --ignored --nocapture --test-threads=1
+
       - name: Auditoria de dependências (npm)
         run: pnpm audit --prod
 
@@ -103,6 +107,10 @@ jobs:
       # como artefato mesmo quando eles falham.
       - name: Instalador
         run: pnpm tauri build
+
+      # Metas de desempenho da FASE 1 (plano, seção 11), com manuscritos sintéticos.
+      - name: Medições de desempenho (núcleo)
+        run: cargo test --release -p author-core --test performance -- --ignored --nocapture --test-threads=1
 
       - uses: actions/upload-artifact@v4
         with:
