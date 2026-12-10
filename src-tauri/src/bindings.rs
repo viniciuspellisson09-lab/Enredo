@@ -9,12 +9,16 @@ use std::path::{Path, PathBuf};
 use author_core::ErrorCode;
 use author_core::application::diagnostics::DatabaseDiagnostics;
 use author_core::domain::backup::{BackupCheck, BackupEntry, BackupKind, BackupProblem};
+use author_core::domain::comment::{Comment, CommentKind, NewComment};
 use author_core::domain::document::{DocumentSaved, TextDocument};
 use author_core::domain::manuscript::{
     Book, BookDetails, BookOutline, ManuscriptNode, NewNode, NodeDetails, NodeKind,
     StructureProblem, StructureProblemKind, TrashItem, TrashKind, WritingProgress,
 };
 use author_core::domain::project::{ProjectDetails, ProjectSummary};
+use author_core::domain::search::{
+    BookReplace, BookSearch, ReplacedText, SearchQuery, SearchSnippet, TextMatches,
+};
 use author_core::domain::session::{ChangedText, PreviousSession};
 use author_core::domain::settings::{AppearanceSettings, BackupOptions, BackupSettingsView, Theme};
 use author_core::domain::version::{DocumentVersion, VersionContent, VersionKind};
@@ -73,6 +77,15 @@ fn generate() -> String {
         BackupSettingsView::decl(&config),
         BackupOptions::decl(&config),
         WritingProgress::decl(&config),
+        CommentKind::decl(&config),
+        Comment::decl(&config),
+        NewComment::decl(&config),
+        SearchQuery::decl(&config),
+        SearchSnippet::decl(&config),
+        TextMatches::decl(&config),
+        BookSearch::decl(&config),
+        ReplacedText::decl(&config),
+        BookReplace::decl(&config),
     ];
 
     let mut output = String::from(HEADER);

@@ -644,6 +644,12 @@ pub async fn move_document(
     sqlx::query("UPDATE documents SET node_id = ?2 WHERE node_id = ?1")
         .bind(from_node_id)
         .bind(to_node_id)
+        .execute(&mut *conn)
+        .await?;
+    // Os comentários e notas acompanham o texto.
+    sqlx::query("UPDATE comments SET node_id = ?2 WHERE node_id = ?1")
+        .bind(from_node_id)
+        .bind(to_node_id)
         .execute(conn)
         .await?;
     Ok(())

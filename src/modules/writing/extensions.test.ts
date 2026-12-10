@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 
 import contract from '../../../crates/author-core/tests/fixtures/editor-all-features.json';
 
+import { anchoredComments, commentRange, showComments } from './comment-mark';
 import { editorExtensions } from './extensions';
 
 /**
@@ -17,6 +18,7 @@ const ALL_FEATURES = [
   '<h3>Uma seção</h3>',
   '<p>Texto com <strong>negrito</strong>, <em>itálico</em>, <u>sublinhado</u> e <strong><em><u>tudo junto</u></em></strong>.</p>',
   '<p>Linha um<br>linha dois</p>',
+  '<p>Um <span data-comment-id="0193a5b0-0000-7000-8000-00000000000a">trecho <span data-comment-id="0193a5b0-0000-7000-8000-00000000000b">comentado</span></span>.</p>',
   '<p></p>',
   '<blockquote><p>Uma citação.</p></blockquote>',
   '<hr data-scene-break="">',
@@ -38,7 +40,7 @@ const NODE_TYPES = new Set([
   'hardBreak',
   'sceneBreak',
 ]);
-const MARK_TYPES = new Set(['bold', 'italic', 'underline']);
+const MARK_TYPES = new Set(['bold', 'italic', 'underline', 'comment']);
 
 let editor: Editor | null = null;
 
@@ -108,5 +110,42 @@ describe('contrato do editor com o núcleo', () => {
       'paragraph',
     ]);
     expect(editor?.getText()).toContain('Nova cena.');
+  });
+});
+
+describe('âncora de comentário', () => {
+  const A = '0193a5b0-0000-7000-8000-00000000000a';
+  const B = '0193a5b0-0000-7000-8000-00000000000b';
+
+  it('prende comentários ao trecho, aceita sobreposição e tira só o pedido', () => {
+    render('<p>Uma frase inteira.</p>');
+    if (!editor) throw new Error('sem editor');
+    editor.chain().setTextSelection({ from: 1, to: 10 }).setComment(A).run();
+    editor.chain().setTextSelection({ from: 5, to: 19 }).setComment(B).run();
+    expect(anchoredComments(editor.state.doc)).toEqual(new Set([A, B]));
+    expect(commentRange(editor.state.doc, A)).toEqual({ from: 1, to: 10 });
+
+    editor.commands.unsetComment(A);
+    expect(anchoredComments(editor.state.doc)).toEqual(new Set([B]));
+    expect(editor.getText()).toBe('Uma frase inteira.');
+  });
+
+  it('apagar o trecho deixa o comentário sem âncora', () => {
+    render(`<p>Antes <span data-comment-id="${A}">isto</span> depois.</p>`);
+    if (!editor) throw new Error('sem editor');
+    expect(anchoredComments(editor.state.doc)).toEqual(new Set([A]));
+    editor.commands.deleteRange({ from: 7, to: 11 });
+    expect(anchoredComments(editor.state.doc).size).toBe(0);
+  });
+
+  it('só destaca os comentários abertos', () => {
+    render(
+      `<p><span data-comment-id="${A}">um</span> <span data-comment-id="${B}">dois</span></p>`,
+    );
+    if (!editor) throw new Error('sem editor');
+    showComments(editor, [A], A);
+    const marked = editor.view.dom.querySelectorAll('.enredo-comment');
+    expect([...marked].map((element) => element.textContent)).toEqual(['um']);
+    expect(marked[0]?.classList.contains('is-current')).toBe(true);
   });
 });

@@ -121,6 +121,49 @@
       ]
     },
     {
+      "type": "paragraph",
+      "content": [
+        {
+          "type": "text",
+          "text": "Um "
+        },
+        {
+          "type": "text",
+          "marks": [
+            {
+              "type": "comment",
+              "attrs": {
+                "id": "0193a5b0-0000-7000-8000-00000000000a"
+              }
+            }
+          ],
+          "text": "trecho "
+        },
+        {
+          "type": "text",
+          "marks": [
+            {
+              "type": "comment",
+              "attrs": {
+                "id": "0193a5b0-0000-7000-8000-00000000000a"
+              }
+            },
+            {
+              "type": "comment",
+              "attrs": {
+                "id": "0193a5b0-0000-7000-8000-00000000000b"
+              }
+            }
+          ],
+          "text": "comentado"
+        },
+        {
+          "type": "text",
+          "text": "."
+        }
+      ]
+    },
+    {
       "type": "paragraph"
     },
     {

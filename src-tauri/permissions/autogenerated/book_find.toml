@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-book-find"
+description = "Enables the book_find command without any pre-configured scope."
+commands.allow = ["book_find"]
+
+[[permission]]
+identifier = "deny-book-find"
+description = "Denies the book_find command without any pre-configured scope."
+commands.deny = ["book_find"]

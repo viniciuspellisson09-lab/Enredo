@@ -15,6 +15,7 @@ import type {
   BackupSettingsView,
   BootstrapInfo,
   CommandError,
+  Comment,
   DiagnosticsReport,
   PreviousSession,
   ProjectDetails,
@@ -111,6 +112,8 @@ export interface FakeCore {
   /** O que o seletor de pastas devolve (`null`: cancelado). */
   chosenFolder?: string | null;
   backupSettings?: Partial<BackupSettingsView>;
+  /** Comentários e notas já existentes. */
+  comments?: Comment[];
   /** Meta diária de palavras do projeto simulado. */
   dailyGoal?: number | null;
   /** Comandos que falham com o erro indicado, como o núcleo falharia. */
@@ -149,6 +152,7 @@ export function renderApp({
   // Um único projeto com conteúdo basta para os testes de interface.
   const manuscript = new FakeManuscript(FAKE_NOW, core.books ?? []);
   manuscript.dailyGoal = core.dailyGoal ?? null;
+  manuscript.comments = (core.comments ?? []).map((comment) => ({ ...comment }));
   manuscript.structureProblems = core.structureProblems ?? [];
 
   // Biblioteca em memória com as mesmas regras visíveis do núcleo: textos

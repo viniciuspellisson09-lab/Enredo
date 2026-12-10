@@ -1014,6 +1014,8 @@ async fn structure_survives_closing_and_reopening_the_project() {
     reopened.close().await;
 }
 
+mod comments;
 mod documents;
 mod goals;
 mod history;
+mod search;

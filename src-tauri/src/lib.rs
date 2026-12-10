@@ -115,6 +115,13 @@ pub fn run() {
             commands::backup::settings_reset_backup_folder,
             commands::manuscript::writing_progress_get,
             commands::manuscript::writing_set_daily_goal,
+            commands::manuscript::comments_list,
+            commands::manuscript::comment_create,
+            commands::manuscript::comment_update,
+            commands::manuscript::comment_set_resolved,
+            commands::manuscript::comment_delete,
+            commands::manuscript::book_find,
+            commands::manuscript::book_replace,
         ])
         .build(tauri::generate_context!());
 

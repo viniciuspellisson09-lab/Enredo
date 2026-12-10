@@ -3,6 +3,9 @@ import { Node, nodeInputRule } from '@tiptap/react';
 import { Placeholder } from '@tiptap/extensions';
 import StarterKit from '@tiptap/starter-kit';
 
+import { CommentMark } from './comment-mark';
+import { SearchHighlight } from './search';
+
 declare module '@tiptap/react' {
   interface Commands<ReturnType> {
     sceneBreak: {
@@ -79,7 +82,7 @@ export const SceneBreak = Node.create({
  * Recursos do editor. Precisam bater com o que o núcleo aceita ao salvar
  * (`crates/author-core/src/domain/document.rs`): parágrafos, títulos de
  * nível 1 a 3, citação, listas, quebra de linha, separador de cena, negrito,
- * itálico e sublinhado. O teste de contrato (`extensions.test.ts`) confere
+ * itálico, sublinhado e a âncora de comentário. O teste de contrato (`extensions.test.ts`) confere
  * isso.
  */
 export function editorExtensions(placeholder: string) {
@@ -95,6 +98,8 @@ export function editorExtensions(placeholder: string) {
     }),
     EnredoDocument,
     SceneBreak,
+    CommentMark,
+    SearchHighlight,
     Placeholder.configure({ placeholder }),
   ];
 }

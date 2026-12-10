@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-comments-list"
+description = "Enables the comments_list command without any pre-configured scope."
+commands.allow = ["comments_list"]
+
+[[permission]]
+identifier = "deny-comments-list"
+description = "Denies the comments_list command without any pre-configured scope."
+commands.deny = ["comments_list"]

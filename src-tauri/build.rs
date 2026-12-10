@@ -57,6 +57,13 @@ const APP_COMMANDS: &[&str] = &[
     "settings_reset_backup_folder",
     "writing_progress_get",
     "writing_set_daily_goal",
+    "comments_list",
+    "comment_create",
+    "comment_update",
+    "comment_set_resolved",
+    "comment_delete",
+    "book_find",
+    "book_replace",
 ];
 
 fn main() {

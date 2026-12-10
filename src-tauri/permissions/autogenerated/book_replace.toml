@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-book-replace"
+description = "Enables the book_replace command without any pre-configured scope."
+commands.allow = ["book_replace"]
+
+[[permission]]
+identifier = "deny-book-replace"
+description = "Denies the book_replace command without any pre-configured scope."
+commands.deny = ["book_replace"]

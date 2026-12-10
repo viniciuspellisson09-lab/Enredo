@@ -1,3 +1,5 @@
+import type { SearchQuery } from './bindings';
+
 /** Chaves do cache de consultas, em um só lugar para evitar divergência. */
 export const queryKeys = {
   bootstrap: ['app', 'bootstrap'],
@@ -17,5 +19,9 @@ export const queryKeys = {
   backups: (projectId: string) => ['backups', projectId] as const,
   allBackups: ['backups'],
   writingProgress: (projectId: string) => ['writing-progress', projectId] as const,
+  comments: (projectId: string, nodeId: string) => ['comments', projectId, nodeId] as const,
+  bookSearches: (projectId: string) => ['book-search', projectId] as const,
+  bookSearch: (projectId: string, bookId: string, query: SearchQuery) =>
+    ['book-search', projectId, bookId, query] as const,
   previousSession: (projectId: string) => ['previous-session', projectId] as const,
 } as const;

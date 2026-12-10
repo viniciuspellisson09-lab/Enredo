@@ -55,6 +55,13 @@
     "allow-settings-choose-backup-folder",
     "allow-settings-reset-backup-folder",
     "allow-writing-progress-get",
-    "allow-writing-set-daily-goal"
+    "allow-writing-set-daily-goal",
+    "allow-comments-list",
+    "allow-comment-create",
+    "allow-comment-update",
+    "allow-comment-set-resolved",
+    "allow-comment-delete",
+    "allow-book-find",
+    "allow-book-replace"
   ]
 }

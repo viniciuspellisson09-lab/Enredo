@@ -20,6 +20,7 @@ import { Dialog, DialogContent, DialogFooter } from '@/shared/ui/dialog';
 import { EmptyState, ErrorState, LoadingState } from '@/shared/ui/states';
 
 import { DocumentEditor } from './DocumentEditor';
+import { resetFind } from './find-store';
 import { useDocument } from './queries';
 import { flushAllSessions, hasUnsavedSessions } from './sessions';
 
@@ -100,10 +101,12 @@ function OutlineNav({
 /** Carrega o texto gravado e abre o editor. */
 function DocumentPane({
   projectId,
+  bookId,
   nodeId,
   label,
 }: {
   projectId: string;
+  bookId: string;
   nodeId: string;
   label: string;
 }) {
@@ -127,7 +130,13 @@ function DocumentPane({
     );
   }
   return (
-    <DocumentEditor projectId={projectId} nodeId={nodeId} document={document.data} label={label} />
+    <DocumentEditor
+      projectId={projectId}
+      bookId={bookId}
+      nodeId={nodeId}
+      document={document.data}
+      label={label}
+    />
   );
 }
 
@@ -234,6 +243,7 @@ export function WritingPage() {
     return () => {
       window.removeEventListener('keydown', onKey);
       setFocusMode(false);
+      resetFind();
     };
   }, []);
 
@@ -325,6 +335,7 @@ export function WritingPage() {
           <DocumentPane
             key={node.id}
             projectId={projectId}
+            bookId={bookId}
             nodeId={node.id}
             label={t('writing.editorLabel', { title })}
           />

@@ -221,3 +221,45 @@ wordsToday: number,
  * Meta diária do projeto, se houver.
  */
 dailyGoal: number | null, };
+
+export type CommentKind = "comment" | "note";
+
+export type Comment = { id: string, nodeId: string, kind: CommentKind, body: string, 
+/**
+ * Trecho comentado quando o comentário foi criado (vazio numa nota).
+ */
+quote: string, resolvedAt: string | null, createdAt: string, updatedAt: string, };
+
+export type NewComment = { kind: CommentKind, body: string, 
+/**
+ * Trecho selecionado. Ignorado numa nota; encurtado se for longo.
+ */
+quote: string, };
+
+export type SearchQuery = { text: string, 
+/**
+ * Diferencia maiúsculas de minúsculas.
+ */
+matchCase: boolean, 
+/**
+ * Só palavras inteiras.
+ */
+wholeWord: boolean, };
+
+export type SearchSnippet = { before: string, matched: string, after: string, };
+
+export type TextMatches = { nodeId: string, count: number, 
+/**
+ * Até [`SNIPPETS_PER_TEXT`] trechos.
+ */
+snippets: Array<SearchSnippet>, };
+
+export type BookSearch = { texts: Array<TextMatches>, total: number, };
+
+export type ReplacedText = { nodeId: string, 
+/**
+ * Revisão nova do texto.
+ */
+revision: number, replaced: number, wordCount: number, charCount: number, };
+
+export type BookReplace = { texts: Array<ReplacedText>, total: number, };

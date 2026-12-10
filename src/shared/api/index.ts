@@ -34,6 +34,15 @@ export type {
   VersionContent,
   VersionKind,
   WritingProgress,
+  Comment,
+  CommentKind,
+  NewComment,
+  BookReplace,
+  BookSearch,
+  ReplacedText,
+  SearchQuery,
+  SearchSnippet,
+  TextMatches,
 } from './bindings';
 export { useBootstrap } from './hooks';
 export { onCloseRequested } from './lifecycle';

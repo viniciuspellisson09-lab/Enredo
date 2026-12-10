@@ -15,6 +15,9 @@ import {
   Italic,
   List,
   ListOrdered,
+  MessageSquare,
+  MessageSquarePlus,
+  Search,
   Quote,
   Redo2,
   SeparatorHorizontal,
@@ -37,7 +40,12 @@ import { formatNumber } from '@/shared/lib/format';
 import { cn } from '@/shared/lib/utils';
 import { Button } from '@/shared/ui/button';
 
+import { showComments } from './comment-mark';
+import { CommentsPanel, type CommentDraft } from './CommentsPanel';
+import { useComments } from './comments-query';
 import { ConflictDialog } from './ConflictDialog';
+import { FindBar, type FindHost } from './FindBar';
+import { openFind, useFind } from './find-store';
 import { editorExtensions } from './extensions';
 import { HistoryPanel, type HistoryHost } from './HistoryPanel';
 import { TodayProgress } from './progress';
@@ -87,7 +95,15 @@ function ToolbarButton({
   );
 }
 
-function Toolbar({ editor }: { editor: Editor }) {
+function Toolbar({
+  editor,
+  onComment,
+  onFind,
+}: {
+  editor: Editor;
+  onComment: () => void;
+  onFind: () => void;
+}) {
   const { t } = useTranslation();
   const state = useEditorState({
     editor,
@@ -102,6 +118,7 @@ function Toolbar({ editor }: { editor: Editor }) {
       bullet: current.isActive('bulletList'),
       ordered: current.isActive('orderedList'),
       canSceneBreak: current.can().insertSceneBreak(),
+      hasSelection: !current.state.selection.empty,
       canUndo: current.can().undo(),
       canRedo: current.can().redo(),
     }),
@@ -180,6 +197,19 @@ function Toolbar({ editor }: { editor: Editor }) {
         disabled={!state.canSceneBreak}
         onClick={() => chain().insertSceneBreak().run()}
       />
+      <ToolbarButton
+        label={t('writing.toolbar.comment')}
+        shortcut="Ctrl+Alt+M"
+        icon={MessageSquarePlus}
+        disabled={!state.hasSelection}
+        onClick={onComment}
+      />
+      <ToolbarButton
+        label={t('writing.toolbar.find')}
+        shortcut="Ctrl+F"
+        icon={Search}
+        onClick={onFind}
+      />
       <span aria-hidden="true" className="mx-1.5 h-5 w-px bg-border" />
       <ToolbarButton
         label={t('writing.toolbar.undo')}
@@ -209,11 +239,13 @@ function editorText(editor: Editor | null): string {
  */
 export function DocumentEditor({
   projectId,
+  bookId,
   nodeId,
   document: loaded,
   label,
 }: {
   projectId: string;
+  bookId: string;
   nodeId: string;
   document: TextDocument;
   /** Nome acessível da área de texto. */
@@ -224,7 +256,12 @@ export function DocumentEditor({
   const [counts, setCounts] = useState({ words: loaded.wordCount, chars: loaded.charCount });
   const [copied, setCopied] = useState<'idle' | 'done' | 'failed'>('idle');
   const [controller, setController] = useState<SaveController | null>(null);
-  const [historyOpen, setHistoryOpen] = useState(false);
+  const [panel, setPanel] = useState<'history' | 'comments' | null>(null);
+  const [draft, setDraft] = useState<CommentDraft | null>(null);
+  const [currentComment, setCurrentComment] = useState<string | null>(null);
+  const startCommentRef = useRef<() => void>(() => undefined);
+  const startFindRef = useRef<() => void>(() => undefined);
+  const find = useFind();
   const controllerRef = useRef<SaveController | null>(null);
   const editorRef = useRef<Editor | null>(null);
   // Valores de abertura: o controle de salvamento parte deles uma única vez.
@@ -244,6 +281,24 @@ export function DocumentEditor({
         'aria-label': label,
         'aria-multiline': 'true',
         role: 'textbox',
+      },
+      handleKeyDown: (_view, event) => {
+        if (event.ctrlKey && event.altKey && event.key.toLowerCase() === 'm') {
+          event.preventDefault();
+          startCommentRef.current();
+          return true;
+        }
+        if (
+          (event.ctrlKey || event.metaKey) &&
+          !event.altKey &&
+          !event.shiftKey &&
+          event.key.toLowerCase() === 'f'
+        ) {
+          event.preventDefault();
+          startFindRef.current();
+          return true;
+        }
+        return false;
       },
     },
     onUpdate: () => {
@@ -297,6 +352,31 @@ export function DocumentEditor({
     };
   }, [queryClient, projectId, nodeId]);
 
+  // Comentários: os abertos aparecem destacados no texto.
+  const comments = useComments(projectId, nodeId);
+  const openComments = comments.data?.filter((comment) => comment.resolvedAt === null);
+  const openIds = openComments?.map((comment) => comment.id).join(' ') ?? '';
+  useEffect(() => {
+    showComments(editor, openIds ? openIds.split(' ') : [], currentComment);
+  }, [editor, openIds, currentComment]);
+
+  const startComment = () => {
+    const { from, to, empty } = editor.state.selection;
+    if (empty) return;
+    setDraft({ from, to, quote: editor.state.doc.textBetween(from, to, ' ') });
+    setPanel('comments');
+  };
+  /** Abre a busca com o trecho selecionado, se for curto e de uma linha só. */
+  const startFind = () => {
+    const { from, to } = editor.state.selection;
+    const selected = editor.state.doc.textBetween(from, to, '\n');
+    openFind(selected.length <= 100 && !selected.includes('\n') ? selected : '');
+  };
+  useEffect(() => {
+    startCommentRef.current = startComment;
+    startFindRef.current = startFind;
+  });
+
   const fallback = useRef<SaveState>({ status: 'saved', savedAt: loaded.updatedAt });
   const subscribe = useCallback(
     (listener: () => void) => (controller ? controller.subscribe(listener) : NO_LISTENER),
@@ -331,6 +411,14 @@ export function DocumentEditor({
     },
   };
 
+  const findHost: FindHost = {
+    saveNow: history.saveNow,
+    reloadOpenText: async () => {
+      const reloaded = await commands.documentGet(projectId, nodeId);
+      history.onRestored(reloaded);
+    },
+  };
+
   const copyText = () => {
     navigator.clipboard
       .writeText(editorText(editor))
@@ -345,7 +433,7 @@ export function DocumentEditor({
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-border px-6 py-2">
-        <Toolbar editor={editor} />
+        <Toolbar editor={editor} onComment={startComment} onFind={startFind} />
         <div className="flex items-center gap-3">
           <SaveStatus
             state={state}
@@ -356,11 +444,22 @@ export function DocumentEditor({
             }}
           />
           <Button
-            variant={historyOpen ? 'secondary' : 'ghost'}
+            variant={panel === 'comments' ? 'secondary' : 'ghost'}
             size="sm"
-            aria-pressed={historyOpen}
+            aria-pressed={panel === 'comments'}
             onClick={() => {
-              setHistoryOpen((open) => !open);
+              setPanel((open) => (open === 'comments' ? null : 'comments'));
+            }}
+          >
+            <MessageSquare aria-hidden="true" />
+            {t('writing.comments.open', { count: openComments?.length ?? 0 })}
+          </Button>
+          <Button
+            variant={panel === 'history' ? 'secondary' : 'ghost'}
+            size="sm"
+            aria-pressed={panel === 'history'}
+            onClick={() => {
+              setPanel((open) => (open === 'history' ? null : 'history'));
             }}
           >
             <History aria-hidden="true" />
@@ -368,6 +467,16 @@ export function DocumentEditor({
           </Button>
         </div>
       </div>
+
+      {find.open ? (
+        <FindBar
+          projectId={projectId}
+          bookId={bookId}
+          nodeId={nodeId}
+          editor={editor}
+          host={findHost}
+        />
+      ) : null}
 
       {loaded.intact ? null : (
         <div
@@ -391,11 +500,29 @@ export function DocumentEditor({
             <EditorContent editor={editor} />
           </div>
         </div>
-        {historyOpen ? (
+        {panel === 'history' ? (
           <HistoryPanel
             host={history}
             onClose={() => {
-              setHistoryOpen(false);
+              setPanel(null);
+            }}
+          />
+        ) : null}
+        {panel === 'comments' ? (
+          <CommentsPanel
+            projectId={projectId}
+            nodeId={nodeId}
+            editor={editor}
+            draft={draft}
+            current={currentComment}
+            onCurrent={setCurrentComment}
+            onDraftDone={() => {
+              setDraft(null);
+            }}
+            onClose={() => {
+              setPanel(null);
+              setDraft(null);
+              setCurrentComment(null);
             }}
           />
         ) : null}

@@ -36,6 +36,16 @@ pub(super) async fn version_if_due(
     Ok(())
 }
 
+/// Antes de uma substituição em massa: guarda o texto como está.
+pub(super) async fn snapshot_before_replace(
+    conn: &mut SqliteConnection,
+    document_id: &str,
+    at: OffsetDateTime,
+) -> CoreResult<()> {
+    snapshot_and_prune(conn, document_id, VersionKind::BeforeReplace, "", at).await?;
+    Ok(())
+}
+
 async fn snapshot_and_prune(
     conn: &mut SqliteConnection,
     document_id: &str,

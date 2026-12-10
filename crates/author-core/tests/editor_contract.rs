@@ -13,7 +13,7 @@ fn content_from_the_editor_with_every_feature_is_accepted() {
     let valid = validate_content(&content).expect("o núcleo deve aceitar o formato do editor");
 
     // "—" sozinho não conta; "guarda-chuva" conta como uma palavra.
-    assert_eq!(valid.word_count, 32);
+    assert_eq!(valid.word_count, 35);
     assert!(valid.char_count > 0);
     assert_eq!(valid.hash.len(), 64);
 }

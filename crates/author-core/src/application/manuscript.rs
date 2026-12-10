@@ -35,7 +35,9 @@ use crate::infrastructure::manuscript_store::{
     self as store, BookRecord, DocumentWrite, NodeRecord,
 };
 
+mod comments;
 mod history;
+mod search;
 
 pub struct Manuscript {
     database: Arc<Database>,

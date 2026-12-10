@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-comment-create"
+description = "Enables the comment_create command without any pre-configured scope."
+commands.allow = ["comment_create"]
+
+[[permission]]
+identifier = "deny-comment-create"
+description = "Denies the comment_create command without any pre-configured scope."
+commands.deny = ["comment_create"]

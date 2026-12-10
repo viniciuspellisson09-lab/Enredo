@@ -2,13 +2,18 @@ import type {
   Book,
   BookDetails,
   BookOutline,
+  BookReplace,
+  BookSearch,
   CommandError,
+  Comment,
   DocumentSaved,
   DocumentVersion,
   ManuscriptNode,
+  NewComment,
   NewNode,
   NodeDetails,
   NodeKind,
+  SearchQuery,
   StructureProblem,
   TextDocument,
   TrashItem,
@@ -608,6 +613,143 @@ export class FakeManuscript {
     return this.writingProgress();
   }
 
+  /** Comentários e notas, na ordem de criação. */
+  comments: Comment[] = [];
+
+  listComments(nodeId: string): Comment[] {
+    return this.comments
+      .filter((comment) => comment.nodeId === nodeId)
+      .map((comment) => ({ ...comment }));
+  }
+
+  createComment(nodeId: string, input: NewComment): Comment {
+    const body = input.body.trim();
+    if (!body) fail('VALIDATION', 'body: a comment needs some text');
+    const comment: Comment = {
+      id: this.nextId('comentario'),
+      nodeId,
+      kind: input.kind,
+      body,
+      quote: input.kind === 'comment' ? input.quote.trim() : '',
+      resolvedAt: null,
+      createdAt: this.now,
+      updatedAt: this.now,
+    };
+    this.comments.push(comment);
+    return { ...comment };
+  }
+
+  private findComment(id: string): Comment {
+    return (
+      this.comments.find((comment) => comment.id === id) ??
+      fail('NOT_FOUND', `comment \`${id}\` was not found`)
+    );
+  }
+
+  updateComment(id: string, body: string): Comment {
+    const comment = this.findComment(id);
+    if (!body.trim()) fail('VALIDATION', 'body: a comment needs some text');
+    comment.body = body.trim();
+    return { ...comment };
+  }
+
+  setCommentResolved(id: string, resolved: boolean): Comment {
+    const comment = this.findComment(id);
+    comment.resolvedAt = resolved ? (comment.resolvedAt ?? this.now) : null;
+    return { ...comment };
+  }
+
+  deleteComment(id: string): null {
+    this.findComment(id);
+    this.comments = this.comments.filter((comment) => comment.id !== id);
+    return null;
+  }
+
+  // ---------------------------------------------------- localizar no livro
+
+  /** Simplificado: procura em cada trecho de texto, sem atravessar marcas. */
+  private searchPattern(query: SearchQuery): RegExp {
+    if (!query.text) fail('VALIDATION', 'text: there is nothing to look for');
+    const escaped = query.text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const source = query.wholeWord ? `(?<![\\p{L}\\p{N}_])${escaped}(?![\\p{L}\\p{N}_])` : escaped;
+    return new RegExp(source, query.matchCase ? 'gu' : 'giu');
+  }
+
+  private bookTexts(bookId: string): string[] {
+    const nodes = this.outline(bookId).nodes;
+    return nodes
+      .filter(
+        (node) =>
+          node.kind === 'scene' ||
+          (node.kind === 'chapter' &&
+            !nodes.some((other) => other.parentId === node.id && other.kind === 'scene')),
+      )
+      .map((node) => node.id)
+      .filter((id) => this.documents.has(id));
+  }
+
+  findInBook(bookId: string, query: SearchQuery): BookSearch {
+    const pattern = this.searchPattern(query);
+    const result: BookSearch = { texts: [], total: 0 };
+    for (const nodeId of this.bookTexts(bookId)) {
+      const text = plainText(this.documents.get(nodeId)?.content);
+      const found = [...text.matchAll(pattern)];
+      if (found.length === 0) continue;
+      result.total += found.length;
+      result.texts.push({
+        nodeId,
+        count: found.length,
+        snippets: found.slice(0, 3).map((match) => ({
+          before: text.slice(Math.max(0, match.index - 20), match.index),
+          matched: match[0],
+          after: text.slice(match.index + match[0].length, match.index + match[0].length + 20),
+        })),
+      });
+    }
+    return result;
+  }
+
+  replaceInBook(bookId: string, query: SearchQuery, replacement: string): BookReplace {
+    const pattern = this.searchPattern(query);
+    const result: BookReplace = { texts: [], total: 0 };
+    for (const nodeId of this.bookTexts(bookId)) {
+      const current = this.documents.get(nodeId);
+      if (!current) continue;
+      let replaced = 0;
+      const content = structuredClone(current.content);
+      const visit = (node: { text?: string; content?: unknown[] }) => {
+        if (typeof node.text === 'string') {
+          node.text = node.text.replace(pattern, () => {
+            replaced += 1;
+            return replacement;
+          });
+        }
+        (node.content ?? []).forEach((child) => {
+          visit(child as { text?: string; content?: unknown[] });
+        });
+      };
+      visit(content as { content?: unknown[] });
+      if (replaced === 0) continue;
+      this.snapshot(nodeId, 'beforeReplace', '');
+      const stored = this.toStored(content, current.revision + 1, this.now);
+      this.documents.set(nodeId, stored);
+      result.total += replaced;
+      result.texts.push({
+        nodeId,
+        revision: stored.revision,
+        replaced,
+        wordCount: stored.wordCount,
+        charCount: stored.charCount,
+      });
+    }
+    return result;
+  }
+
+  /** O conteúdo gravado de um item, no formato do editor. */
+  storedContent(nodeId: string): unknown {
+    return this.documents.get(nodeId)?.content;
+  }
+
   /** O texto gravado de um item, como texto simples (para conferir nos testes). */
   storedText(nodeId: string): string | undefined {
     const stored = this.documents.get(nodeId);
@@ -762,6 +904,20 @@ export class FakeManuscript {
         return this.writingProgress();
       case 'writing_set_daily_goal':
         return this.setDailyGoal(args.goal as number | null);
+      case 'book_find':
+        return this.findInBook(text('bookId'), args.query as SearchQuery);
+      case 'book_replace':
+        return this.replaceInBook(text('bookId'), args.query as SearchQuery, text('replacement'));
+      case 'comments_list':
+        return this.listComments(text('nodeId'));
+      case 'comment_create':
+        return this.createComment(text('nodeId'), args.comment as NewComment);
+      case 'comment_update':
+        return this.updateComment(text('id'), text('body'));
+      case 'comment_set_resolved':
+        return this.setCommentResolved(text('id'), args.resolved as boolean);
+      case 'comment_delete':
+        return this.deleteComment(text('id'));
       case 'document_get':
         return this.getDocument(text('nodeId'));
       case 'document_save':

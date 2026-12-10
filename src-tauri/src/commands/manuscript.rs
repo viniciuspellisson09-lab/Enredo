@@ -3,11 +3,13 @@
 //! Todo comando informa o projeto pelo identificador; o núcleo abre o projeto
 //! se ele ainda não estiver em uso. Nenhum caminho vem da interface.
 
+use author_core::domain::comment::{Comment, NewComment};
 use author_core::domain::document::{DocumentSaved, TextDocument};
 use author_core::domain::manuscript::{
     Book, BookDetails, BookOutline, ManuscriptNode, NewNode, NodeDetails, StructureProblem,
     TrashItem, WritingProgress,
 };
+use author_core::domain::search::{BookReplace, BookSearch, SearchQuery};
 use tauri::State;
 
 use crate::error::CommandResult;
@@ -242,4 +244,86 @@ pub async fn writing_set_daily_goal(
 ) -> CommandResult<WritingProgress> {
     let manuscript = state.core()?.library().manuscript(&project_id).await?;
     Ok(manuscript.set_daily_goal(goal).await?)
+}
+
+/// Comentários e notas de um texto, inclusive resolvidos e órfãos.
+#[tauri::command]
+pub async fn comments_list(
+    state: State<'_, AppState>,
+    project_id: String,
+    node_id: String,
+) -> CommandResult<Vec<Comment>> {
+    let manuscript = state.core()?.library().manuscript(&project_id).await?;
+    Ok(manuscript.comments(&node_id).await?)
+}
+
+#[tauri::command]
+pub async fn comment_create(
+    state: State<'_, AppState>,
+    project_id: String,
+    node_id: String,
+    comment: NewComment,
+) -> CommandResult<Comment> {
+    let manuscript = state.core()?.library().manuscript(&project_id).await?;
+    Ok(manuscript.create_comment(&node_id, comment).await?)
+}
+
+#[tauri::command]
+pub async fn comment_update(
+    state: State<'_, AppState>,
+    project_id: String,
+    id: String,
+    body: String,
+) -> CommandResult<Comment> {
+    let manuscript = state.core()?.library().manuscript(&project_id).await?;
+    Ok(manuscript.update_comment(&id, &body).await?)
+}
+
+#[tauri::command]
+pub async fn comment_set_resolved(
+    state: State<'_, AppState>,
+    project_id: String,
+    id: String,
+    resolved: bool,
+) -> CommandResult<Comment> {
+    let manuscript = state.core()?.library().manuscript(&project_id).await?;
+    Ok(manuscript.set_comment_resolved(&id, resolved).await?)
+}
+
+#[tauri::command]
+pub async fn comment_delete(
+    state: State<'_, AppState>,
+    project_id: String,
+    id: String,
+) -> CommandResult<()> {
+    let manuscript = state.core()?.library().manuscript(&project_id).await?;
+    Ok(manuscript.delete_comment(&id).await?)
+}
+
+/// Onde um termo aparece nos textos de um livro.
+#[tauri::command]
+pub async fn book_find(
+    state: State<'_, AppState>,
+    project_id: String,
+    book_id: String,
+    query: SearchQuery,
+) -> CommandResult<BookSearch> {
+    let manuscript = state.core()?.library().manuscript(&project_id).await?;
+    Ok(manuscript.find_in_book(&book_id, &query).await?)
+}
+
+/// Substitui um termo em todos os textos de um livro. Cada texto alterado
+/// ganha antes uma versão no histórico.
+#[tauri::command]
+pub async fn book_replace(
+    state: State<'_, AppState>,
+    project_id: String,
+    book_id: String,
+    query: SearchQuery,
+    replacement: String,
+) -> CommandResult<BookReplace> {
+    let manuscript = state.core()?.library().manuscript(&project_id).await?;
+    Ok(manuscript
+        .replace_in_book(&book_id, &query, &replacement)
+        .await?)
 }

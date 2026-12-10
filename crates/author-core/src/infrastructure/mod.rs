@@ -1,6 +1,7 @@
 //! Implementações concretas: SQLite, arquivos e integrações.
 
 pub mod backup_archive;
+pub mod comment_store;
 pub mod db;
 pub mod manuscript_store;
 pub mod project_catalog;

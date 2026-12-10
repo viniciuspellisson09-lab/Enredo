@@ -13,7 +13,10 @@
 //! - `sceneBreak` (separador de cena, sem conteúdo), só no nível de cima;
 //! - `listItem`: um parágrafo seguido de outros blocos;
 //! - dentro de parágrafos e cabeçalhos: `text` e `hardBreak`;
-//! - marcas de texto: `bold`, `italic`, `underline`.
+//! - marcas de texto: `bold`, `italic`, `underline` e `comment` (com o id do
+//!   comentário em `attrs.id`; vários comentários podem cobrir o mesmo trecho).
+
+use std::collections::HashSet;
 
 use serde::Serialize;
 use serde_json::{Map, Value};
@@ -34,6 +37,9 @@ pub const MAX_DEPTH: usize = 64;
 
 const MAX_HEADING_LEVEL: u64 = 3;
 const TEXT_MARKS: [&str; 3] = ["bold", "italic", "underline"];
+
+/// Marca que ancora um comentário no texto (guarda o id do comentário).
+pub const COMMENT_MARK: &str = "comment";
 const ORDERED_LIST_TYPES: [&str; 5] = ["1", "a", "A", "i", "I"];
 
 /// O texto de um item, como a interface o recebe para editar.
@@ -333,10 +339,19 @@ fn check_marks(text: &Map<String, Value>) -> CoreResult<()> {
         Some(_) => return Err(invalid("`marks` must be a list")),
     };
     let mut seen: Vec<&str> = Vec::with_capacity(marks.len());
+    let mut comments: Vec<&str> = Vec::new();
     for value in marks {
         let mark = object(value)?;
-        allow_keys(mark, &["type"])?;
         let kind = node_type(mark)?;
+        if kind == COMMENT_MARK {
+            let id = comment_id(mark)?;
+            if comments.contains(&id) {
+                return Err(invalid(&format!("comment `{id}` is repeated")));
+            }
+            comments.push(id);
+            continue;
+        }
+        allow_keys(mark, &["type"])?;
         if !TEXT_MARKS.contains(&kind) {
             return Err(invalid(&format!("mark `{kind}` is not allowed")));
         }
@@ -346,6 +361,42 @@ fn check_marks(text: &Map<String, Value>) -> CoreResult<()> {
         seen.push(kind);
     }
     Ok(())
+}
+
+/// O id guardado na marca de comentário: `{ "type": "comment", "attrs": { "id": "…" } }`.
+fn comment_id(mark: &Map<String, Value>) -> CoreResult<&str> {
+    allow_keys(mark, &["type", "attrs"])?;
+    let attrs = mark
+        .get("attrs")
+        .and_then(Value::as_object)
+        .ok_or_else(|| invalid("a comment mark needs `attrs`"))?;
+    allow_keys(attrs, &["id"])?;
+    attrs
+        .get("id")
+        .and_then(Value::as_str)
+        .filter(|id| uuid::Uuid::try_parse(id).is_ok())
+        .ok_or_else(|| invalid("a comment mark needs the comment id"))
+}
+
+/// Ids dos comentários ancorados num conteúdo já conferido.
+pub fn comment_ids(content: &Value) -> HashSet<String> {
+    let mut found = HashSet::new();
+    let mut stack = vec![content];
+    while let Some(node) = stack.pop() {
+        if let Some(marks) = node.get("marks").and_then(Value::as_array) {
+            for mark in marks {
+                if mark.get("type").and_then(Value::as_str) == Some(COMMENT_MARK)
+                    && let Some(id) = mark.pointer("/attrs/id").and_then(Value::as_str)
+                {
+                    found.insert(id.to_owned());
+                }
+            }
+        }
+        if let Some(children) = node.get("content").and_then(Value::as_array) {
+            stack.extend(children);
+        }
+    }
+    found
 }
 
 #[cfg(test)]
@@ -480,6 +531,36 @@ mod tests {
             json!({ "type": "paragraph", "content": [{ "type": "image" }] }),
         ]);
         assert!(rejected(&inline).contains("not allowed inside a line of text"));
+    }
+
+    #[test]
+    fn comment_marks_carry_a_comment_id_and_may_overlap() {
+        let a = "0193a5b0-0000-7000-8000-00000000000a";
+        let b = "0193a5b0-0000-7000-8000-00000000000b";
+        let text = |marks: Value| {
+            doc(vec![json!({ "type": "paragraph", "content": [
+                { "type": "text", "text": "x", "marks": marks },
+            ] })])
+        };
+        let ok = text(json!([
+            { "type": "comment", "attrs": { "id": a } },
+            { "type": "comment", "attrs": { "id": b } },
+            { "type": "bold" },
+        ]));
+        validate_content(&ok).expect("two comments on the same text");
+        assert_eq!(
+            comment_ids(&ok),
+            HashSet::from([a.to_owned(), b.to_owned()])
+        );
+
+        for marks in [
+            json!([{ "type": "comment" }]),
+            json!([{ "type": "comment", "attrs": { "id": "nope" } }]),
+            json!([{ "type": "comment", "attrs": { "id": a, "color": "red" } }]),
+            json!([{ "type": "comment", "attrs": { "id": a } }, { "type": "comment", "attrs": { "id": a } }]),
+        ] {
+            rejected(&text(marks));
+        }
     }
 
     #[test]

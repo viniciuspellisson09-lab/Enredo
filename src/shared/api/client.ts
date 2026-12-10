@@ -33,6 +33,11 @@ import type {
   TrashItem,
   VersionContent,
   WritingProgress,
+  Comment,
+  NewComment,
+  BookReplace,
+  BookSearch,
+  SearchQuery,
 } from './bindings';
 
 /** Erro de um comando, com o código estável que a interface traduz. */
@@ -156,6 +161,21 @@ export const commands = {
     call<WritingProgress>('writing_progress_get', { projectId }),
   writingSetDailyGoal: (projectId: string, goal: number | null) =>
     call<WritingProgress>('writing_set_daily_goal', { projectId, goal }),
+
+  commentsList: (projectId: string, nodeId: string) =>
+    call<Comment[]>('comments_list', { projectId, nodeId }),
+  commentCreate: (projectId: string, nodeId: string, comment: NewComment) =>
+    call<Comment>('comment_create', { projectId, nodeId, comment }),
+  commentUpdate: (projectId: string, id: string, body: string) =>
+    call<Comment>('comment_update', { projectId, id, body }),
+  commentSetResolved: (projectId: string, id: string, resolved: boolean) =>
+    call<Comment>('comment_set_resolved', { projectId, id, resolved }),
+  commentDelete: (projectId: string, id: string) => call<null>('comment_delete', { projectId, id }),
+
+  bookFind: (projectId: string, bookId: string, query: SearchQuery) =>
+    call<BookSearch>('book_find', { projectId, bookId, query }),
+  bookReplace: (projectId: string, bookId: string, query: SearchQuery, replacement: string) =>
+    call<BookReplace>('book_replace', { projectId, bookId, query, replacement }),
 
   backupsList: (projectId: string) => call<BackupEntry[]>('backups_list', { projectId }),
   backupCreate: (projectId: string) => call<BackupEntry>('backup_create', { projectId }),
