@@ -8,13 +8,21 @@ import { invoke } from '@tauri-apps/api/core';
 
 import type {
   AppearanceSettings,
+  Book,
+  BookDetails,
+  BookOutline,
   BootstrapInfo,
   CommandError,
   DiagnosticsReport,
   ErrorCode,
+  ManuscriptNode,
+  NewNode,
+  NodeDetails,
   ProjectDetails,
   ProjectSummary,
+  StructureProblem,
   Theme,
+  TrashItem,
 } from './bindings';
 
 /** Erro de um comando, com o código estável que a interface traduz. */
@@ -84,4 +92,33 @@ export const commands = {
 
   projectOpen: (id: string) => call<ProjectSummary>('project_open', { id }),
   projectClose: () => call<null>('project_close'),
+  projectCheckStructure: (projectId: string) =>
+    call<StructureProblem[]>('project_check_structure', { projectId }),
+
+  booksList: (projectId: string) => call<Book[]>('books_list', { projectId }),
+  booksCreate: (projectId: string, details: BookDetails) =>
+    call<Book>('books_create', { projectId, details }),
+  booksUpdate: (projectId: string, id: string, details: BookDetails) =>
+    call<Book>('books_update', { projectId, id, details }),
+  booksSetArchived: (projectId: string, id: string, archived: boolean) =>
+    call<Book>('books_set_archived', { projectId, id, archived }),
+  booksMove: (projectId: string, id: string, index: number) =>
+    call<Book[]>('books_move', { projectId, id, index }),
+  booksDelete: (projectId: string, id: string) => call<null>('books_delete', { projectId, id }),
+
+  manuscriptOutline: (projectId: string, bookId: string) =>
+    call<BookOutline>('manuscript_outline', { projectId, bookId }),
+  manuscriptCreateNode: (projectId: string, bookId: string, node: NewNode) =>
+    call<ManuscriptNode>('manuscript_create_node', { projectId, bookId, node }),
+  manuscriptUpdateNode: (projectId: string, id: string, details: NodeDetails) =>
+    call<ManuscriptNode>('manuscript_update_node', { projectId, id, details }),
+  manuscriptMoveNode: (projectId: string, id: string, parentId: string | null, index: number) =>
+    call<ManuscriptNode>('manuscript_move_node', { projectId, id, parentId, index }),
+  manuscriptDeleteNode: (projectId: string, id: string) =>
+    call<null>('manuscript_delete_node', { projectId, id }),
+
+  trashList: (projectId: string) => call<TrashItem[]>('trash_list', { projectId }),
+  trashRestore: (projectId: string, id: string) => call<null>('trash_restore', { projectId, id }),
+  trashPurge: (projectId: string, id: string) => call<null>('trash_purge', { projectId, id }),
+  trashEmpty: (projectId: string) => call<number>('trash_empty', { projectId }),
 } as const;

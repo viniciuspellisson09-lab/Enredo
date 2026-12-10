@@ -8,6 +8,7 @@ import {
 } from '@tanstack/react-router';
 
 import { LibraryPage } from '@/modules/library';
+import { BookStructurePage, TrashPage } from '@/modules/manuscript';
 import { ProjectPage } from '@/modules/project';
 import { SettingsPage } from '@/modules/settings';
 import { commands } from '@/shared/api';
@@ -26,15 +27,33 @@ const libraryRoute = createRoute({
   component: LibraryPage,
 });
 
+// Rota-mãe do projeto: sair dela (e não trocar de tela dentro do projeto)
+// libera os arquivos. Se o fechamento falhar, o núcleo registra o motivo e
+// fecha o projeto ao abrir outro ou ao encerrar.
 const projectRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/projects/$projectId',
-  component: ProjectPage,
-  // Sair do projeto libera os arquivos dele. Se o fechamento falhar, o núcleo
-  // registra o motivo e fecha o projeto ao abrir outro ou ao encerrar.
   onLeave: () => {
     commands.projectClose().catch(() => undefined);
   },
+});
+
+const projectIndexRoute = createRoute({
+  getParentRoute: () => projectRoute,
+  path: '/',
+  component: ProjectPage,
+});
+
+const bookRoute = createRoute({
+  getParentRoute: () => projectRoute,
+  path: 'books/$bookId',
+  component: BookStructurePage,
+});
+
+const trashRoute = createRoute({
+  getParentRoute: () => projectRoute,
+  path: 'trash',
+  component: TrashPage,
 });
 
 const settingsRoute = createRoute({
@@ -46,7 +65,11 @@ const settingsRoute = createRoute({
     isSettingsSection(search.section) ? { section: search.section } : {},
 });
 
-const routeTree = rootRoute.addChildren([libraryRoute, projectRoute, settingsRoute]);
+const routeTree = rootRoute.addChildren([
+  libraryRoute,
+  projectRoute.addChildren([projectIndexRoute, bookRoute, trashRoute]),
+  settingsRoute,
+]);
 
 /**
  * O histórico por hash funciona igual no servidor de desenvolvimento e dentro

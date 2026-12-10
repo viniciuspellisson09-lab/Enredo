@@ -1,0 +1,461 @@
+import type {
+  Book,
+  BookDetails,
+  BookOutline,
+  CommandError,
+  ManuscriptNode,
+  NewNode,
+  NodeDetails,
+  NodeKind,
+  StructureProblem,
+  TrashItem,
+} from '@/shared/api';
+
+/**
+ * Livros, estrutura e lixeira em memória, para os testes de interface. Segue
+ * as regras visíveis do núcleo (hierarquia, ordem, lixeira); as regras de
+ * verdade são testadas no próprio núcleo.
+ */
+
+interface StoredBook extends Omit<Book, 'partCount' | 'chapterCount' | 'sceneCount'> {
+  deletedAt: string | null;
+}
+
+interface StoredNode extends ManuscriptNode {
+  deletedAt: string | null;
+  deletedWith: string | null;
+}
+
+/** Livro de exemplo, com a estrutura dada em `nodes`. */
+export interface BookSeed {
+  id: string;
+  title: string;
+  subtitle?: string;
+  genre?: string;
+  archived?: boolean;
+  nodes?: NodeSeed[];
+}
+
+export interface NodeSeed {
+  id: string;
+  kind: NodeKind;
+  title: string;
+  summary?: string;
+  children?: NodeSeed[];
+}
+
+const fail = (code: CommandError['code'], message: string): never => {
+  // eslint-disable-next-line @typescript-eslint/only-throw-error -- o Tauri rejeita com o objeto de erro do comando
+  throw { code, message } satisfies CommandError;
+};
+
+function allowed(kind: NodeKind, parent: NodeKind | null): boolean {
+  if (parent === null) return kind !== 'scene';
+  return (parent === 'part' && kind === 'chapter') || (parent === 'chapter' && kind === 'scene');
+}
+
+export class FakeManuscript {
+  private books: StoredBook[] = [];
+  private nodes: StoredNode[] = [];
+  private created = 0;
+  /** Problemas que a verificação de estrutura deve devolver. */
+  structureProblems: StructureProblem[] = [];
+
+  private readonly now: string;
+
+  constructor(now: string, seeds: BookSeed[] = []) {
+    this.now = now;
+    seeds.forEach((seed, position) => {
+      this.books.push({
+        id: seed.id,
+        title: seed.title,
+        subtitle: seed.subtitle ?? '',
+        genre: seed.genre ?? '',
+        description: '',
+        position,
+        archivedAt: seed.archived ? '2026-11-25T10:00:00Z' : null,
+        createdAt: '2026-11-02T14:30:00Z',
+        updatedAt: '2026-11-02T14:30:00Z',
+        deletedAt: null,
+      });
+      const add = (items: NodeSeed[], parentId: string | null) => {
+        items.forEach((item, index) => {
+          this.nodes.push({
+            id: item.id,
+            bookId: seed.id,
+            parentId,
+            kind: item.kind,
+            title: item.title,
+            summary: item.summary ?? '',
+            position: index,
+            createdAt: '2026-11-02T14:30:00Z',
+            updatedAt: '2026-11-02T14:30:00Z',
+            deletedAt: null,
+            deletedWith: null,
+          });
+          add(item.children ?? [], item.id);
+        });
+      };
+      add(seed.nodes ?? [], null);
+    });
+  }
+
+  private nextId(prefix: string): string {
+    this.created += 1;
+    return `${prefix}-novo-${String(this.created)}`;
+  }
+
+  private liveBooks(): StoredBook[] {
+    return this.books
+      .filter((book) => book.deletedAt === null)
+      .sort((left, right) => left.position - right.position);
+  }
+
+  private toBook(book: StoredBook): Book {
+    const count = (kind: NodeKind) =>
+      this.nodes.filter(
+        (node) => node.bookId === book.id && node.deletedAt === null && node.kind === kind,
+      ).length;
+    return {
+      id: book.id,
+      title: book.title,
+      subtitle: book.subtitle,
+      genre: book.genre,
+      description: book.description,
+      position: book.position,
+      archivedAt: book.archivedAt,
+      createdAt: book.createdAt,
+      updatedAt: book.updatedAt,
+      partCount: count('part'),
+      chapterCount: count('chapter'),
+      sceneCount: count('scene'),
+    };
+  }
+
+  private liveBook(id: string): StoredBook {
+    return (
+      this.books.find((book) => book.id === id && book.deletedAt === null) ??
+      fail('NOT_FOUND', `book \`${id}\` was not found`)
+    );
+  }
+
+  private liveNode(id: string): StoredNode {
+    return (
+      this.nodes.find((node) => node.id === id && node.deletedAt === null) ??
+      fail('NOT_FOUND', `manuscript node \`${id}\` was not found`)
+    );
+  }
+
+  private siblings(bookId: string, parentId: string | null): StoredNode[] {
+    return this.nodes
+      .filter(
+        (node) => node.bookId === bookId && node.parentId === parentId && node.deletedAt === null,
+      )
+      .sort((left, right) => left.position - right.position);
+  }
+
+  private renumber(items: { position: number }[]): void {
+    items.forEach((item, index) => {
+      item.position = index;
+    });
+  }
+
+  private checkPlacement(bookId: string, kind: NodeKind, parentId: string | null): void {
+    const parent = parentId === null ? null : this.liveNode(parentId);
+    if (parent && parent.bookId !== bookId) {
+      fail('VALIDATION', 'invalid value for `parentId`: the parent belongs to another book');
+    }
+    if (!allowed(kind, parent?.kind ?? null)) {
+      fail('VALIDATION', 'invalid value for `parentId`: not allowed there');
+    }
+  }
+
+  private subtree(rootId: string): StoredNode[] {
+    const result: StoredNode[] = [];
+    const visit = (id: string) => {
+      for (const node of this.nodes.filter((candidate) => candidate.parentId === id)) {
+        result.push(node);
+        visit(node.id);
+      }
+    };
+    visit(rootId);
+    return result;
+  }
+
+  private visible(node: StoredNode): ManuscriptNode {
+    return {
+      id: node.id,
+      bookId: node.bookId,
+      parentId: node.parentId,
+      kind: node.kind,
+      title: node.title,
+      summary: node.summary,
+      position: node.position,
+      createdAt: node.createdAt,
+      updatedAt: node.updatedAt,
+    };
+  }
+
+  // ------------------------------------------------------------------ livros
+
+  listBooks(): Book[] {
+    return this.liveBooks().map((book) => this.toBook(book));
+  }
+
+  createBook(details: BookDetails): Book {
+    const book: StoredBook = {
+      id: this.nextId('livro'),
+      title: details.title.trim(),
+      subtitle: details.subtitle.trim(),
+      genre: details.genre.trim(),
+      description: details.description.trim(),
+      position: this.liveBooks().length,
+      archivedAt: null,
+      createdAt: this.now,
+      updatedAt: this.now,
+      deletedAt: null,
+    };
+    this.books.push(book);
+    return this.toBook(book);
+  }
+
+  updateBook(id: string, details: BookDetails): Book {
+    const book = this.liveBook(id);
+    book.title = details.title.trim();
+    book.subtitle = details.subtitle.trim();
+    book.genre = details.genre.trim();
+    book.description = details.description.trim();
+    book.updatedAt = this.now;
+    return this.toBook(book);
+  }
+
+  setBookArchived(id: string, archived: boolean): Book {
+    const book = this.liveBook(id);
+    book.archivedAt = archived ? this.now : null;
+    return this.toBook(book);
+  }
+
+  moveBook(id: string, index: number): Book[] {
+    const book = this.liveBook(id);
+    const order = this.liveBooks().filter((other) => other.id !== id);
+    order.splice(Math.min(index, order.length), 0, book);
+    this.renumber(order);
+    return this.listBooks();
+  }
+
+  deleteBook(id: string): null {
+    const book = this.liveBook(id);
+    book.deletedAt = this.now;
+    for (const node of this.nodes) {
+      if (node.bookId === id && node.deletedAt === null) {
+        node.deletedAt = this.now;
+        node.deletedWith = id;
+      }
+    }
+    this.renumber(this.liveBooks());
+    return null;
+  }
+
+  // --------------------------------------------------------------- estrutura
+
+  outline(bookId: string): BookOutline {
+    const book = this.liveBook(bookId);
+    const ordered: ManuscriptNode[] = [];
+    const visit = (parentId: string | null) => {
+      for (const node of this.siblings(bookId, parentId)) {
+        ordered.push(this.visible(node));
+        visit(node.id);
+      }
+    };
+    visit(null);
+    return { book: this.toBook(book), nodes: ordered };
+  }
+
+  createNode(bookId: string, input: NewNode): ManuscriptNode {
+    this.liveBook(bookId);
+    this.checkPlacement(bookId, input.kind, input.parentId);
+    const node: StoredNode = {
+      id: this.nextId(input.kind),
+      bookId,
+      parentId: input.parentId,
+      kind: input.kind,
+      title: input.title.trim(),
+      summary: '',
+      position: this.siblings(bookId, input.parentId).length,
+      createdAt: this.now,
+      updatedAt: this.now,
+      deletedAt: null,
+      deletedWith: null,
+    };
+    this.nodes.push(node);
+    return this.visible(node);
+  }
+
+  updateNode(id: string, details: NodeDetails): ManuscriptNode {
+    const node = this.liveNode(id);
+    node.title = details.title.trim();
+    node.summary = details.summary.trim();
+    node.updatedAt = this.now;
+    return this.visible(node);
+  }
+
+  moveNode(id: string, parentId: string | null, index: number): ManuscriptNode {
+    const node = this.liveNode(id);
+    if (parentId === id) fail('VALIDATION', 'invalid value for `parentId`: inside itself');
+    this.checkPlacement(node.bookId, node.kind, parentId);
+    const from = node.parentId;
+    node.parentId = parentId;
+    if (from !== parentId) this.renumber(this.siblings(node.bookId, from));
+    const order = this.siblings(node.bookId, parentId).filter((other) => other.id !== id);
+    order.splice(Math.min(index, order.length), 0, node);
+    this.renumber(order);
+    return this.visible(node);
+  }
+
+  deleteNode(id: string): null {
+    const node = this.liveNode(id);
+    for (const item of [node, ...this.subtree(id)]) {
+      if (item.deletedAt === null) {
+        item.deletedAt = this.now;
+        item.deletedWith = id;
+      }
+    }
+    this.renumber(this.siblings(node.bookId, node.parentId));
+    return null;
+  }
+
+  // ----------------------------------------------------------------- lixeira
+
+  trash(): TrashItem[] {
+    const books: TrashItem[] = this.books
+      .filter((book) => book.deletedAt !== null)
+      .map((book) => ({
+        id: book.id,
+        kind: 'book',
+        title: book.title,
+        deletedAt: book.deletedAt ?? '',
+        bookId: book.id,
+        bookTitle: book.title,
+        parentTitle: null,
+        descendantCount: this.nodes.filter((node) => node.deletedWith === book.id).length,
+        restorable: true,
+      }));
+    const nodes: TrashItem[] = this.nodes
+      .filter((node) => node.deletedWith === node.id)
+      .map((node) => {
+        const book = this.books.find((candidate) => candidate.id === node.bookId);
+        const parent = this.nodes.find((candidate) => candidate.id === node.parentId);
+        return {
+          id: node.id,
+          kind: node.kind,
+          title: node.title,
+          deletedAt: node.deletedAt ?? '',
+          bookId: node.bookId,
+          bookTitle: book?.title ?? '',
+          parentTitle: parent?.title ?? null,
+          descendantCount: this.nodes.filter((other) => other.deletedWith === node.id).length - 1,
+          restorable: book?.deletedAt === null && (parent?.deletedAt ?? null) === null,
+        };
+      });
+    return [...books, ...nodes];
+  }
+
+  restore(id: string): null {
+    const book = this.books.find((candidate) => candidate.id === id);
+    if (book) {
+      if (book.deletedAt === null) fail('VALIDATION', 'invalid value for `id`: not in the trash');
+      book.position = this.liveBooks().length;
+      book.deletedAt = null;
+    } else {
+      const node =
+        this.nodes.find((candidate) => candidate.id === id) ??
+        fail('NOT_FOUND', `trash item \`${id}\` was not found`);
+      if (node.deletedWith !== id) fail('VALIDATION', 'invalid value for `id`: not in the trash');
+      const parent = this.nodes.find((candidate) => candidate.id === node.parentId);
+      const bookOfNode = this.books.find((candidate) => candidate.id === node.bookId);
+      if (bookOfNode?.deletedAt !== null || (parent && parent.deletedAt !== null)) {
+        fail('VALIDATION', 'invalid value for `id`: the place the item came from is in the trash');
+      }
+      const order = this.siblings(node.bookId, node.parentId);
+      order.splice(Math.min(node.position, order.length), 0, node);
+      this.renumber(order);
+    }
+    for (const node of this.nodes) {
+      if (node.deletedWith === id) {
+        node.deletedAt = null;
+        node.deletedWith = null;
+      }
+    }
+    return null;
+  }
+
+  purge(id: string): null {
+    const book = this.books.find((candidate) => candidate.id === id);
+    if (book) {
+      if (book.deletedAt === null) fail('VALIDATION', 'invalid value for `id`: not in the trash');
+      this.nodes = this.nodes.filter((node) => node.bookId !== id);
+      this.books = this.books.filter((candidate) => candidate.id !== id);
+      return null;
+    }
+    const node =
+      this.nodes.find((candidate) => candidate.id === id) ??
+      fail('NOT_FOUND', `trash item \`${id}\` was not found`);
+    if (node.deletedWith !== id) fail('VALIDATION', 'invalid value for `id`: not in the trash');
+    const gone = new Set([id, ...this.subtree(id).map((item) => item.id)]);
+    this.nodes = this.nodes.filter((candidate) => !gone.has(candidate.id));
+    return null;
+  }
+
+  emptyTrash(): number {
+    const count = this.trash().length;
+    const goneBooks = new Set(
+      this.books.filter((book) => book.deletedAt !== null).map((book) => book.id),
+    );
+    this.nodes = this.nodes.filter(
+      (node) => node.deletedAt === null && !goneBooks.has(node.bookId),
+    );
+    this.books = this.books.filter((book) => book.deletedAt === null);
+    return count;
+  }
+
+  /** Atende um comando de conteúdo; `undefined` se o comando não é daqui. */
+  handle(command: string, args: Record<string, unknown>): unknown {
+    const text = (key: string) => args[key] as string;
+    switch (command) {
+      case 'books_list':
+        return this.listBooks();
+      case 'books_create':
+        return this.createBook(args.details as BookDetails);
+      case 'books_update':
+        return this.updateBook(text('id'), args.details as BookDetails);
+      case 'books_set_archived':
+        return this.setBookArchived(text('id'), args.archived as boolean);
+      case 'books_move':
+        return this.moveBook(text('id'), args.index as number);
+      case 'books_delete':
+        return this.deleteBook(text('id'));
+      case 'manuscript_outline':
+        return this.outline(text('bookId'));
+      case 'manuscript_create_node':
+        return this.createNode(text('bookId'), args.node as NewNode);
+      case 'manuscript_update_node':
+        return this.updateNode(text('id'), args.details as NodeDetails);
+      case 'manuscript_move_node':
+        return this.moveNode(text('id'), args.parentId as string | null, args.index as number);
+      case 'manuscript_delete_node':
+        return this.deleteNode(text('id'));
+      case 'trash_list':
+        return this.trash();
+      case 'trash_restore':
+        return this.restore(text('id'));
+      case 'trash_purge':
+        return this.purge(text('id'));
+      case 'trash_empty':
+        return this.emptyTrash();
+      case 'project_check_structure':
+        return this.structureProblems;
+      default:
+        return undefined;
+    }
+  }
+}

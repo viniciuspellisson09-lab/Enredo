@@ -14,8 +14,13 @@ import type {
   DiagnosticsReport,
   ProjectDetails,
   ProjectSummary,
+  StructureProblem,
   Theme,
 } from '@/shared/api';
+
+import { type BookSeed, FakeManuscript } from './fake-manuscript';
+
+export type { BookSeed, NodeSeed } from './fake-manuscript';
 
 export const diagnosticsFixture: DiagnosticsReport = {
   appVersion: '0.1.0',
@@ -69,6 +74,10 @@ export interface FakeCore {
   openLogsFolder?: Handler<null>;
   /** Projetos já existentes na biblioteca simulada. */
   projects?: ProjectSummary[];
+  /** Livros (com a estrutura) já existentes no projeto simulado. */
+  books?: BookSeed[];
+  /** Problemas que a verificação de estrutura do projeto devolve. */
+  structureProblems?: StructureProblem[];
   /** Comandos que falham com o erro indicado, como o núcleo falharia. */
   failures?: Partial<Record<string, CommandError>>;
 }
@@ -92,6 +101,9 @@ export function renderApp({
     created: 0,
   };
   const calls: { command: string; args: unknown }[] = [];
+  // Um único projeto com conteúdo basta para os testes de interface.
+  const manuscript = new FakeManuscript(FAKE_NOW, core.books ?? []);
+  manuscript.structureProblems = core.structureProblems ?? [];
 
   // Biblioteca em memória com as mesmas regras visíveis do núcleo: textos
   // aparados, projeto inexistente devolve NOT_FOUND.
@@ -175,8 +187,11 @@ export function renderApp({
       }
       case 'project_close':
         return null;
-      default:
-        throw new Error(`comando inesperado: ${command}`);
+      default: {
+        const result = manuscript.handle(command, (args ?? {}) as Record<string, unknown>);
+        if (result === undefined) throw new Error(`comando inesperado: ${command}`);
+        return result;
+      }
     }
   });
   // `desktop: false` simula a interface aberta em um navegador, sem o Tauri.

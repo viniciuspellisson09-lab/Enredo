@@ -33,14 +33,14 @@ describe('Projeto', () => {
     );
   });
 
-  it('diz com honestidade que os livros ainda não fazem parte desta etapa', async () => {
-    renderApp({ path, core: { projects: [mares] } });
+  it('mostra os livros e a manutenção do projeto', async () => {
+    const { callsTo } = renderApp({ path, core: { projects: [mares] } });
 
     const livros = await screen.findByRole('region', { name: 'Livros' });
-    expect(livros).toHaveTextContent('entram na próxima etapa');
-    // Nada clicável que ainda não funcione.
-    expect(within(livros).queryByRole('button')).not.toBeInTheDocument();
-    expect(within(livros).queryByRole('link')).not.toBeInTheDocument();
+    expect(await within(livros).findByText('Nenhum livro neste projeto')).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Manutenção' })).toBeInTheDocument();
+    // O conteúdo é pedido pelo id do projeto, sem depender de ele estar aberto.
+    expect(callsTo('books_list')[0]?.args).toEqual({ projectId: mares.id });
   });
 
   it('edita as informações sem sair da tela', async () => {

@@ -5,11 +5,12 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { ProjectFormDialog, useSetProjectArchived } from '@/modules/library';
+import { BooksSection, MaintenanceSection } from '@/modules/manuscript';
 import { commands, queryKeys, type ProjectSummary } from '@/shared/api';
 import { formatDate } from '@/shared/lib/format';
 import { Badge } from '@/shared/ui/badge';
 import { Button } from '@/shared/ui/button';
-import { Page, PageSection } from '@/shared/ui/page';
+import { Page } from '@/shared/ui/page';
 import { ErrorState, LoadingState } from '@/shared/ui/states';
 
 function BackToLibrary() {
@@ -80,12 +81,8 @@ function ProjectDetailsView({ project }: { project: ProjectSummary }) {
         <ErrorState error={setArchived.error} title={t('library.actionError')} />
       ) : null}
 
-      <PageSection id="livros" title={t('project.contentTitle')}>
-        {/* Aviso honesto: a estrutura de livros chega na etapa 1.2. Nenhum controle sem função. */}
-        <p className="rounded-lg border border-dashed border-border px-6 py-8 text-center text-muted-foreground">
-          {t('project.contentPending')}
-        </p>
-      </PageSection>
+      <BooksSection projectId={project.id} />
+      <MaintenanceSection projectId={project.id} />
 
       <ProjectFormDialog open={editing} onOpenChange={setEditing} project={project} />
     </>

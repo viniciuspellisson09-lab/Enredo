@@ -1,4 +1,7 @@
 import type { ProjectDetails } from '@/shared/api';
+import { characterCount } from '@/shared/lib/text';
+
+export { characterCount, truncateCharacters } from '@/shared/lib/text';
 
 /**
  * Limites dos dados de um projeto. São os mesmos do núcleo
@@ -14,16 +17,6 @@ export const PROJECT_LIMITS = {
 export type ProjectField = keyof typeof PROJECT_LIMITS;
 export type ProjectFieldProblem = 'required' | 'tooLong';
 export type ProjectProblems = Partial<Record<ProjectField, ProjectFieldProblem>>;
-
-/** Conta caracteres como o núcleo: por ponto de código, sem as pontas em branco. */
-export function characterCount(value: string): number {
-  return Array.from(value.trim()).length;
-}
-
-/** Corta o texto no limite, sem partir um caractere ao meio. */
-export function truncateCharacters(value: string, max: number): string {
-  return Array.from(value).slice(0, max).join('');
-}
 
 export function validateProjectName(name: string): ProjectFieldProblem | undefined {
   const length = characterCount(name);
