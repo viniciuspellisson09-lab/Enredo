@@ -19,6 +19,9 @@ const buttonVariants = cva(
         secondary: 'bg-secondary text-secondary-foreground hover:bg-secondary/80',
         outline: 'border border-input bg-transparent hover:bg-accent hover:text-accent-foreground',
         ghost: 'hover:bg-accent hover:text-accent-foreground',
+        // Ações sem volta: contorno e texto na cor de alerta, sem preenchimento.
+        destructive:
+          'border border-destructive/70 bg-transparent text-destructive hover:bg-destructive/10',
       },
       size: {
         default: 'h-9 px-4',

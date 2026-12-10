@@ -49,6 +49,11 @@ própria.** Toda leitura e escrita passa por um comando declarado, que delega ao
   `projects` do `app.db` é um índice reconstruível (`Library::reconcile`). Só um projeto fica aberto
   por vez. Uma operação que falha depois de criar uma pasta desfaz apenas essa pasta; nenhuma outra
   é apagada pelo núcleo nesta etapa.
+- `Manuscript` (aplicação) cuida do conteúdo de um projeto: livros, a árvore de partes, capítulos
+  e cenas, a lixeira e o verificador de estrutura. As regras de hierarquia ficam no domínio
+  (`domain/manuscript.rs`); o SQL fica em `infrastructure/manuscript_store.rs`. Cada alteração é
+  uma transação de escrita. `Library::manuscript(id)` entrega o serviço e abre o projeto se
+  preciso, de modo que os comandos de conteúdo não dependem de o projeto já estar aberto.
 - A interface não informa caminhos. O núcleo deriva a pasta do projeto pelo `id` e recusa nomes de
   pasta fora do padrão, mesmo que venham de um catálogo adulterado.
 - `SettingsService<R: SettingsRepository>` lê e grava preferências. Um valor salvo ilegível nunca
@@ -108,7 +113,18 @@ O crate não depende do Tauri, então compila e é testado em qualquer sistema, 
 - `app/`: provedores, portão de inicialização, sincronização de tema, rotas e shell.
 - `app/modules.ts`: registro de módulos. A barra lateral mostra só o que está registrado.
 - `modules/<nome>/`: telas e hooks de cada módulo. Hoje: `library` (Biblioteca, tela inicial),
-  `project` (tela de um projeto, dentro da Biblioteca na navegação) e `settings`.
+  `project` (tela de um projeto, dentro da Biblioteca na navegação), `manuscript` (livros do
+  projeto, estrutura de um livro e lixeira) e `settings`.
+- Rotas do projeto: `/projects/$projectId` (projeto), `.../books/$bookId` (estrutura do livro)
+  e `.../trash` (lixeira). As três ficam sob uma rota-mãe; `project_close` só é chamado ao sair
+  dela, não ao trocar de tela dentro do projeto.
+- Estrutura do livro: as regras de movimento (para onde um item vai com cada comando ou ao ser
+  solto) são funções puras em `modules/manuscript/structure.ts`, testadas sem interface. A tela
+  oferece os mesmos movimentos por menu, por teclado (Alt + setas) e por arrastar e soltar
+  (`@dnd-kit/core`, só o núcleo da biblioteca). Quem valida é sempre o núcleo em Rust.
+- Excluir livro, parte, capítulo ou cena não pede confirmação, porque vai para a lixeira e a
+  tela oferece "Desfazer". Apagar de vez e esvaziar a lixeira pedem confirmação, com o foco
+  inicial em "Cancelar".
 - Depois de qualquer alteração, a Biblioteca relê a lista do núcleo em vez de presumir o
   resultado. Entrar na tela de um projeto chama `project_open`; sair dela chama `project_close`.
 

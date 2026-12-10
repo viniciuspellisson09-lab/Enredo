@@ -153,6 +153,13 @@ a pasta inalterada depois de renomear, a segunda pasta depois de duplicar, o avi
 tirada do lugar e a volta do projeto quando ela retorna, e a permanência de tudo depois de fechar e
 reabrir o aplicativo.
 
+### Verificação no Windows (CI do GitHub)
+
+Execução 48457345682 do CI, no commit `eec098d`, concluída com sucesso em Linux e Windows. No
+Windows: compilação com MSVC, 64 testes Rust, instalador NSIS gerado (artefato
+`enredo-instalador-windows`, cerca de 4,3 MB) e 16 testes de ponta a ponta passando, incluindo
+o de instância única, que só roda lá.
+
 ### Não verificado
 
 - Uso manual no Windows do autor. O próximo instalador para teste está previsto para o fim da
@@ -174,3 +181,69 @@ reabrir o aplicativo.
 
 Etapa 1.2: livros e estrutura do manuscrito (partes, capítulos e cenas), com lixeira e verificador
 de estrutura.
+
+## FASE 1, etapa 1.2: Livros e estrutura (2026-12-10)
+
+### O que foi feito
+
+- **Dados.** Migração `project/0003_manuscript_structure`: tabelas `books` e `manuscript_nodes`
+  (árvore de parte, capítulo e cena), com exclusão lógica (`deleted_at`, `deleted_with`).
+- **Núcleo.** `Manuscript` (`application/manuscript.rs`): livros (criar, editar, ordenar,
+  arquivar, excluir), estrutura (criar, editar título e resumo, mover e trocar de pai, excluir),
+  lixeira (listar, restaurar, apagar de vez, esvaziar) e verificador de estrutura. Regras de
+  hierarquia em `domain/manuscript.rs`. Cada alteração roda em transação de escrita.
+- **Casca.** Dezesseis comandos (`books_*`, `manuscript_*`, `trash_*`, `project_check_structure`),
+  todos com `projectId`, declarados, registrados e concedidos. Onze tipos novos exportados para o
+  TypeScript.
+- **Interface.** Tela do projeto com a lista de livros e a seção Manutenção (lixeira e verificação
+  de estrutura). Tela de estrutura do livro, com criação, edição e ordem por menu, por teclado
+  (Alt + setas) e por arrastar e soltar. Tela da lixeira. Variante de botão para ações sem volta.
+- **Dependência nova.** `@dnd-kit/core` 6.3.1 (licença MIT), só para arrastar e soltar. É só o
+  núcleo da biblioteca; a lógica de onde cada item pode ser solto é do próprio Enredo
+  (`modules/manuscript/structure.ts`). Não é dependência comercial nem serviço externo.
+
+### Testes executados
+
+| Verificação                                                   | Onde   | Resultado                                                |
+| ------------------------------------------------------------- | ------ | -------------------------------------------------------- |
+| `cargo test --workspace`                                      | Linux  | 96 passaram (77 + 9 do núcleo, 10 da casca)              |
+| `cargo clippy --workspace --all-targets -- -D warnings`       | Linux  | Sem avisos                                               |
+| `cargo clippy --target x86_64-pc-windows-gnu -p enredo`       | Linux  | Sem avisos (checagem de tipos para Windows)              |
+| `cargo fmt --check`, `cargo deny check`                       | Linux  | Passaram                                                 |
+| `pnpm format:check`, `pnpm lint`, `pnpm typecheck`            | Linux  | Passaram                                                 |
+| `pnpm test`                                                   | Linux  | 163 passaram (49 novos nesta etapa)                      |
+| `pnpm e2e` (binário real, SQLite real)                        | Linux  | 30 passaram, 1 ignorado (instância única, só no Windows) |
+| CI no Windows (compilação, testes, instalador, ponta a ponta) | GitHub | Ver "Verificação no Windows" abaixo                      |
+
+O roteiro de ponta a ponta novo (`e2e/specs/manuscript.e2e.ts`, 15 testes) cria dois livros e
+muda a ordem deles; monta uma estrutura com parte, capítulos e cenas; edita título e resumo;
+reordena pelo teclado conferindo que o foco fica no item e que Alt+← não vira "voltar"; arrasta
+com ações reais de ponteiro (capítulo entre capítulos, cena para outro capítulo, capítulo para
+dentro de uma parte) e confere que soltar em lugar inválido não muda nada; exclui, desfaz,
+restaura pela lixeira, apaga de vez com confirmação; roda a verificação de estrutura; e confere
+tudo depois de fechar e reabrir o aplicativo.
+
+### Não verificado
+
+- Arrastar e soltar com mouse físico e com tela de toque. O teste usa as ações de ponteiro do
+  WebDriver, que geram os mesmos eventos de um mouse, mas não é uma pessoa arrastando.
+- Livros com milhares de itens. A lista da estrutura não é virtualizada; as metas de desempenho
+  da seção 11 do plano são conferidas na etapa 1.8.
+- Leitor de tela. Os itens têm rótulo com tipo e título e os movimentos existem por teclado e por
+  menu, mas o resultado de um movimento ainda não é anunciado em voz. Fica para a revisão de
+  acessibilidade da etapa 1.8.
+
+### Problemas conhecidos e limites desta etapa
+
+- Capítulos e cenas ainda não têm texto: clicar em um item abre a edição de título e resumo. O
+  editor entra na etapa 1.3, e o clique passará a abrir o texto.
+- Arrastar e soltar só existe na estrutura do livro. A ordem dos livros muda pelo menu.
+- Não há seleção múltipla nem mover item de um livro para outro.
+- A lixeira não é esvaziada sozinha: os itens ficam lá até serem apagados de vez.
+- No Linux, o WebDriver do WebKit não devolve o texto de elementos cortados com reticências, e o
+  teste confere o resumo pelo conteúdo da linha. Não afeta o aplicativo.
+
+### Próximos passos
+
+Etapa 1.3: editor de texto (Tiptap), protocolo de salvamento com `revision`, contagens e o teste
+prático do corretor ortográfico do Windows. Ao fim dela sai um instalador para teste.

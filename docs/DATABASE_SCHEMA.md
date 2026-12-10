@@ -1,6 +1,6 @@
 # Esquema do banco de dados
 
-Descreve o esquema **implementado**. Última atualização: FASE 1, etapa 1.1.
+Descreve o esquema **implementado**. Última atualização: FASE 1, etapa 1.2.
 
 ## Bancos
 
@@ -23,8 +23,9 @@ renomeado.
 - Datas em texto ISO 8601, UTC, largura fixa: `2026-12-09T20:25:53.123Z`. A ordenação textual
   coincide com a cronológica.
 - Tabelas `STRICT`, com `CHECK` para enumerações e JSON.
-- `revision` inteiro em registros editáveis (a partir da FASE 1).
-- `deleted_at` para exclusão lógica de conteúdo do escritor (a partir da FASE 1).
+- `revision` inteiro em registros de texto editável (entra com o editor, na etapa 1.3).
+- `deleted_at` para exclusão lógica de conteúdo do escritor: o item fica na lixeira do
+  projeto até ser restaurado ou apagado de vez.
 - Chaves estrangeiras com `ON DELETE RESTRICT`, salvo filhos estritamente dependentes.
 - Em toda conexão: `foreign_keys=ON`, `journal_mode=WAL`, `synchronous=FULL`,
   `busy_timeout=5000`.
@@ -85,6 +86,63 @@ Tabela de linha única com a identidade do projeto.
 | `archived_at`    | TEXT    | Nulo ou data (migração `project/0002`)   |
 
 Limites validados no domínio: nome até 120 caracteres, gênero até 80, descrição até 2000.
+
+### `books` (migração `project/0003_manuscript_structure`)
+
+Os livros de um projeto, em ordem.
+
+| Coluna        | Tipo    | Regra                                                   |
+| ------------- | ------- | ------------------------------------------------------- |
+| `id`          | TEXT    | Chave primária (UUID v7)                                |
+| `title`       | TEXT    | `CHECK (length(trim(title)) > 0)`                       |
+| `subtitle`    | TEXT    | Padrão `''`                                             |
+| `genre`       | TEXT    | Padrão `''`                                             |
+| `description` | TEXT    | Padrão `''`                                             |
+| `position`    | INTEGER | Ordem entre os livros que não estão na lixeira, de zero |
+| `archived_at` | TEXT    | Preenchido quando o livro está arquivado                |
+| `deleted_at`  | TEXT    | Preenchido quando o livro está na lixeira               |
+| `created_at`  | TEXT    | Data ISO 8601 em UTC                                    |
+| `updated_at`  | TEXT    | Data ISO 8601 em UTC                                    |
+
+Limites validados no domínio: título e subtítulo até 200 caracteres, gênero até 80, descrição
+até 2000.
+
+### `manuscript_nodes` (migração `project/0003_manuscript_structure`)
+
+A estrutura de cada livro, como árvore: parte, capítulo e cena (decisão D6).
+
+| Coluna         | Tipo    | Regra                                                                 |
+| -------------- | ------- | --------------------------------------------------------------------- |
+| `id`           | TEXT    | Chave primária (UUID v7)                                              |
+| `book_id`      | TEXT    | Referência a `books`, `ON DELETE RESTRICT`                            |
+| `parent_id`    | TEXT    | Nulo na raiz do livro; referência a `manuscript_nodes`, `RESTRICT`    |
+| `kind`         | TEXT    | `part`, `chapter` ou `scene`                                          |
+| `title`        | TEXT    | Padrão `''` (um item pode ficar sem título)                           |
+| `summary`      | TEXT    | Padrão `''`                                                           |
+| `position`     | INTEGER | Ordem entre os irmãos que não estão na lixeira, de zero               |
+| `deleted_at`   | TEXT    | Preenchido quando o item está na lixeira                              |
+| `deleted_with` | TEXT    | `id` do item cuja exclusão levou este junto (ele mesmo, pai ou livro) |
+| `created_at`   | TEXT    | Data ISO 8601 em UTC                                                  |
+| `updated_at`   | TEXT    | Data ISO 8601 em UTC                                                  |
+
+Regras no banco (`CHECK`): um item não é pai de si mesmo; parte só fica na raiz; cena sempre tem
+pai; `deleted_at` e `deleted_with` são preenchidos juntos. Índices por
+`(book_id, parent_id, position)` e por `deleted_with`.
+
+Regras no domínio (o SQLite não as expressa em `CHECK`): capítulo fica na raiz ou dentro de
+parte; cena fica dentro de capítulo; pai e filho são do mesmo livro; título até 200 caracteres
+e resumo até 2000. O texto de capítulos e cenas ainda não existe: entra na etapa 1.3, em tabela
+própria.
+
+**Lixeira.** Excluir marca o item e tudo o que há dentro com a mesma `deleted_with`; os irmãos
+que ficam são renumerados. Restaurar desfaz a marca do grupo e devolve o item à posição antiga
+(ou ao fim, se a lista encolheu); é recusado enquanto o pai ou o livro estiver na lixeira.
+Apagar de vez remove as linhas, das cenas para as partes.
+
+**Verificador de estrutura.** `Manuscript::check_structure` lê todas as linhas e aponta: livro
+ou pai inexistente, pai de outro livro, tipo em lugar não permitido, tipo desconhecido, ciclo,
+item visível dentro de item na lixeira e ordem com salto ou repetição. Só lê; roda ao abrir o
+projeto (o resultado vai para o log) e pelo botão na tela do projeto.
 
 ## Migrações
 

@@ -140,7 +140,7 @@ function ConfirmDialog({
               {t('states.cancel')}
             </Button>
           </DialogClose>
-          <Button disabled={pending} onClick={onConfirm}>
+          <Button variant="destructive" disabled={pending} onClick={onConfirm}>
             {pending ? pendingLabel : confirmLabel}
           </Button>
         </DialogFooter>

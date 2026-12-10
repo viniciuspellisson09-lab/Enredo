@@ -26,9 +26,17 @@ Mudanças visíveis de cada versão. O formato segue o
 - Biblioteca de projetos, agora a tela inicial: criar, abrir, editar informações, duplicar, arquivar
   e desarquivar. Cada projeto fica em uma pasta própria, com o seu banco de dados. O Diagnóstico
   mostra onde os projetos estão guardados.
-- Tela do projeto, com nome, descrição, gênero e datas. Livros e capítulos chegam em seguida.
+- Tela do projeto, com nome, descrição, gênero e datas.
 - Aviso quando a pasta de um projeto saiu do lugar. Nada é apagado, e o projeto reaparece quando a
   pasta volta.
+
+- Livros dentro de cada projeto: criar, editar, mudar a ordem, arquivar e excluir.
+- Estrutura de cada livro em partes, capítulos e cenas, com título e resumo. A ordem muda pelo
+  menu de cada item, pelo teclado (Alt + setas) ou arrastando pela alça.
+- Lixeira do projeto: o que é excluído vai para lá com tudo o que há dentro, pode ser desfeito na
+  hora ou restaurado depois, e só é apagado de vez com confirmação.
+- Verificação de estrutura na tela do projeto, que confere se capítulos e cenas estão no lugar
+  certo sem alterar nada.
 
 ### Alterado
 

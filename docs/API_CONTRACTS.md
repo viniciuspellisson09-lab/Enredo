@@ -139,3 +139,85 @@ descrição acima de 2000 falham com `VALIDATION`. Um `id` desconhecido falha co
 
 Só um projeto fica aberto por vez: abrir outro fecha o anterior. Não existe ainda comando para
 excluir um projeto; ele entra na etapa 1.5, com o backup final.
+
+### Livros, estrutura e lixeira (FASE 1, etapa 1.2)
+
+Todos estes comandos recebem `projectId`. O núcleo abre o projeto se ele ainda não estiver
+aberto, então o resultado não depende da ordem entre `project_open` e `project_close`.
+
+```ts
+type BookDetails = { title: string; subtitle: string; genre: string; description: string };
+
+type Book = BookDetails & {
+  id: string;
+  position: number; // ordem entre os livros do projeto
+  archivedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+  partCount: number; // itens fora da lixeira
+  chapterCount: number;
+  sceneCount: number;
+};
+
+type NodeKind = 'part' | 'chapter' | 'scene';
+type NewNode = { kind: NodeKind; parentId: string | null; title: string };
+type NodeDetails = { title: string; summary: string };
+
+type ManuscriptNode = {
+  id: string;
+  bookId: string;
+  parentId: string | null; // null: raiz do livro
+  kind: NodeKind;
+  title: string; // pode ser vazio
+  summary: string;
+  position: number; // ordem entre os irmãos
+  createdAt: string;
+  updatedAt: string;
+};
+
+type BookOutline = { book: Book; nodes: ManuscriptNode[] }; // nodes em ordem de leitura
+
+type TrashItem = {
+  id: string;
+  kind: 'book' | NodeKind;
+  title: string;
+  deletedAt: string;
+  bookId: string;
+  bookTitle: string;
+  parentTitle: string | null; // de onde o item saiu, se tinha pai
+  descendantCount: number; // quantos itens foram junto
+  restorable: boolean; // false enquanto o pai ou o livro estiver na lixeira
+};
+
+type StructureProblem = { kind: StructureProblemKind; nodeId: string };
+```
+
+Hierarquia: parte só na raiz; capítulo na raiz ou em uma parte; cena só em um capítulo. Pai e
+filho são do mesmo livro. Título de livro vazio ou acima de 200 caracteres, título de item
+acima de 200 e resumo acima de 2000 falham com `VALIDATION`, assim como qualquer posição fora
+da hierarquia. Um `id` desconhecido ou que está na lixeira falha com `NOT_FOUND`.
+
+| Comando                                                    | Devolve              | Efeito                                                                                       |
+| ---------------------------------------------------------- | -------------------- | -------------------------------------------------------------------------------------------- |
+| `books_list({ projectId })`                                | `Book[]`             | Livros fora da lixeira, em ordem, com a contagem de partes, capítulos e cenas.               |
+| `books_create({ projectId, details })`                     | `Book`               | Cria o livro no fim da lista.                                                                |
+| `books_update({ projectId, id, details })`                 | `Book`               | Altera título, subtítulo, gênero e descrição.                                                |
+| `books_set_archived({ projectId, id, archived })`          | `Book`               | Arquiva ou desarquiva. Não muda a ordem nem o conteúdo.                                      |
+| `books_move({ projectId, id, index })`                     | `Book[]`             | Leva o livro à posição `index` (limitada ao fim) e devolve a lista na nova ordem.            |
+| `books_delete({ projectId, id })`                          | `null`               | Manda o livro e toda a estrutura dele para a lixeira.                                        |
+| `manuscript_outline({ projectId, bookId })`                | `BookOutline`        | O livro e a estrutura, em ordem de leitura.                                                  |
+| `manuscript_create_node({ projectId, bookId, node })`      | `ManuscriptNode`     | Cria parte, capítulo ou cena no fim do lugar indicado.                                       |
+| `manuscript_update_node({ projectId, id, details })`       | `ManuscriptNode`     | Altera título e resumo.                                                                      |
+| `manuscript_move_node({ projectId, id, parentId, index })` | `ManuscriptNode`     | Reordena ou troca de pai. `index` é contado sem o item movido. O que está dentro vai junto.  |
+| `manuscript_delete_node({ projectId, id })`                | `null`               | Manda o item e tudo o que há dentro para a lixeira.                                          |
+| `trash_list({ projectId })`                                | `TrashItem[]`        | O que foi excluído, um item por exclusão, do mais recente para o mais antigo.                |
+| `trash_restore({ projectId, id })`                         | `null`               | Devolve o item e o que foi junto. `VALIDATION` se o pai ou o livro ainda estiver na lixeira. |
+| `trash_purge({ projectId, id })`                           | `null`               | Apaga de vez um item da lixeira e o que há dentro. Sem volta: a interface pede confirmação.  |
+| `trash_empty({ projectId })`                               | `number`             | Apaga de vez tudo o que está na lixeira; devolve quantos itens da lista foram apagados.      |
+| `project_check_structure({ projectId })`                   | `StructureProblem[]` | Confere a estrutura inteira do projeto. Só lê. Lista vazia significa nenhum problema.        |
+
+`StructureProblemKind`: `MISSING_BOOK`, `MISSING_PARENT`, `PARENT_IN_ANOTHER_BOOK`,
+`INVALID_PLACEMENT`, `UNKNOWN_KIND`, `CYCLE`, `PARENT_IN_TRASH`, `POSITION_OUT_OF_SEQUENCE`.
+
+Toda alteração roda em uma transação de escrita (`BEGIN IMMEDIATE`): ou vale inteira, ou não
+muda nada.

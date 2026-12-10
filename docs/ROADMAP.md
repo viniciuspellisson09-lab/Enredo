@@ -58,7 +58,7 @@ documentação atualizada e CI verde no Windows.
 | Etapa | Entrega                                                                                       | Estado       |
 | ----- | --------------------------------------------------------------------------------------------- | ------------ |
 | 1.1   | Biblioteca e projetos: criar, abrir, editar, duplicar, arquivar; catálogo reconstruível       | Concluída    |
-| 1.2   | Livros e estrutura: partes, capítulos e cenas, reordenação, lixeira, verificador de estrutura | Não iniciada |
+| 1.2   | Livros e estrutura: partes, capítulos e cenas, reordenação, lixeira, verificador de estrutura | Concluída    |
 | 1.3   | Editor (Tiptap), protocolo de salvamento, contagens, teste do corretor. Instalador para teste | Não iniciada |
 | 1.4   | Histórico de versões                                                                          | Não iniciada |
 | 1.5   | Backup `.enredo`, restauração e exclusão de projeto. Instalador para teste                    | Não iniciada |
@@ -68,13 +68,29 @@ documentação atualizada e CI verde no Windows.
 
 ### Etapa 1.1: verificação
 
-| Critério                                                             | Verificação                             | Resultado                |
-| -------------------------------------------------------------------- | --------------------------------------- | ------------------------ |
-| Criar, editar, arquivar, duplicar e abrir projetos                   | Testes do núcleo e ponta a ponta        | Passou (Linux)           |
-| Cada projeto tem pasta e banco próprios; a cópia é independente      | Testes do núcleo e ponta a ponta        | Passou (Linux)           |
-| Os projetos persistem depois de reiniciar o aplicativo               | Ponta a ponta                           | Passou (Linux)           |
-| Catálogo perdido ou divergente é reconstruído a partir das pastas    | Testes do núcleo                        | Passou                   |
-| Pasta ausente: aviso, nenhum arquivo apagado, retorno automático     | Testes do núcleo e ponta a ponta        | Passou (Linux)           |
-| Bancos da FASE 0 são atualizados sem perda, com backup               | Testes do núcleo                        | Passou                   |
-| A interface não envia caminhos; catálogo adulterado não sai da pasta | Teste do núcleo                         | Passou                   |
-| Tudo acima no Windows                                                | CI (compilação, testes e ponta a ponta) | Ver `DEVELOPMENT_LOG.md` |
+| Critério                                                             | Verificação                             | Resultado               |
+| -------------------------------------------------------------------- | --------------------------------------- | ----------------------- |
+| Criar, editar, arquivar, duplicar e abrir projetos                   | Testes do núcleo e ponta a ponta        | Passou (Linux)          |
+| Cada projeto tem pasta e banco próprios; a cópia é independente      | Testes do núcleo e ponta a ponta        | Passou (Linux)          |
+| Os projetos persistem depois de reiniciar o aplicativo               | Ponta a ponta                           | Passou (Linux)          |
+| Catálogo perdido ou divergente é reconstruído a partir das pastas    | Testes do núcleo                        | Passou                  |
+| Pasta ausente: aviso, nenhum arquivo apagado, retorno automático     | Testes do núcleo e ponta a ponta        | Passou (Linux)          |
+| Bancos da FASE 0 são atualizados sem perda, com backup               | Testes do núcleo                        | Passou                  |
+| A interface não envia caminhos; catálogo adulterado não sai da pasta | Teste do núcleo                         | Passou                  |
+| Tudo acima no Windows                                                | CI (compilação, testes e ponta a ponta) | Passou (CI, 2026-12-10) |
+
+### Etapa 1.2: verificação
+
+| Critério                                                              | Verificação                             | Resultado                |
+| --------------------------------------------------------------------- | --------------------------------------- | ------------------------ |
+| Criar, editar, ordenar, arquivar e excluir livros                     | Testes do núcleo, de interface e E2E    | Passou (Linux)           |
+| Criar partes, capítulos e cenas; editar título e resumo               | Testes do núcleo, de interface e E2E    | Passou (Linux)           |
+| A hierarquia é garantida pelo núcleo e pelo banco                     | Testes do núcleo                        | Passou                   |
+| Reordenar por menu e por teclado, sem perder o foco                   | Testes de interface e E2E               | Passou (Linux)           |
+| Reordenar por arrastar e soltar; soltura inválida não muda nada       | E2E, com ações reais de ponteiro        | Passou (Linux)           |
+| Excluir vai para a lixeira, com o que há dentro; desfazer e restaurar | Testes do núcleo, de interface e E2E    | Passou (Linux)           |
+| Apagar de vez e esvaziar a lixeira pedem confirmação                  | Testes de interface e E2E               | Passou (Linux)           |
+| O verificador encontra cada tipo de problema e não altera nada        | Testes do núcleo                        | Passou                   |
+| Projetos da etapa 1.1 ganham as tabelas novas sem perda, com backup   | Teste do núcleo                         | Passou                   |
+| A estrutura persiste depois de reiniciar o aplicativo                 | E2E                                     | Passou (Linux)           |
+| Tudo acima no Windows                                                 | CI (compilação, testes e ponta a ponta) | Ver `DEVELOPMENT_LOG.md` |

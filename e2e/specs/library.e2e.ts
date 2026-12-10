@@ -79,7 +79,7 @@ describe('biblioteca de projetos', () => {
     await expect($('main')).toHaveText(
       expect.stringContaining('Três irmãs voltam à casa da avó, no litoral.'),
     );
-    await expect($('#livros')).toHaveText(expect.stringContaining('entram na próxima etapa'));
+    await expect($('#livros')).toHaveText(expect.stringContaining('Nenhum livro neste projeto'));
     await capture('projeto');
 
     await $('main a[href$="#/"]').click();
