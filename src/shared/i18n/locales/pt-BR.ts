@@ -154,6 +154,8 @@ export const ptBR = {
       chapters_other: '{{count}} capítulos',
       scenes_one: '{{count}} cena',
       scenes_other: '{{count}} cenas',
+      words_one: '{{formatted}} palavra',
+      words_other: '{{formatted}} palavras',
     },
     card: {
       actions: 'Ações de {{title}}',
@@ -223,6 +225,8 @@ export const ptBR = {
       moveIn: 'Mover para dentro da parte acima',
       moveOut: 'Mover para fora da parte',
       delete: 'Mover para a lixeira',
+      words_one: '{{formatted}} palavra',
+      words_other: '{{formatted}} palavras',
     },
     form: {
       createTitle: {
@@ -248,6 +252,84 @@ export const ptBR = {
         titleTooLong: 'O título pode ter até {{max}} caracteres.',
         summaryTooLong: 'O resumo pode ter até {{max}} caracteres.',
       },
+    },
+  },
+  writing: {
+    back: 'Voltar à estrutura',
+    loading: 'Abrindo o texto…',
+    loadError: 'Não foi possível abrir o texto',
+    placeholder: 'Comece a escrever…',
+    editorLabel: 'Texto de {{title}}',
+    integrity:
+      'A verificação deste texto não confere com o que está gravado. Ele foi aberto como está; confira o conteúdo. Ao salvar, a verificação é refeita.',
+    outline: {
+      label: 'Estrutura do livro',
+    },
+    missing: {
+      title: 'Este item não está mais no livro',
+      description: 'Ele pode ter ido para a lixeira. Escolha outro texto na estrutura ao lado.',
+    },
+    noText: {
+      part: 'Partes agrupam capítulos e não têm texto próprio. Escolha um capítulo:',
+      chapter: 'Este capítulo está dividido em cenas, e o texto fica em cada cena. Escolha uma:',
+    },
+    toolbar: {
+      label: 'Formatação',
+      bold: 'Negrito',
+      italic: 'Itálico',
+      underline: 'Sublinhado',
+      heading1: 'Título 1',
+      heading2: 'Título 2',
+      heading3: 'Título 3',
+      quote: 'Citação',
+      bulletList: 'Lista com marcadores',
+      orderedList: 'Lista numerada',
+      undo: 'Desfazer',
+      redo: 'Refazer',
+    },
+    save: {
+      nothingYet: 'Nada escrito ainda',
+      savedAt: 'Salvo às {{time}}',
+      dirty: 'Alterações não salvas',
+      saving: 'Salvando…',
+      error: 'Erro ao salvar',
+      errorHint:
+        'O texto continua na tela e o Enredo tenta de novo sozinho. Se quiser, copie o texto por segurança.',
+      conflict: 'Duas versões do texto',
+      retryNow: 'Tentar agora',
+      copy: 'Copiar texto',
+      copied: 'Texto copiado',
+      copyFailed: 'Não foi possível copiar',
+    },
+    counts: {
+      // Em português, zero usa a forma de "um" nas regras de plural; aqui fica no plural.
+      words_zero: '{{formatted}} palavras',
+      words_one: '{{formatted}} palavra',
+      words_other: '{{formatted}} palavras',
+      chars_zero: '{{formatted}} caracteres',
+      chars_one: '{{formatted}} caractere',
+      chars_other: '{{formatted}} caracteres',
+      hint: 'Contagem do último salvamento',
+    },
+    conflict: {
+      title: 'Este texto foi alterado em outro lugar',
+      description:
+        'Depois que você abriu este texto, outra versão dele foi gravada. Nada foi sobrescrito. Escolha qual versão fica; a outra será descartada.',
+      local: 'Versão nesta tela',
+      stored: 'Versão gravada',
+      storedAt: 'Versão gravada às {{time}}',
+      empty: 'Sem texto',
+      loading: 'Carregando a versão gravada…',
+      loadError: 'Não foi possível ler a versão gravada',
+      keepLocal: 'Ficar com a desta tela',
+      useStored: 'Usar a gravada',
+    },
+    leave: {
+      title: 'O texto ainda não foi salvo',
+      description:
+        'Não foi possível gravar as últimas alterações. Se sair agora, elas serão perdidas. Você pode ficar e tentar de novo, ou copiar o texto antes de sair.',
+      stay: 'Ficar no texto',
+      leave: 'Sair sem salvar',
     },
   },
   trash: {

@@ -1,4 +1,4 @@
-import type { BookSeed } from './fake-manuscript';
+import type { BookSeed, NodeSeed } from './fake-manuscript';
 
 /**
  * Livro de exemplo com estrutura completa, em ordem de leitura:
@@ -11,9 +11,20 @@ import type { BookSeed } from './fake-manuscript';
  *   - O sótão
  *     - A carta
  * - Epílogo (capítulo na raiz)
+ *
+ * `texts` dá texto já salvo a itens, pelo id (um parágrafo por linha).
  */
-export function maresBook(): BookSeed {
-  return {
+export function maresBook(texts: Record<string, string> = {}): BookSeed {
+  const withTexts = (nodes: NodeSeed[]): NodeSeed[] =>
+    nodes.map((node) => {
+      const text = texts[node.id];
+      return {
+        ...node,
+        ...(text === undefined ? {} : { text }),
+        ...(node.children ? { children: withTexts(node.children) } : {}),
+      };
+    });
+  const book = {
     id: 'livro-mares',
     title: 'A Casa das Marés',
     subtitle: 'Volume um',
@@ -45,7 +56,8 @@ export function maresBook(): BookSeed {
       },
       { id: 'epilogo', kind: 'chapter', title: 'Epílogo' },
     ],
-  };
+  } satisfies BookSeed;
+  return { ...book, nodes: withTexts(book.nodes) };
 }
 
 /** Segundo livro, vazio. */

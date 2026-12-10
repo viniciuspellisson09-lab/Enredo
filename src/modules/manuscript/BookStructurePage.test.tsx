@@ -132,7 +132,8 @@ describe('Estrutura do livro', () => {
     const { user, callsTo } = start();
 
     const list = await structureList();
-    await user.click(within(list).getByRole('button', { name: 'Capítulo: O sótão' }));
+    const menu = await openMenu(user, 'O sótão');
+    await user.click(within(menu).getByRole('menuitem', { name: 'Editar título e resumo' }));
     const dialog = await screen.findByRole('dialog', { name: 'Editar capítulo' });
     const title = within(dialog).getByLabelText('Título');
     expect(title).toHaveValue('O sótão');
@@ -154,8 +155,8 @@ describe('Estrutura do livro', () => {
     const { user, callsTo } = start();
 
     const list = await structureList();
-    await user.click(within(list).getByRole('button', { name: 'Cena: A carta' }));
-    const dialog = await screen.findByRole('dialog', { name: 'Editar cena' });
+    await user.click(within(list).getByRole('button', { name: 'Parte: Parte Um' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Editar parte' });
     const title = within(dialog).getByLabelText('Título');
     fireEvent.change(title, { target: { value: 'a'.repeat(201) } });
     await user.click(within(dialog).getByRole('button', { name: 'Salvar' }));
@@ -164,6 +165,37 @@ describe('Estrutura do livro', () => {
       await within(dialog).findByText('O título pode ter até 200 caracteres.'),
     ).toBeInTheDocument();
     expect(callsTo('manuscript_update_node')).toHaveLength(0);
+  });
+
+  it('abre o texto de capítulos e cenas ao clicar no item', async () => {
+    const { user, router } = start();
+
+    const list = await structureList();
+    await user.click(within(list).getByRole('button', { name: 'Cena: A carta' }));
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe(`${path}/write/carta`);
+    });
+    expect(await screen.findByRole('textbox', { name: 'Texto de A carta' })).toBeInTheDocument();
+  });
+
+  it('mostra as palavras de cada item, somando as das cenas', async () => {
+    renderApp({
+      path,
+      core: {
+        projects: [mares],
+        books: [maresBook({ estacao: 'Um dois três.', casa: 'Quatro cinco.', epilogo: 'Fim.' })],
+      },
+    });
+
+    const list = await structureList();
+    const row = (label: string) =>
+      within(list).getByRole('button', { name: label }).closest('li') as HTMLElement;
+    expect(within(row('Cena: A estação')).getByText('3 palavras')).toBeInTheDocument();
+    expect(within(row('Capítulo: A chegada')).getByText('5 palavras')).toBeInTheDocument();
+    expect(within(row('Parte: Parte Um')).getByText('5 palavras')).toBeInTheDocument();
+    expect(within(row('Capítulo: Epílogo')).getByText('1 palavra')).toBeInTheDocument();
+    expect(within(row('Capítulo: Prólogo')).queryByText(/palavra/)).toBeNull();
+    expect(screen.getByText(/· 6 palavras/)).toBeInTheDocument();
   });
 
   it('move pelo menu e só oferece os movimentos que existem', async () => {

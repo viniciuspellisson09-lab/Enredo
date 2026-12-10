@@ -2,7 +2,15 @@ import { describe, expect, it } from 'vitest';
 
 import type { ManuscriptNode, NodeKind } from '@/shared/api';
 
-import { canBeInside, depthOf, dropTarget, isSamePlace, moveTarget } from './structure';
+import {
+  canBeInside,
+  depthOf,
+  dropTarget,
+  holdsText,
+  isSamePlace,
+  moveTarget,
+  wordTotals,
+} from './structure';
 
 /**
  * Livro de exemplo, em ordem de leitura:
@@ -179,5 +187,35 @@ describe('soltar ao arrastar', () => {
     // Soltar a cena logo depois da vizinha de cima não muda nada.
     const same = dropTarget(nodes, 'c2', 'c1', 'after');
     expect(same && isSamePlace(nodes, 'c2', same)).toBe(true);
+  });
+});
+
+describe('texto e contagens', () => {
+  it('só cenas e capítulos sem cenas guardam texto', () => {
+    const byId = new Map(nodes.map((item) => [item.id, item]));
+    const holds = (id: string) => {
+      const item = byId.get(id);
+      if (!item) throw new Error(id);
+      return holdsText(nodes, item);
+    };
+    expect(holds('c1')).toBe(true);
+    expect(holds('cap3')).toBe(true);
+    expect(holds('epilogo')).toBe(true);
+    expect(holds('cap1')).toBe(false);
+    expect(holds('parte1')).toBe(false);
+    expect(holds('parte2')).toBe(false);
+  });
+
+  it('soma as palavras de cada item com as dos itens dentro dele', () => {
+    const counted = nodes.map((item) => ({
+      ...item,
+      wordCount: { c1: 100, c2: 50, c3: 7, cap3: 20, epilogo: 3 }[item.id] ?? 0,
+    }));
+    const totals = wordTotals(counted);
+    expect(totals.get('cap1')).toBe(150);
+    expect(totals.get('parte1')).toBe(157);
+    expect(totals.get('parte2')).toBe(20);
+    expect(totals.get('epilogo')).toBe(3);
+    expect(totals.get('prologo')).toBe(0);
   });
 });

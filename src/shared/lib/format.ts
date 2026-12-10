@@ -36,3 +36,15 @@ const OS_NAMES: Record<string, string> = {
 export function formatSystem(os: string, arch: string): string {
   return `${OS_NAMES[os] ?? os} (${arch})`;
 }
+
+/** Hora e minuto, por exemplo `14:05`. Vazio se a data for inválida. */
+export function formatTime(iso: string): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return '';
+  return new Intl.DateTimeFormat(LOCALE, { hour: '2-digit', minute: '2-digit' }).format(date);
+}
+
+/** Número com separador de milhar, por exemplo `12.345`. */
+export function formatNumber(value: number): string {
+  return new Intl.NumberFormat(LOCALE).format(value);
+}

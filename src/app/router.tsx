@@ -11,6 +11,7 @@ import { LibraryPage } from '@/modules/library';
 import { BookStructurePage, TrashPage } from '@/modules/manuscript';
 import { ProjectPage } from '@/modules/project';
 import { SettingsPage } from '@/modules/settings';
+import { WritingPage } from '@/modules/writing';
 import { commands } from '@/shared/api';
 import { isSettingsSection, type SettingsSection } from '@/shared/navigation';
 
@@ -50,6 +51,12 @@ const bookRoute = createRoute({
   component: BookStructurePage,
 });
 
+const writingRoute = createRoute({
+  getParentRoute: () => projectRoute,
+  path: 'books/$bookId/write/$nodeId',
+  component: WritingPage,
+});
+
 const trashRoute = createRoute({
   getParentRoute: () => projectRoute,
   path: 'trash',
@@ -67,7 +74,7 @@ const settingsRoute = createRoute({
 
 const routeTree = rootRoute.addChildren([
   libraryRoute,
-  projectRoute.addChildren([projectIndexRoute, bookRoute, trashRoute]),
+  projectRoute.addChildren([projectIndexRoute, bookRoute, writingRoute, trashRoute]),
   settingsRoute,
 ]);
 

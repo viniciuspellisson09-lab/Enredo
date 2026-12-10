@@ -74,6 +74,7 @@
 
 @theme inline {
   --font-sans: 'Inter Variable', ui-sans-serif, system-ui, 'Segoe UI', sans-serif;
+  --font-serif: Georgia, Cambria, 'Times New Roman', serif;
   --font-mono: ui-monospace, 'Cascadia Mono', 'Consolas', monospace;
 
   --radius-sm: calc(var(--radius) - 4px);
@@ -144,5 +145,65 @@
       animation-duration: 0.01ms !important;
       transition-duration: 0.01ms !important;
     }
+  }
+}
+
+/* Texto do manuscrito no editor: leitura longa, fonte serifada. */
+@layer components {
+  .enredo-prose {
+    @apply min-h-[50vh] font-serif text-foreground outline-none;
+    font-size: 1.0625rem;
+    line-height: 1.75;
+    overflow-wrap: break-word;
+    hyphens: manual;
+  }
+
+  .enredo-prose > * + * {
+    margin-top: 0.85em;
+  }
+
+  .enredo-prose h1,
+  .enredo-prose h2,
+  .enredo-prose h3 {
+    @apply font-sans font-semibold tracking-tight;
+    line-height: 1.3;
+    margin-top: 1.6em;
+  }
+
+  .enredo-prose h1 {
+    font-size: 1.6em;
+  }
+
+  .enredo-prose h2 {
+    font-size: 1.3em;
+  }
+
+  .enredo-prose h3 {
+    font-size: 1.1em;
+  }
+
+  .enredo-prose > :first-child {
+    margin-top: 0;
+  }
+
+  .enredo-prose blockquote {
+    @apply border-l-2 border-border pl-4 text-muted-foreground italic;
+  }
+
+  .enredo-prose ul {
+    @apply list-disc pl-6;
+  }
+
+  .enredo-prose ol {
+    @apply list-decimal pl-6;
+  }
+
+  .enredo-prose li > * + * {
+    margin-top: 0.35em;
+  }
+
+  .enredo-prose p.is-editor-empty:first-child::before {
+    @apply pointer-events-none float-left h-0 text-muted-foreground;
+    content: attr(data-placeholder);
   }
 }

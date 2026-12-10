@@ -39,6 +39,32 @@ export function depthOf(nodes: readonly ManuscriptNode[]): Map<string, number> {
   return depths;
 }
 
+/**
+ * Diz se o item guarda texto próprio: cenas sempre; capítulos enquanto não
+ * tiverem cenas. Partes só agrupam capítulos.
+ */
+export function holdsText(nodes: readonly ManuscriptNode[], node: ManuscriptNode): boolean {
+  if (node.kind === 'scene') return true;
+  if (node.kind === 'part') return false;
+  return !nodes.some((other) => other.parentId === node.id);
+}
+
+/** Palavras de cada item somadas às dos itens dentro dele. */
+export function wordTotals(nodes: readonly ManuscriptNode[]): Map<string, number> {
+  const totals = new Map(nodes.map((node) => [node.id, node.wordCount]));
+  const byId = new Map(nodes.map((node) => [node.id, node]));
+  for (const node of nodes) {
+    let parent = node.parentId === null ? undefined : byId.get(node.parentId);
+    let guard = 0;
+    while (parent && guard < 8) {
+      totals.set(parent.id, (totals.get(parent.id) ?? 0) + node.wordCount);
+      parent = parent.parentId === null ? undefined : byId.get(parent.parentId);
+      guard += 1;
+    }
+  }
+  return totals;
+}
+
 function siblingsOf(nodes: readonly ManuscriptNode[], parentId: string | null): ManuscriptNode[] {
   return nodes
     .filter((node) => node.parentId === parentId)

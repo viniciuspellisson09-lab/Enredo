@@ -18,10 +18,13 @@ export function DialogContent({
   children,
   title,
   description,
+  hideClose = false,
   ...props
 }: Omit<ComponentProps<typeof DialogPrimitive.Content>, 'title'> & {
   title: string;
   description?: string | undefined;
+  /** Para escolhas obrigatórias: sem o botão de fechar no canto. */
+  hideClose?: boolean;
   children: ReactNode;
 }) {
   const { t } = useTranslation();
@@ -54,12 +57,14 @@ export function DialogContent({
           ) : null}
         </div>
         {children}
-        <DialogPrimitive.Close
-          className="absolute top-4 right-4 rounded-sm p-1 text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
-          aria-label={t('states.close')}
-        >
-          <X aria-hidden="true" className="size-4" />
-        </DialogPrimitive.Close>
+        {hideClose ? null : (
+          <DialogPrimitive.Close
+            className="absolute top-4 right-4 rounded-sm p-1 text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+            aria-label={t('states.close')}
+          >
+            <X aria-hidden="true" className="size-4" />
+          </DialogPrimitive.Close>
+        )}
       </DialogPrimitive.Content>
     </DialogPrimitive.Portal>
   );

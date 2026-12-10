@@ -10,7 +10,7 @@ import {
   type DragEndEvent,
   type DragMoveEvent,
 } from '@dnd-kit/core';
-import { Link, useParams } from '@tanstack/react-router';
+import { Link, useNavigate, useParams } from '@tanstack/react-router';
 import {
   ArrowDown,
   ArrowLeft,
@@ -31,6 +31,7 @@ import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import type { ManuscriptNode, NodeKind } from '@/shared/api';
+import { formatNumber } from '@/shared/lib/format';
 import { cn } from '@/shared/lib/utils';
 import { Button } from '@/shared/ui/button';
 import {
@@ -51,6 +52,7 @@ import {
   dropTarget,
   isSamePlace,
   moveTarget,
+  wordTotals,
   type MoveDirection,
   type Placement,
 } from './structure';
@@ -78,6 +80,8 @@ interface DropIndicator {
 }
 
 interface RowActions {
+  /** Abre o texto do item; partes, que não têm texto, abrem a edição. */
+  onOpen: (node: ManuscriptNode) => void;
   onEdit: (node: ManuscriptNode) => void;
   onAddChild: (node: ManuscriptNode, kind: NodeKind) => void;
   onMove: (node: ManuscriptNode, to: Placement) => void;
@@ -92,6 +96,7 @@ function useNodeTitle() {
 function NodeRow({
   node,
   depth,
+  words,
   nodes,
   indicator,
   dragging,
@@ -99,6 +104,8 @@ function NodeRow({
 }: {
   node: ManuscriptNode;
   depth: number;
+  /** Palavras do item somadas às dos itens dentro dele. */
+  words: number;
   nodes: readonly ManuscriptNode[];
   indicator: DropIndicator | null;
   dragging: boolean;
@@ -186,13 +193,13 @@ function NodeRow({
         type="button"
         data-row-main
         onClick={() => {
-          actions.onEdit(node);
+          actions.onOpen(node);
         }}
         aria-label={`${t(`structure.kinds.${node.kind}`)}: ${title}`}
         className="flex min-w-0 flex-1 items-start gap-2.5 rounded-sm px-1 py-0.5 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
         <Icon aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
-        <span className="flex min-w-0 flex-col gap-0.5">
+        <span className="flex min-w-0 flex-1 flex-col gap-0.5">
           <span
             className={cn(
               'break-words',
@@ -208,6 +215,11 @@ function NodeRow({
             </span>
           ) : null}
         </span>
+        {words > 0 ? (
+          <span className="mt-0.5 shrink-0 text-xs text-muted-foreground tabular-nums">
+            {t('structure.row.words', { count: words, formatted: formatNumber(words) })}
+          </span>
+        ) : null}
       </button>
 
       {childKind ? (
@@ -292,6 +304,7 @@ export function BookStructurePage() {
   const restore = useRestoreFromTrash(projectId);
   const counts = useBookCounts();
   const titleOf = useNodeTitle();
+  const navigate = useNavigate();
 
   const [form, setForm] = useState<NodeFormTarget | null>(null);
   const [deleted, setDeleted] = useState<ManuscriptNode | null>(null);
@@ -320,6 +333,16 @@ export function BookStructurePage() {
   };
 
   const actions: RowActions = {
+    onOpen: (node) => {
+      if (node.kind === 'part') {
+        setForm({ mode: 'edit', node });
+        return;
+      }
+      void navigate({
+        to: '/projects/$projectId/books/$bookId/write/$nodeId',
+        params: { projectId, bookId, nodeId: node.id },
+      });
+    },
     onEdit: (node) => {
       setForm({ mode: 'edit', node });
     },
@@ -351,6 +374,7 @@ export function BookStructurePage() {
 
   const actionError = moveNode.error ?? deleteNode.error ?? restore.error;
   const depths = nodes ? depthOf(nodes) : new Map<string, number>();
+  const totals = nodes ? wordTotals(nodes) : new Map<string, number>();
   const dragged = nodes?.find((node) => node.id === draggedId);
 
   return (
@@ -466,6 +490,7 @@ export function BookStructurePage() {
                       key={node.id}
                       node={node}
                       depth={depths.get(node.id) ?? 0}
+                      words={totals.get(node.id) ?? 0}
                       nodes={outline.data.nodes}
                       indicator={indicator}
                       dragging={draggedId === node.id}
