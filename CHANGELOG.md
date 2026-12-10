@@ -70,6 +70,20 @@ Mudanças visíveis de cada versão. O formato segue o
 - Seção Backups em Configurações: pasta dos backups (padrão `Documentos\Enredo\Backups`),
   backup automático e quantos guardar.
 
+- Separador de cena (`* * *`) pelo botão da barra, por Ctrl+Alt+Enter ou digitando `***` e
+  espaço no começo de uma linha.
+- Comentários presos a um trecho do texto (selecione e use o botão ou Ctrl+Alt+M) e notas sobre
+  o texto inteiro, no painel "Comentários". Dá para resolver, reabrir, editar e excluir (com
+  confirmação). Se o trecho comentado for apagado, o comentário continua no painel, marcado como
+  "Trecho apagado".
+- Localizar e substituir (Ctrl+F), no texto aberto ou no livro inteiro, com opção de diferenciar
+  maiúsculas e de procurar só palavras inteiras. Substituir no livro pede confirmação e guarda
+  antes uma versão de cada texto alterado no histórico.
+- Metas: meta de palavras de cada livro, com barra de progresso na lista de livros e na
+  estrutura, e meta diária do projeto, com as palavras escritas hoje no rodapé do editor.
+- Modo foco (Ctrl+Shift+F ou o botão "Modo foco"): esconde a navegação, a estrutura e o
+  cabeçalho e deixa só o texto. Esc volta.
+
 ### Alterado
 
 - A tela "Início" deu lugar à Biblioteca. A versão do aplicativo continua em Configurações,

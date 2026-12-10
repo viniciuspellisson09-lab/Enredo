@@ -365,3 +365,53 @@ A interface nunca envia caminhos: arquivos e pastas vêm dos seletores do sistem
 lado Rust, e os backups da pasta são identificados só pelo nome do arquivo. O backup automático
 não tem comando: a casca pergunta ao núcleo a cada 5 minutos se ele é devido, e o núcleo também o
 faz ao fechar um projeto alterado.
+
+### Recursos do editor (FASE 1, etapa 1.6)
+
+```ts
+// Livros: BookDetails e Book ganham `wordGoal: number | null` (1 a 10.000.000).
+// DocumentSaved ganha `wordsToday: number` (palavras do dia local, já com este salvamento).
+type WritingProgress = { day: string; wordsToday: number; dailyGoal: number | null };
+
+type CommentKind = 'comment' | 'note';
+type Comment = {
+  id: string;
+  nodeId: string;
+  kind: CommentKind;
+  body: string;
+  quote: string; // trecho comentado na criação; vazio numa nota
+  resolvedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+};
+type NewComment = { kind: CommentKind; body: string; quote: string };
+
+type SearchQuery = { text: string; matchCase: boolean; wholeWord: boolean };
+type SearchSnippet = { before: string; matched: string; after: string };
+type TextMatches = { nodeId: string; count: number; snippets: SearchSnippet[] };
+type BookSearch = { texts: TextMatches[]; total: number };
+type ReplacedText = {
+  nodeId: string;
+  revision: number;
+  replaced: number;
+  wordCount: number;
+  charCount: number;
+};
+type BookReplace = { texts: ReplacedText[]; total: number };
+```
+
+| Comando                                                   | Devolve           | Efeito                                                                                                     |
+| --------------------------------------------------------- | ----------------- | ---------------------------------------------------------------------------------------------------------- |
+| `writing_progress_get({ projectId })`                     | `WritingProgress` | Palavras de hoje e meta diária.                                                                            |
+| `writing_set_daily_goal({ projectId, goal })`             | `WritingProgress` | Define a meta diária (`null` tira). Fora de 1 a 100.000: `VALIDATION`.                                     |
+| `comments_list({ projectId, nodeId })`                    | `Comment[]`       | Comentários e notas do texto, do mais antigo ao mais novo, inclusive resolvidos e órfãos.                  |
+| `comment_create({ projectId, nodeId, comment })`          | `Comment`         | Cria. Texto aparado, de 1 a 10.000 caracteres; trecho encurtado. A interface põe a marca no texto e salva. |
+| `comment_update({ projectId, id, body })`                 | `Comment`         | Troca o texto.                                                                                             |
+| `comment_set_resolved({ projectId, id, resolved })`       | `Comment`         | Resolve ou reabre. Resolver de novo mantém a data.                                                         |
+| `comment_delete({ projectId, id })`                       | `null`            | Exclui de vez (a interface confirma antes e tira a marca do texto).                                        |
+| `book_find({ projectId, bookId, query })`                 | `BookSearch`      | Ocorrências nos textos do livro, na ordem de leitura, com até 3 trechos por texto.                         |
+| `book_replace({ projectId, bookId, query, replacement })` | `BookReplace`     | Troca em todos os textos numa transação; antes, uma versão `beforeReplace` de cada texto alterado.         |
+
+O conteúdo do editor aceita também o bloco `sceneBreak` (só entre blocos de cima) e a marca
+`comment` com `attrs.id`. Termo de busca: de 1 a 500 caracteres, sem caracteres de controle;
+espaços nas pontas contam.

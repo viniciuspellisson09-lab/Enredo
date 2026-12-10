@@ -62,7 +62,7 @@ documentação atualizada e CI verde no Windows.
 | 1.3   | Editor (Tiptap), protocolo de salvamento, contagens, teste do corretor. Instalador para teste | Concluída    |
 | 1.4   | Histórico de versões e aviso de sessão interrompida                                           | Concluída    |
 | 1.5   | Backup `.enredo`, restauração e exclusão de projeto. Instalador para teste                    | Concluída    |
-| 1.6   | Recursos do editor: separador de cena, notas e comentários, localizar, modo foco, metas       | Não iniciada |
+| 1.6   | Recursos do editor: separador de cena, notas e comentários, localizar, modo foco, metas       | Concluída    |
 | 1.7   | Capas                                                                                         | Não iniciada |
 | 1.8   | Fechamento: desempenho, acessibilidade, segurança, documentação e relatório                   | Não iniciada |
 
@@ -149,3 +149,20 @@ O aviso de sessão anterior não encerrada normalmente foi movido para a etapa 1
 | Projetos da etapa 1.4 ganham o contador de alterações sem perda, com backup         | Teste do núcleo                         | Passou                           |
 | Tudo acima no Windows                                                               | CI (compilação, testes e ponta a ponta) | Passou (CI, 2026-12-10)          |
 | Instalar, fazer backup, restaurar e excluir no PC do autor                          | Teste prático no PC do autor            | Passou (PC do autor, 2026-12-10) |
+
+### Etapa 1.6: verificação
+
+| Critério                                                                              | Verificação                             | Resultado      |
+| ------------------------------------------------------------------------------------- | --------------------------------------- | -------------- |
+| Separador de cena só entre blocos de cima, por botão, atalho, `***` ou `<hr>` colado  | Testes do núcleo, de interface e E2E    | Passou (Linux) |
+| Comentário preso ao trecho por marca com o id; vários no mesmo trecho                 | Testes do núcleo, de interface e E2E    | Passou (Linux) |
+| Trecho apagado: o comentário continua listado como órfão                              | Testes de interface                     | Passou         |
+| Resolver, reabrir, editar; excluir pede confirmação e tira a marca do texto           | Testes do núcleo e de interface         | Passou         |
+| Notas do autor sobre o texto inteiro, no mesmo painel                                 | Testes do núcleo e de interface         | Passou         |
+| Localizar no texto: através das marcas, maiúsculas e palavra inteira opcionais        | Testes do núcleo, de interface e E2E    | Passou (Linux) |
+| Substituir no texto: uma ou todas, Ctrl+Z desfaz                                      | Testes de interface                     | Passou         |
+| Substituir no livro: confirmação, versão `beforeReplace` de cada texto, uma transação | Testes do núcleo, de interface e E2E    | Passou (Linux) |
+| Meta de palavras do livro, meta diária do projeto e palavras de hoje                  | Testes do núcleo, de interface e E2E    | Passou (Linux) |
+| Modo foco esconde navegação, estrutura e cabeçalho; Esc volta                         | Testes de interface e E2E               | Passou (Linux) |
+| Projetos da etapa 1.5 ganham metas e comentários sem perda                            | Teste do núcleo                         | Passou         |
+| Tudo acima no Windows                                                                 | CI (compilação, testes e ponta a ponta) | Aguardando CI  |

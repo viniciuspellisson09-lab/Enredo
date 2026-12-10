@@ -110,7 +110,7 @@ describe('Localizar e substituir', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Substituir' }));
 
     expect(await bar().findByRole('status')).toHaveTextContent(
-      '3 substituições em 2 textos. A versão anterior de cada um ficou no histórico.',
+      '3 substituições em 2 textos. A versão anterior de cada texto ficou no histórico.',
     );
     expect(callsTo('book_replace')[0]?.args).toMatchObject({
       bookId: 'livro-mares',

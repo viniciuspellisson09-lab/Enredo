@@ -123,7 +123,7 @@ function BookResults({
         {t('writing.find.book.total', {
           count: results.data.total,
           formatted: formatNumber(results.data.total),
-          texts: results.data.texts.length,
+          where: t('writing.find.book.texts', { count: results.data.texts.length }),
         })}
       </p>
       <ul aria-label={t('writing.find.book.listLabel')} className="flex flex-col gap-1.5">
@@ -414,7 +414,7 @@ export function FindBar({
               {t('writing.find.book.done', {
                 count: replaced.total,
                 formatted: formatNumber(replaced.total),
-                texts: replaced.texts.length,
+                where: t('writing.find.book.texts', { count: replaced.texts.length }),
               })}
             </p>
           ) : null}
@@ -437,7 +437,7 @@ export function FindBar({
               {t('writing.find.book.confirmSummary', {
                 count: bookTotal.total,
                 formatted: formatNumber(bookTotal.total),
-                texts: bookTotal.texts.length,
+                where: t('writing.find.book.texts', { count: bookTotal.texts.length }),
                 text: find.text,
                 replacement: find.replacement,
               })}

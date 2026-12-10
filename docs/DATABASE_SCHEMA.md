@@ -248,10 +248,35 @@ No máximo uma linha (`CHECK id = 1`): diz se o projeto mudou desde o último ba
 | `backed_up`           | INTEGER | Valor de `counter` no último backup (padrão 0)          |
 | `last_auto_backup_at` | TEXT    | Hora do último backup automático, ISO 8601 em UTC, nula |
 
-Gatilhos `AFTER INSERT/UPDATE/DELETE` em `books`, `manuscript_nodes` e `documents`, e
+Gatilhos `AFTER INSERT/UPDATE/DELETE` em `books`, `manuscript_nodes`, `documents` e `comments` (este a partir da 0008), e
 `AFTER UPDATE` em `project_meta`, somam 1 a `counter`. O projeto mudou se
 `counter > backed_up`. A linha começa com `counter = 1`: um projeto que nunca teve backup conta
 como alterado. O backup é feito sobre uma cópia (`VACUUM INTO`) e depois grava `backed_up`.
+
+### Metas (migração `project/0007_goals`)
+
+- `books.word_goal` INTEGER nulo, de 1 a 10.000.000: meta de palavras do livro.
+- `project_meta.daily_word_goal` INTEGER nulo, de 1 a 100.000: meta diária do projeto.
+- `writing_days (day TEXT PRIMARY KEY, words INTEGER)`, `STRICT, WITHOUT ROWID`: palavras
+  escritas por dia local (`AAAA-MM-DD`), somando a diferença de cada salvamento. Pode ser
+  negativo num dia de cortes.
+
+### `comments` (migração `project/0008_comments`)
+
+| Coluna        | Tipo | Regra                                                                   |
+| ------------- | ---- | ----------------------------------------------------------------------- |
+| `id`          | TEXT | Chave; é o id guardado na marca `comment` do texto                      |
+| `node_id`     | TEXT | Item do texto (`manuscript_nodes`), apagado junto (`ON DELETE CASCADE`) |
+| `kind`        | TEXT | `comment` (preso a um trecho) ou `note` (texto inteiro)                 |
+| `body`        | TEXT | De 1 a 10.000 caracteres                                                |
+| `quote`       | TEXT | Trecho comentado na criação, até 300 caracteres (vazio numa nota)       |
+| `resolved_at` | TEXT | Quando foi resolvido, ou nulo                                           |
+| `created_at`  | TEXT | ISO 8601 em UTC                                                         |
+| `updated_at`  | TEXT | ISO 8601 em UTC                                                         |
+
+Índice `comments_by_node (node_id, created_at)`. Gatilhos somam 1 a `project_changes.counter`
+em toda alteração. A âncora no texto é a marca `{"type":"comment","attrs":{"id":"…"}}`; o núcleo
+aceita só um UUID em `attrs.id`.
 
 ## Arquivo de backup `.enredo` (etapa 1.5)
 

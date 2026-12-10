@@ -532,3 +532,49 @@ gerado, instalado em modo silencioso e o programa instalado abriu (6.819.840 byt
 
 Teste no PC do autor com o instalador desta etapa. Depois, etapa 1.6: recursos do editor
 (separador de cena, notas e comentários, localizar, modo foco, metas).
+
+## FASE 1, etapa 1.6: Recursos do editor (2026-12-10)
+
+### O que foi feito
+
+- **Separador de cena.** Bloco `sceneBreak`, aceito pelo núcleo só entre blocos de cima. No
+  editor: botão, Ctrl+Alt+Enter, `***` + espaço, e `<hr>` colado vira separador. Mostrado como
+  `* * *`.
+- **Metas.** Migração `project/0007_goals`: `books.word_goal`, `project_meta.daily_word_goal` e
+  `writing_days`. Cada salvamento soma a diferença de palavras no dia local e devolve
+  `wordsToday`. Interface: campo de meta no formulário do livro, barra de progresso na lista de
+  livros e na estrutura, seção "Escrita de hoje" no projeto e "Hoje: N palavras" no rodapé.
+- **Comentários e notas.** Migração `project/0008_comments`, 5 comandos, marca `comment` com o id
+  no texto. Painel "Comentários" ao lado do texto: comentar a seleção (botão ou Ctrl+Alt+M),
+  notas sobre o texto inteiro, resolver, reabrir, editar, excluir com confirmação. Comentário cujo
+  trecho sumiu aparece como "Trecho apagado".
+- **Localizar e substituir.** Regras em `domain/search.rs` (núcleo) e `search.ts` (editor), as
+  mesmas: parágrafo inteiro através das marcas, maiúsculas e palavra inteira opcionais. Barra
+  com Ctrl+F: no texto aberto (anterior/próxima, substituir uma ou todas, Ctrl+Z desfaz) ou no
+  livro (`book_find` lista os textos com trechos; `book_replace` confirma, guarda uma versão
+  `beforeReplace` de cada texto e troca tudo numa transação).
+- **Modo foco.** Botão e Ctrl+Shift+F escondem navegação, estrutura e cabeçalho; Esc volta.
+
+### Testes executados
+
+| Verificação                                             | Onde   | Resultado                                                                                                                                                                                                                     |
+| ------------------------------------------------------- | ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `cargo test --workspace`                                | Linux  | 172 testes da biblioteca do núcleo (15 novos) e os de integração, todos passando                                                                                                                                              |
+| `cargo clippy --workspace --all-targets -- -D warnings` | Linux  | Sem avisos                                                                                                                                                                                                                    |
+| `cargo clippy --target x86_64-pc-windows-gnu -p enredo` | Linux  | Sem avisos                                                                                                                                                                                                                    |
+| `cargo fmt --check`, `cargo deny check`                 | Linux  | Passaram                                                                                                                                                                                                                      |
+| `pnpm format:check`, `pnpm lint`, `pnpm typecheck`      | Linux  | Passaram                                                                                                                                                                                                                      |
+| `pnpm test`                                             | Linux  | 261 passaram (22 novos)                                                                                                                                                                                                       |
+| `pnpm e2e`                                              | Linux  | 51 passaram, 1 ignorado (só Windows). Na rodada completa, 6 testes do roteiro da estrutura falharam por tempo (menu que não abriu em 10 s com 8 instâncias em paralelo); o roteiro repetido sozinho passou inteiro (15 de 15) |
+| CI no Windows                                           | GitHub | Ver abaixo                                                                                                                                                                                                                    |
+
+O roteiro novo (`e2e/specs/editor-features.e2e.ts`, 4 testes) cria um livro com meta, escreve
+com separador de cena e confere "Hoje: 9 palavras", comenta um trecho (marca no texto e no
+painel), localiza no texto e substitui no livro com confirmação (o comentário continua preso ao
+trecho trocado) e liga e desliga o modo foco. Ele encontrou um plural errado ("1 textos"),
+corrigido.
+
+### Não verificado
+
+- Desempenho da busca no livro com textos muito longos: fica para as medições da etapa 1.8.
+- Notas de rodapé para publicação: FASE 5, como no plano.

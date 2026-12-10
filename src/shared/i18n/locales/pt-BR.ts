@@ -470,8 +470,10 @@ export const ptBR = {
         error: 'Não foi possível procurar no livro',
         unknown: 'Texto',
         listLabel: 'Textos do livro com resultados',
-        total_one: '{{formatted}} resultado em {{texts}} texto',
-        total_other: '{{formatted}} resultados em {{texts}} textos',
+        total_one: '{{formatted}} resultado em {{where}}',
+        total_other: '{{formatted}} resultados em {{where}}',
+        texts_one: '{{count}} texto',
+        texts_other: '{{count}} textos',
         count_one: '{{count}} vez',
         count_other: '{{count}} vezes',
         replace: 'Substituir no livro…',
@@ -479,9 +481,9 @@ export const ptBR = {
         confirmDescription:
           'Antes de mudar cada texto, o Enredo guarda uma versão dele no histórico. Dá para voltar atrás por lá.',
         confirmSummary_one:
-          'Trocar {{formatted}} ocorrência de “{{text}}” por “{{replacement}}” em {{texts}} texto.',
+          'Trocar {{formatted}} ocorrência de “{{text}}” por “{{replacement}}” em {{where}}.',
         confirmSummary_other:
-          'Trocar {{formatted}} ocorrências de “{{text}}” por “{{replacement}}” em {{texts}} textos.',
+          'Trocar {{formatted}} ocorrências de “{{text}}” por “{{replacement}}” em {{where}}.',
         confirm: 'Substituir',
         replacing: 'Substituindo…',
         cancel: 'Cancelar',
@@ -489,10 +491,9 @@ export const ptBR = {
           'O texto aberto não pôde ser salvo agora, então nada foi substituído. Tente de novo.',
         replaceError: 'Não foi possível substituir',
         done_zero: 'Nada foi substituído: o termo não aparece mais no livro.',
-        done_one:
-          '{{formatted}} substituição em {{texts}} texto. A versão anterior ficou no histórico.',
+        done_one: '{{formatted}} substituição em {{where}}. A versão anterior ficou no histórico.',
         done_other:
-          '{{formatted}} substituições em {{texts}} textos. A versão anterior de cada um ficou no histórico.',
+          '{{formatted}} substituições em {{where}}. A versão anterior de cada texto ficou no histórico.',
       },
     },
     comments: {

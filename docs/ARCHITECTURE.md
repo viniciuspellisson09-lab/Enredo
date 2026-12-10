@@ -72,6 +72,13 @@ própria.** Toda leitura e escrita passa por um comando declarado, que delega ao
   de "duplicar". O trabalho com arquivos roda em `spawn_blocking`. A pasta de backups e a política
   automática ficam em `BackupPolicy`, montada por `AppCore` a partir das preferências
   (`CoreConfig.default_backup_dir` e o fuso local vêm da casca).
+- Recursos do editor (etapa 1.6): comentários e notas em `application/manuscript/comments.rs`
+  (regras em `domain/comment.rs`, SQL em `infrastructure/comment_store.rs`); a âncora é a marca
+  `comment` no próprio texto, conferida por `domain/document.rs`. Localizar e substituir no livro
+  em `application/manuscript/search.rs`, com as regras de busca em `domain/search.rs` (a
+  interface repete as mesmas regras em `modules/writing/search.ts` para o texto aberto). Metas e
+  palavras do dia em `Manuscript::writing_progress` e no salvamento, pelo dia local
+  (`Manuscript::with_utc_offset`).
 - A interface não informa caminhos. O núcleo deriva a pasta do projeto pelo `id` e recusa nomes de
   pasta fora do padrão, mesmo que venham de um catálogo adulterado.
 - `SettingsService<R: SettingsRepository>` lê e grava preferências. Um valor salvo ilegível nunca
@@ -161,6 +168,13 @@ O crate não depende do Tauri, então compila e é testado em qualquer sistema, 
   registro (`sessions.ts`) que é salvo ao trocar de texto (o bloqueio de navegação espera o
   salvamento e só pergunta se ele falhou), quando a janela perde o foco e antes de ela fechar.
   As contagens mostradas são as que o núcleo calculou no último salvamento.
+- Comentários (`CommentsPanel.tsx`, `comment-mark.ts`): a marca guarda só o id; o destaque no
+  texto vem de decorações do ProseMirror, só para os comentários abertos, então resolver ou
+  excluir não altera o texto (excluir tira a marca). Órfão é o comentário cuja marca não está no
+  texto aberto. Localizar (`FindBar.tsx`, `search.ts`, `find-store.ts`): o estado da barra fica
+  fora do editor para continuar ao passar de um texto a outro; no texto aberto, substituir é uma
+  transação do editor (Ctrl+Z desfaz); no livro, vai ao núcleo depois de salvar o que está
+  pendente e de uma confirmação. Modo foco em `shared/focus-mode.ts`.
 - Histórico (`HistoryPanel.tsx`): painel ao lado do texto com as versões; "Salvar versão" e
   "Restaurar" salvam antes o que estiver pendente e só seguem se deu certo. A versão é mostrada
   num Tiptap só de leitura. Depois de restaurar, o editor troca o conteúdo e o controle de
