@@ -55,6 +55,14 @@ pub fn run() {
             commands::settings::settings_set_theme,
             commands::diagnostics::diagnostics_get,
             commands::diagnostics::diagnostics_open_logs_folder,
+            commands::library::library_list,
+            commands::library::library_create_project,
+            commands::library::library_update_project,
+            commands::library::library_set_project_archived,
+            commands::library::library_duplicate_project,
+            commands::library::library_forget_missing_project,
+            commands::library::project_open,
+            commands::library::project_close,
         ])
         .run(tauri::generate_context!());
 

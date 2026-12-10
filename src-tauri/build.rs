@@ -10,6 +10,14 @@ const APP_COMMANDS: &[&str] = &[
     "settings_set_theme",
     "diagnostics_get",
     "diagnostics_open_logs_folder",
+    "library_list",
+    "library_create_project",
+    "library_update_project",
+    "library_set_project_archived",
+    "library_duplicate_project",
+    "library_forget_missing_project",
+    "project_open",
+    "project_close",
 ];
 
 fn main() {

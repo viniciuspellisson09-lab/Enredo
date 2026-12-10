@@ -8,6 +8,7 @@ use std::path::{Path, PathBuf};
 
 use author_core::ErrorCode;
 use author_core::application::diagnostics::DatabaseDiagnostics;
+use author_core::domain::project::{ProjectDetails, ProjectSummary};
 use author_core::domain::settings::{AppearanceSettings, Theme};
 use ts_rs::{Config, TS};
 
@@ -37,6 +38,8 @@ fn generate() -> String {
         BootstrapInfo::decl(&config),
         DatabaseDiagnostics::decl(&config),
         DiagnosticsReport::decl(&config),
+        ProjectDetails::decl(&config),
+        ProjectSummary::decl(&config),
     ];
 
     let mut output = String::from(HEADER);

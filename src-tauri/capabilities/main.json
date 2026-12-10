@@ -8,6 +8,14 @@
     "allow-settings-get-appearance",
     "allow-settings-set-theme",
     "allow-diagnostics-get",
-    "allow-diagnostics-open-logs-folder"
+    "allow-diagnostics-open-logs-folder",
+    "allow-library-list",
+    "allow-library-create-project",
+    "allow-library-update-project",
+    "allow-library-set-project-archived",
+    "allow-library-duplicate-project",
+    "allow-library-forget-missing-project",
+    "allow-project-open",
+    "allow-project-close"
   ]
 }

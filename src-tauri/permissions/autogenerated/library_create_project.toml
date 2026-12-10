@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-library-create-project"
+description = "Enables the library_create_project command without any pre-configured scope."
+commands.allow = ["library_create_project"]
+
+[[permission]]
+identifier = "deny-library-create-project"
+description = "Denies the library_create_project command without any pre-configured scope."
+commands.deny = ["library_create_project"]
