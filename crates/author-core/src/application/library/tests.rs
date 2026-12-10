@@ -756,6 +756,24 @@ async fn a_session_that_ended_normally_leaves_no_notice() {
 }
 
 #[tokio::test]
+async fn a_process_killed_after_preparing_to_exit_leaves_no_notice() {
+    let fixture = Fixture::new().await;
+    let project = fixture.create("Saída").await;
+    fixture.library.open(&project.id).await.unwrap();
+    write_scene(&fixture.library, &project.id, "Capítulo", "Texto").await;
+    fixture.library.prepare_exit().await;
+    // O processo morre antes do fechamento completo.
+    crash(&fixture.library).await;
+
+    let fixture = fixture.restart().await;
+    fixture.library.open(&project.id).await.unwrap();
+    assert_eq!(
+        fixture.library.previous_session(&project.id).await.unwrap(),
+        None
+    );
+}
+
+#[tokio::test]
 async fn after_an_unexpected_end_the_texts_saved_in_that_session_are_listed() {
     let fixture = Fixture::new().await;
     let project = fixture.create("Interrompido").await;

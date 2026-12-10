@@ -329,6 +329,18 @@ impl Library {
     }
 
     /// Fecha o projeto em uso, se houver, encerrando a sessão normalmente.
+    /// O aplicativo vai fechar e o texto já foi salvo: a sessão do projeto
+    /// aberto termina agora, antes das versões finais e do backup. Assim, um
+    /// processo encerrado à força logo depois de a janela fechar não deixa o
+    /// aviso de sessão interrompida. O fechamento completo vem em seguida.
+    pub async fn prepare_exit(&self) {
+        if let Some(open) = self.open.lock().await.as_ref()
+            && let Err(error) = end_session(&open.database).await
+        {
+            tracing::error!(project = %open.id, %error, "could not mark the session as ended");
+        }
+    }
+
     pub async fn close_project(&self) {
         let open = self.open.lock().await.take();
         if let Some(open) = open {

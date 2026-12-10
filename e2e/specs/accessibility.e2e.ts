@@ -71,18 +71,25 @@ async function audit(screen: string): Promise<string[]> {
 
 const problems: string[] = [];
 
+async function setTheme(dark: boolean): Promise<void> {
+  await browser.execute((useDark: boolean) => {
+    // Sem transições, as cores mudam na hora: o axe mediria a cor do meio
+    // de uma transição (a página permite estilo próprio, `unsafe-inline`).
+    if (!document.getElementById('sem-transicoes')) {
+      const style = document.createElement('style');
+      style.id = 'sem-transicoes';
+      style.textContent = '*, *::before, *::after { transition: none !important; }';
+      document.head.append(style);
+    }
+    document.documentElement.classList.toggle('dark', useDark);
+  }, dark);
+}
+
 async function auditBothThemes(screen: string): Promise<void> {
   problems.push(...(await audit(`${screen}, tema escuro`)));
-  await browser.execute(() => {
-    document.documentElement.classList.remove('dark');
-  });
-  // Espera as transições de cor terminarem (o axe mediria a cor do meio).
-  await browser.pause(600);
+  await setTheme(false);
   problems.push(...(await audit(`${screen}, tema claro`)));
-  await browser.execute(() => {
-    document.documentElement.classList.add('dark');
-  });
-  await browser.pause(600);
+  await setTheme(true);
 }
 
 describe('acessibilidade', () => {

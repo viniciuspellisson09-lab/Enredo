@@ -28,7 +28,13 @@ pub async fn app_bootstrap(state: State<'_, AppState>) -> CommandResult<Bootstra
 /// Fecha a janela. A interface chama depois de salvar o que estava pendente,
 /// em resposta a um pedido de fechamento (ver `window::save_before_closing`).
 #[tauri::command]
-pub async fn app_close_window(window: WebviewWindow) -> CommandResult<()> {
+pub async fn app_close_window(
+    window: WebviewWindow,
+    state: State<'_, AppState>,
+) -> CommandResult<()> {
+    if let Ok(core) = state.core() {
+        core.library().prepare_exit().await;
+    }
     if let Err(error) = window.destroy() {
         tracing::warn!(%error, "could not close the window");
     }
