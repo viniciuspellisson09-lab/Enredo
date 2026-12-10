@@ -621,10 +621,26 @@ roteiros). Tratado como instabilidade do driver no CI; se voltar, investigar.
 | `pnpm format:check`, `pnpm lint`, `pnpm typecheck`      | Linux  | Passaram                                                                                                                                                            |
 | `pnpm test`                                             | Linux  | 267 passaram (6 novos)                                                                                                                                              |
 | `pnpm e2e`                                              | Linux  | 7 de 8 roteiros passaram; o da fundação esperava o esquema "2 de 2" e o catálogo agora está na versão 3. Corrigida a expectativa, o roteiro passou sozinho (5 de 5) |
-| CI no Windows                                           | GitHub | Pendente                                                                                                                                                            |
+| CI no Windows                                           | GitHub | Ver abaixo                                                                                                                                                          |
 
 O roteiro `editor-features.e2e.ts` ganhou um passo: ao voltar à Biblioteca, o cartão do projeto
 mostra "9 de 1.000 palavras" na barra de metas.
+
+### Verificação no Windows (CI do GitHub)
+
+A primeira execução (48618822715, commit `21760d3`) falhou no Windows em dois pontos. O roteiro
+da escrita achou o aviso de sessão interrompida depois de reabrir: ao fechar, o progresso da
+Biblioteca era gravado antes de encerrar a sessão, e o driver do Windows encerra o processo logo
+depois de fechar a janela (a mesma lição da etapa 1.5). Corrigido: a sessão termina primeiro. O
+primeiro roteiro não conseguiu abrir sessão porque o `tauri-driver` ainda não aceitava conexões;
+o `wdio.conf.ts` agora espera a porta abrir antes de cada sessão.
+
+Execução 48624326047 (commit `278b988`): no Windows (WebView2 158), 178 testes Rust e 53 testes
+de ponta a ponta passando (8 de 8 roteiros); o instalador foi gerado, instalado em modo
+silencioso e o programa instalado abriu. Linux também verde. Aqui, o roteiro da estrutura
+(`manuscript.e2e.ts`) falhou uma vez rodando sozinho, no mesmo ponto da instabilidade registrada
+na etapa 1.6 (menu que não abre em 10 s depois dos testes de arrastar), e passou na repetição
+(15 de 15). Se voltar, investigar.
 
 ### Não verificado
 

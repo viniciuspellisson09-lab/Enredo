@@ -169,15 +169,15 @@ O aviso de sessão anterior não encerrada normalmente foi movido para a etapa 1
 
 ### Etapa 1.7: verificação
 
-| Critério                                                                               | Verificação                             | Resultado      |
-| -------------------------------------------------------------------------------------- | --------------------------------------- | -------------- |
-| Capa do projeto e de cada livro: PNG, JPEG ou WebP, até 10 MB, conferida pelo conteúdo | Testes do núcleo                        | Passou         |
-| Imagem guardada em `assets/` pelo hash; a mesma imagem é guardada uma vez              | Testes do núcleo                        | Passou         |
-| Trocar ou remover a capa apaga o arquivo que ficou sem uso                             | Testes do núcleo                        | Passou         |
-| Escolha só pelo seletor do sistema; a interface não envia caminhos                     | Testes de interface e de segurança      | Passou         |
-| Capa exibida por endereço `blob:`; a CSP só ganha `blob:` em `img-src`                 | Testes de interface e de segurança      | Passou         |
-| Biblioteca mostra capa e progresso (palavras e soma das metas dos livros)              | Testes do núcleo, de interface e E2E    | Passou (Linux) |
-| Duplicar e restaurar levam a capa e o progresso                                        | Testes do núcleo                        | Passou         |
-| Projetos da etapa 1.6 ganham capas sem perda                                           | Teste do núcleo                         | Passou         |
-| Tudo acima no Windows                                                                  | CI (compilação, testes e ponta a ponta) | Pendente       |
-| Escolher uma capa no seletor do Windows                                                | Teste prático no PC do autor            | Pendente       |
+| Critério                                                                               | Verificação                             | Resultado               |
+| -------------------------------------------------------------------------------------- | --------------------------------------- | ----------------------- |
+| Capa do projeto e de cada livro: PNG, JPEG ou WebP, até 10 MB, conferida pelo conteúdo | Testes do núcleo                        | Passou                  |
+| Imagem guardada em `assets/` pelo hash; a mesma imagem é guardada uma vez              | Testes do núcleo                        | Passou                  |
+| Trocar ou remover a capa apaga o arquivo que ficou sem uso                             | Testes do núcleo                        | Passou                  |
+| Escolha só pelo seletor do sistema; a interface não envia caminhos                     | Testes de interface e de segurança      | Passou                  |
+| Capa exibida por endereço `blob:`; a CSP só ganha `blob:` em `img-src`                 | Testes de interface e de segurança      | Passou                  |
+| Biblioteca mostra capa e progresso (palavras e soma das metas dos livros)              | Testes do núcleo, de interface e E2E    | Passou (Linux)          |
+| Duplicar e restaurar levam a capa e o progresso                                        | Testes do núcleo                        | Passou                  |
+| Projetos da etapa 1.6 ganham capas sem perda                                           | Teste do núcleo                         | Passou                  |
+| Tudo acima no Windows                                                                  | CI (compilação, testes e ponta a ponta) | Passou (CI, 2026-12-10) |
+| Escolher uma capa no seletor do Windows                                                | Teste prático no PC do autor            | Pendente                |
