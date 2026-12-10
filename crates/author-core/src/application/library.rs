@@ -347,6 +347,13 @@ impl Library {
         {
             tracing::error!(project = %open.id, %error, "could not create the closing versions");
         }
+        // A sessão termina antes do backup: o texto já está todo gravado, e
+        // um processo encerrado durante o backup não deve gerar o aviso de
+        // sessão interrompida.
+        if let Err(error) = end_session(&open.database).await {
+            tracing::error!(project = %open.id, %error, "could not mark the session as ended");
+        }
+        // O progresso da Biblioteca vem depois do fim da sessão, pelo mesmo motivo.
         match covers::read_progress(&open.database).await {
             Ok(progress) => {
                 if let Err(error) = self.catalog.set_progress(&open.id, &progress).await {
@@ -356,12 +363,6 @@ impl Library {
             Err(error) => {
                 tracing::warn!(project = %open.id, %error, "could not read the project progress")
             }
-        }
-        // A sessão termina antes do backup: o texto já está todo gravado, e
-        // um processo encerrado durante o backup não deve gerar o aviso de
-        // sessão interrompida.
-        if let Err(error) = end_session(&open.database).await {
-            tracing::error!(project = %open.id, %error, "could not mark the session as ended");
         }
         if auto_backup {
             self.auto_backup_on_close(&open).await;

@@ -12,6 +12,7 @@
  */
 import { spawn, type ChildProcess } from 'node:child_process';
 import fs from 'node:fs';
+import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 
@@ -21,6 +22,31 @@ const application =
   process.env.ENREDO_E2E_BINARY ?? path.join(root, 'target', 'debug', `enredo${exe}`);
 const tauriDriverBinary =
   process.env.TAURI_DRIVER ?? path.join(os.homedir(), '.cargo', 'bin', `tauri-driver${exe}`);
+
+const DRIVER_PORT = 4444;
+
+/** Espera o tauri-driver aceitar conexões (no Windows ele pode levar alguns segundos). */
+async function waitForDriver(timeoutMs = 30_000): Promise<void> {
+  const deadline = Date.now() + timeoutMs;
+  for (;;) {
+    const ready = await new Promise<boolean>((resolve) => {
+      const socket = net.connect(DRIVER_PORT, '127.0.0.1');
+      socket.once('connect', () => {
+        socket.end();
+        resolve(true);
+      });
+      socket.once('error', () => {
+        socket.destroy();
+        resolve(false);
+      });
+    });
+    if (ready) return;
+    if (Date.now() > deadline) {
+      throw new Error('o tauri-driver não começou a aceitar conexões a tempo');
+    }
+    await new Promise((resolve) => setTimeout(resolve, 200));
+  }
+}
 
 let tauriDriver: ChildProcess | undefined;
 let stopping = false;
@@ -34,7 +60,7 @@ function stopTauriDriver(): void {
 export const config: WebdriverIO.Config = {
   runner: 'local',
   hostname: '127.0.0.1',
-  port: 4444,
+  port: DRIVER_PORT,
   specs: ['./specs/**/*.e2e.ts'],
   maxInstances: 1,
   // `tauri:options` é uma capacidade própria do tauri-driver.
@@ -61,7 +87,7 @@ export const config: WebdriverIO.Config = {
   },
 
   // Roda no processo de cada arquivo de teste, antes de a sessão abrir o aplicativo.
-  beforeSession: (_config, _capabilities, specs) => {
+  beforeSession: async (_config, _capabilities, specs) => {
     const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'enredo-e2e-'));
     process.env.ENREDO_DATA_DIR = dataDir;
 
@@ -82,6 +108,7 @@ export const config: WebdriverIO.Config = {
         process.exit(1);
       }
     });
+    await waitForDriver();
   },
 
   afterSession: () => {
