@@ -2,6 +2,7 @@
 
 use std::path::PathBuf;
 
+use author_core::LIBRARY_DIR;
 use tauri::{AppHandle, Manager};
 
 /// Variável de ambiente que redireciona os dados do aplicativo.
@@ -12,6 +13,8 @@ pub const DATA_DIR_OVERRIDE: &str = "ENREDO_DATA_DIR";
 pub struct AppPaths {
     /// Onde fica o `app.db`.
     pub data_dir: PathBuf,
+    /// Onde ficam as pastas dos projetos.
+    pub library_dir: PathBuf,
     /// Onde ficam os arquivos de log.
     pub log_dir: PathBuf,
 }
@@ -22,11 +25,15 @@ impl AppPaths {
             let root = PathBuf::from(root);
             return Ok(Self {
                 log_dir: root.join("logs"),
+                library_dir: root.join(LIBRARY_DIR),
                 data_dir: root,
             });
         }
         Ok(Self {
             data_dir: app.path().app_data_dir()?,
+            // Dados locais (no Windows, `%LOCALAPPDATA%`): os projetos são
+            // bancos em uso e não devem acompanhar um perfil móvel.
+            library_dir: app.path().app_local_data_dir()?.join(LIBRARY_DIR),
             log_dir: app.path().app_log_dir()?,
         })
     }

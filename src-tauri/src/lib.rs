@@ -37,7 +37,10 @@ pub fn run() {
                 "starting Enredo"
             );
 
-            let core = tauri::async_runtime::block_on(AppCore::open(&paths.data_dir));
+            let core = tauri::async_runtime::block_on(AppCore::open_with_library_dir(
+                &paths.data_dir,
+                &paths.library_dir,
+            ));
             let theme = match &core {
                 Ok(core) => tauri::async_runtime::block_on(core.settings().appearance())
                     .map(|appearance| appearance.theme)

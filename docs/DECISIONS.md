@@ -31,13 +31,13 @@ mesma data.
 
 Plano da FASE 1 aprovado pelo autor do projeto em 2026-12-09, com as quatro recomendações aceitas.
 
-| Tema                        | Decisão                                                                                                                                                                                                    |
-| --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Local dos projetos          | Cada projeto fica em `<pasta de dados>\library\<nome-simplificado>-<8 caracteres do id>`. Não usar pastas sincronizadas (OneDrive e similares). Backups vão, por padrão, para `Documentos\Enredo\Backups`. |
-| Exclusão de projeto         | Exige digitar o nome do projeto e gera antes um backup final. Entra na etapa 1.5, junto com o backup.                                                                                                      |
-| Exclusão de capítulo e cena | Vão para uma lixeira do projeto (`deleted_at`), de onde podem ser restaurados.                                                                                                                             |
-| Corretor ortográfico        | Testar primeiro o corretor do próprio Windows (WebView2) em pt-BR, na etapa 1.3. Só se ele não servir avalia-se um corretor embutido.                                                                      |
-| Metas de tamanho            | As da seção 11 do plano da FASE 1. São conferidas na etapa 1.8.                                                                                                                                            |
+| Tema                        | Decisão                                                                                                                                                                                                                     |
+| --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Local dos projetos          | Cada projeto fica em `%LOCALAPPDATA%\com.enredo.desktop\library\<nome-simplificado>-<8 caracteres do id>`. Não usar pastas sincronizadas (OneDrive e similares). Backups vão, por padrão, para `Documentos\Enredo\Backups`. |
+| Exclusão de projeto         | Exige digitar o nome do projeto e gera antes um backup final. Entra na etapa 1.5, junto com o backup.                                                                                                                       |
+| Exclusão de capítulo e cena | Vão para uma lixeira do projeto (`deleted_at`), de onde podem ser restaurados.                                                                                                                                              |
+| Corretor ortográfico        | Testar primeiro o corretor do próprio Windows (WebView2) em pt-BR, na etapa 1.3. Só se ele não servir avalia-se um corretor embutido.                                                                                       |
+| Metas de tamanho            | As da seção 11 do plano da FASE 1. São conferidas na etapa 1.8.                                                                                                                                                             |
 
 ## Premissas adotadas (ambiguidades da especificação)
 

@@ -24,6 +24,7 @@ export const diagnosticsFixture: DiagnosticsReport = {
   os: 'windows',
   arch: 'x86_64',
   dataDir: 'C:\\Users\\ana\\AppData\\Roaming\\com.enredo.desktop',
+  libraryDir: 'C:\\Users\\ana\\AppData\\Local\\com.enredo.desktop\\library',
   logDir: 'C:\\Users\\ana\\AppData\\Local\\com.enredo.desktop\\logs',
   database: {
     path: 'C:\\Users\\ana\\AppData\\Roaming\\com.enredo.desktop\\app.db',

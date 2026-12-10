@@ -24,7 +24,8 @@ Mudanças visíveis de cada versão. O formato segue o
 - Aviso claro quando a interface é aberta em um navegador comum, fora do aplicativo, explicando como
   abrir o Enredo.
 - Biblioteca de projetos, agora a tela inicial: criar, abrir, editar informações, duplicar, arquivar
-  e desarquivar. Cada projeto fica em uma pasta própria, com o seu banco de dados.
+  e desarquivar. Cada projeto fica em uma pasta própria, com o seu banco de dados. O Diagnóstico
+  mostra onde os projetos estão guardados.
 - Tela do projeto, com nome, descrição, gênero e datas. Livros e capítulos chegam em seguida.
 - Aviso quando a pasta de um projeto saiu do lugar. Nada é apagado, e o projeto reaparece quando a
   pasta volta.

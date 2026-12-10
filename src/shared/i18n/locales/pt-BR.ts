@@ -148,6 +148,7 @@ export const ptBR = {
         journalMode: 'Modo de gravação',
         integrity: 'Integridade',
         dataDir: 'Dados',
+        libraryDir: 'Projetos',
         logDir: 'Logs',
       },
       schemaVersionValue: '{{current}} de {{latest}}',

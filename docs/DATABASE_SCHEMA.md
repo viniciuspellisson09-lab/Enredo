@@ -9,7 +9,7 @@ Descreve o esquema **implementado**. Última atualização: FASE 1, etapa 1.1.
 | `app.db`     | Pasta de dados do aplicativo  | Preferências e catálogo de projetos | `crates/author-core/migrations/app`     |
 | `project.db` | `library/<pasta do projeto>/` | Todos os dados de um projeto        | `crates/author-core/migrations/project` |
 
-Cada projeto é uma pasta em `<pasta de dados>/library/`, com o `project.db`, a subpasta `assets/`
+Cada projeto é uma pasta em `%LOCALAPPDATA%\com.enredo.desktop\library\`, com o `project.db`, a subpasta `assets/`
 (criada quando houver o primeiro arquivo) e a subpasta `backups/` (cópias feitas antes de migrar).
 O nome da pasta é `<nome simplificado>-<8 últimos caracteres do id>` e não muda quando o projeto é
 renomeado.

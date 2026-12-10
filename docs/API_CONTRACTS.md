@@ -79,7 +79,8 @@ type DiagnosticsReport = {
   webviewVersion: string | null; // null se não puder ser lida
   os: string;
   arch: string;
-  dataDir: string;
+  dataDir: string; // preferências (app.db)
+  libraryDir: string; // pastas dos projetos
   logDir: string;
   database: DatabaseDiagnostics;
 };

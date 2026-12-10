@@ -38,7 +38,11 @@ export type DiagnosticsReport = { appVersion: string, tauriVersion: string,
 /**
  * Versão do motor de renderização; ausente se não puder ser lida.
  */
-webviewVersion: string | null, os: string, arch: string, dataDir: string, logDir: string, database: DatabaseDiagnostics, };
+webviewVersion: string | null, os: string, arch: string, dataDir: string, 
+/**
+ * Pasta que guarda os projetos.
+ */
+libraryDir: string, logDir: string, database: DatabaseDiagnostics, };
 
 export type ProjectDetails = { name: string, description: string, genre: string, };
 

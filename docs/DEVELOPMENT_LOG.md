@@ -127,6 +127,8 @@ aceitas; estão em `DECISIONS.md`.
   catálogo com as pastas a cada abertura do aplicativo. Identificadores UUID v7.
 - **Dados.** Migrações `app/0002_projects` (catálogo) e `project/0002_project_details` (descrição,
   gênero e arquivamento no próprio projeto). O `project.db` é a fonte da verdade.
+- **Pastas.** Os projetos ficam em `%LOCALAPPDATA%\com.enredo.desktop\library`, como aprovado no
+  plano, separados das preferências (`%APPDATA%`). O Diagnóstico mostra essa pasta.
 - **Casca.** Oito comandos (`library_*`, `project_open`, `project_close`), declarados, registrados
   e concedidos; tipos `ProjectDetails` e `ProjectSummary` exportados para o TypeScript.
 - **Interface.** Biblioteca como tela inicial (lista, arquivados, estados vazio, de carregamento e
@@ -137,7 +139,7 @@ aceitas; estão em `DECISIONS.md`.
 
 | Verificação                                                   | Onde   | Resultado                                                |
 | ------------------------------------------------------------- | ------ | -------------------------------------------------------- |
-| `cargo test --workspace`                                      | Linux  | 62 passaram (46 + 6 do núcleo, 10 da casca)              |
+| `cargo test --workspace`                                      | Linux  | 64 passaram (46 + 8 do núcleo, 10 da casca)              |
 | `cargo clippy --workspace --all-targets -- -D warnings`       | Linux  | Sem avisos                                               |
 | `cargo clippy --target x86_64-pc-windows-gnu -p enredo`       | Linux  | Sem avisos (checagem de tipos para Windows)              |
 | `cargo fmt --check`, `cargo deny check`                       | Linux  | Passaram                                                 |

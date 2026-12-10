@@ -108,6 +108,9 @@ function Report({ report }: { report: DiagnosticsReport }) {
         <Field label={t('settings.diagnostics.fields.dataDir')} mono>
           {report.dataDir}
         </Field>
+        <Field label={t('settings.diagnostics.fields.libraryDir')} mono>
+          {report.libraryDir}
+        </Field>
         <Field label={t('settings.diagnostics.fields.logDir')} mono>
           {report.logDir}
         </Field>

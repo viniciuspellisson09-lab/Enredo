@@ -24,6 +24,7 @@ describe('Configurações › Diagnóstico', () => {
     expect(section.getByText('WAL')).toBeInTheDocument();
     expect(section.getByText(/^20\s?kB$/)).toBeInTheDocument();
     expect(section.getByText(diagnosticsFixture.database.path)).toBeInTheDocument();
+    expect(section.getByText(diagnosticsFixture.libraryDir)).toBeInTheDocument();
     expect(section.getByText(diagnosticsFixture.logDir)).toBeInTheDocument();
   });
 

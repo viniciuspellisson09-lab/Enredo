@@ -48,6 +48,7 @@ describe('fundação do aplicativo', () => {
     const dataDir = process.env.ENREDO_DATA_DIR ?? '';
     expect(dataDir).not.toBe('');
     await expect(diagnostics).toHaveText(expect.stringContaining(path.join(dataDir, 'app.db')));
+    await expect(diagnostics).toHaveText(expect.stringContaining(path.join(dataDir, 'library')));
     await capture('configuracoes-escuro');
   });
 

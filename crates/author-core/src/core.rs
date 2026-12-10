@@ -23,14 +23,23 @@ pub struct AppCore {
 }
 
 impl AppCore {
-    /// Abre (ou cria) o `app.db` em `data_dir`, aplica as migrações pendentes
-    /// e confere o catálogo de projetos com as pastas em disco.
+    /// Abre o núcleo com os projetos em `data_dir/library`.
     pub async fn open(data_dir: &Path) -> CoreResult<Self> {
+        Self::open_with_library_dir(data_dir, &data_dir.join(LIBRARY_DIR)).await
+    }
+
+    /// Abre (ou cria) o `app.db` em `data_dir`, aplica as migrações pendentes
+    /// e confere o catálogo de projetos com as pastas em `library_dir`.
+    ///
+    /// As duas pastas são separadas porque, no Windows, as preferências ficam
+    /// no perfil móvel e os projetos, que são bancos em uso, ficam só neste
+    /// computador.
+    pub async fn open_with_library_dir(data_dir: &Path, library_dir: &Path) -> CoreResult<Self> {
         let database = Database::open(&data_dir.join(APP_DATABASE_FILE), DatabaseKind::App).await?;
         let settings = SettingsService::new(SqliteSettingsRepository::new(database.pool().clone()));
         let library = Library::new(
             ProjectCatalog::new(database.pool().clone()),
-            data_dir.join(LIBRARY_DIR),
+            library_dir.to_path_buf(),
         )?;
 
         // Um problema ao conferir a biblioteca não impede o aplicativo de

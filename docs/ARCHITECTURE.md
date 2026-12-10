@@ -76,8 +76,11 @@ O crate não depende do Tauri, então compila e é testado em qualquer sistema, 
 - **Instância única**: uma segunda execução apenas traz a janela existente para a frente.
 - **Logs** (`logging.rs`): arquivo diário rotativo (14 arquivos) na pasta de logs do aplicativo.
   Comandos SQL não são registrados. Nunca registrar texto de manuscrito nem segredos.
-- **Pasta de dados**: `%APPDATA%\com.enredo.desktop`. A variável `ENREDO_DATA_DIR` redireciona
-  dados e logs; existe para isolar os testes de ponta a ponta.
+- **Pastas** (`paths.rs`): preferências e catálogo em `%APPDATA%\com.enredo.desktop` (`app.db`);
+  projetos em `%LOCALAPPDATA%\com.enredo.desktop\library`, fora do perfil móvel e de pastas
+  sincronizadas, porque são bancos em uso; logs em `%LOCALAPPDATA%\com.enredo.desktop\logs`. A
+  variável `ENREDO_DATA_DIR` redireciona as três para uma pasta só; existe para isolar os testes
+  de ponta a ponta.
 
 ### Segurança
 
