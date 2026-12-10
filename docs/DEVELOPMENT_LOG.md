@@ -760,7 +760,7 @@ de fichas e do histórico.
 | `cargo test --workspace`                     | Linux  | Passaram (197 da biblioteca) |
 | clippy (workspace e `x86_64-pc-windows-gnu`) | Linux  | Sem avisos                   |
 | `cargo fmt`, `cargo deny check`              | Linux  | Passaram                     |
-| CI em Linux e Windows                        | GitHub | Pendente                     |
+| CI em Linux e Windows                        | GitHub | Passou (run 48663026056)     |
 
 **Problemas conhecidos.** Nenhum novo. A escolha de imagem para fichas ainda não existe; quando
 existir (etapa 2.6), apagar uma ficha de vez deve também tirar da pasta os arquivos sem uso.

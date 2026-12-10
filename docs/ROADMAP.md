@@ -232,13 +232,13 @@ no branch `fase-2/mundo`.
 
 ### Etapa 2.1: verificação
 
-| Item                                                                          | Verificação                     | Resultado |
-| ----------------------------------------------------------------------------- | ------------------------------- | --------- |
-| Projeto novo tem as 19 categorias prontas e os modelos                        | Testes do núcleo                | Passou    |
-| Valores conferidos por tipo; referências respeitam categoria e não a si mesma | Testes do núcleo                | Passou    |
-| Remover campo, seção ou trocar de modelo não perde valores                    | Testes do núcleo                | Passou    |
-| Histórico junta edições rápidas, restaura e guarda 12 meses ou 50 por campo   | Testes do núcleo (relógio fixo) | Passou    |
-| Lixeira, restauração e exclusão definitiva (referências esvaziadas)           | Testes do núcleo                | Passou    |
-| Imagens de fichas não são apagadas enquanto em uso ou no histórico            | Testes do núcleo                | Passou    |
-| Projeto da etapa 1.7 atualizado sem perda e sem contar como alteração         | Teste de migração               | Passou    |
-| CI em Linux e Windows                                                         | GitHub Actions                  | Pendente  |
+| Item                                                                          | Verificação                     | Resultado                |
+| ----------------------------------------------------------------------------- | ------------------------------- | ------------------------ |
+| Projeto novo tem as 19 categorias prontas e os modelos                        | Testes do núcleo                | Passou                   |
+| Valores conferidos por tipo; referências respeitam categoria e não a si mesma | Testes do núcleo                | Passou                   |
+| Remover campo, seção ou trocar de modelo não perde valores                    | Testes do núcleo                | Passou                   |
+| Histórico junta edições rápidas, restaura e guarda 12 meses ou 50 por campo   | Testes do núcleo (relógio fixo) | Passou                   |
+| Lixeira, restauração e exclusão definitiva (referências esvaziadas)           | Testes do núcleo                | Passou                   |
+| Imagens de fichas não são apagadas enquanto em uso ou no histórico            | Testes do núcleo                | Passou                   |
+| Projeto da etapa 1.7 atualizado sem perda e sem contar como alteração         | Teste de migração               | Passou                   |
+| CI em Linux e Windows                                                         | GitHub Actions                  | Passou (run 48663026056) |
