@@ -502,7 +502,13 @@ testes do Windows encerra o processo logo depois do fechamento. Correção: a ma
 antes do backup (o texto já está todo gravado nesse ponto). Junto, dois cuidados para um
 processo encerrado no meio de um backup: um `.partial` que sobrou ocupa o nome (o próximo backup
 usa `-2`), e cópias temporárias do banco com mais de uma hora são apagadas ao abrir o projeto
-(2 testes novos). Resultado da nova execução: pendente.
+(2 testes novos).
+
+Segunda execução (48545105280, commit `3ecec36`): verde em Linux e Windows. No Windows
+(WebView2 158): 172 testes Rust e 48 testes de ponta a ponta passando, incluindo os 5 de backup
+(backup manual, restauração como projeto novo, backup adulterado recusado, exclusão com backup
+final e pasta em Configurações) e o fechamento normal sem aviso na reabertura. O instalador foi
+gerado, instalado em modo silencioso e o programa instalado abriu (6.819.840 bytes).
 
 ### Não verificado
 
