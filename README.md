@@ -44,6 +44,10 @@ pnpm build:e2e          # compila o binário usado pelos testes de ponta a ponta
 pnpm e2e                # testes de ponta a ponta (ver e2e/wdio.conf.ts)
 ```
 
+O projeto usa pnpm; com npm, as versões das dependências não são as fixadas em `pnpm-lock.yaml`.
+`pnpm dev` sozinho sobe apenas a interface, que aberta em um navegador não tem acesso ao núcleo nem
+aos dados. Para usar o aplicativo, rode `pnpm tauri dev`.
+
 ## Estrutura
 
 ```

@@ -26,6 +26,18 @@ export class AppError extends Error {
   }
 }
 
+/**
+ * Indica se a interface está dentro do aplicativo, com acesso ao núcleo.
+ *
+ * Aberta em um navegador comum (por exemplo, pelo endereço do servidor de
+ * desenvolvimento), a interface não tem o canal de comandos do Tauri.
+ */
+export function isDesktopRuntime(): boolean {
+  const internals = (globalThis as { __TAURI_INTERNALS__?: { invoke?: unknown } })
+    .__TAURI_INTERNALS__;
+  return typeof internals?.invoke === 'function';
+}
+
 function isCommandError(value: unknown): value is CommandError {
   return (
     typeof value === 'object' &&

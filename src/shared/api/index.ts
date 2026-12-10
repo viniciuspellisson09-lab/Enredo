@@ -1,4 +1,4 @@
-export { AppError, commands, toAppError } from './client';
+export { AppError, commands, isDesktopRuntime, toAppError } from './client';
 export type {
   AppearanceSettings,
   BootstrapInfo,

@@ -43,6 +43,20 @@ describe('inicialização', () => {
   });
 });
 
+describe('fora do aplicativo', () => {
+  it('em um navegador, explica como abrir o Enredo em vez de mostrar um erro', async () => {
+    const { calls } = renderApp({ desktop: false });
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'O Enredo é um aplicativo de desktop' }),
+    ).toBeInTheDocument();
+    expect(screen.getByText('pnpm tauri dev')).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(screen.queryByRole('navigation')).not.toBeInTheDocument();
+    expect(calls).toHaveLength(0);
+  });
+});
+
 describe('navegação principal', () => {
   it('lista apenas os módulos registrados', async () => {
     renderApp();

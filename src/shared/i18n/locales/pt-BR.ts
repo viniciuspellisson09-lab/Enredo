@@ -19,6 +19,10 @@ export const ptBR = {
   startup: {
     loading: 'Abrindo o Enredo…',
     errorTitle: 'O Enredo não conseguiu iniciar',
+    browserTitle: 'O Enredo é um aplicativo de desktop',
+    browserDescription:
+      'Esta página mostra só a interface. Aberta em um navegador, ela não tem acesso aos seus dados. Feche esta aba e abra o Enredo pelo aplicativo instalado.',
+    browserDevHint: 'Em desenvolvimento, este comando abre a janela do aplicativo:',
     errorHint:
       'Nenhum dado foi apagado. Se o problema continuar, guarde uma cópia da pasta de dados antes de qualquer tentativa de reparo.',
   },

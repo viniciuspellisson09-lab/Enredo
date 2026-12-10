@@ -101,6 +101,14 @@ Listados em `ARCHITECTURE.md`, seção "Desvios em relação ao plano da FASE 0"
 `tauri-specta`, `zustand` e `zod` não instalados, componentes escritos à mão e consultas SQLx em
 tempo de execução.
 
+### Ajuste após o primeiro uso no Windows (2026-12-09)
+
+O autor do projeto rodou `npm run dev` e abriu a interface no Chrome, onde ela mostrava "O Enredo
+não conseguiu iniciar: erro inesperado". Não era defeito do núcleo: em um navegador não existe o
+canal de comandos do Tauri. A interface agora detecta esse caso e explica como abrir o aplicativo
+(`src/app/BootstrapGate.tsx`). Verificado com `pnpm test` (88 de 88), lint, tipagem e ponta a ponta
+no Linux (7 passaram, 1 ignorado).
+
 ### Próximos passos
 
 1. Instalar e conferir o aplicativo no Windows 10 e no Windows 11, com o instalador gerado pelo CI.

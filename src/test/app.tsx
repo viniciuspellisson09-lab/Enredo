@@ -58,7 +58,8 @@ export function commandError(code: CommandError['code'], message: string): Comma
 export function renderApp({
   path = '/',
   core = {},
-}: { path?: string; core?: Partial<FakeCore> } = {}) {
+  desktop = true,
+}: { path?: string; core?: Partial<FakeCore>; desktop?: boolean } = {}) {
   const state = { theme: core.theme ?? 'dark' };
   const calls: { command: string; args: unknown }[] = [];
 
@@ -83,7 +84,8 @@ export function renderApp({
         throw new Error(`comando inesperado: ${command}`);
     }
   });
-  mockIPC(handler);
+  // `desktop: false` simula a interface aberta em um navegador, sem o Tauri.
+  if (desktop) mockIPC(handler);
 
   const router = createAppRouter(createMemoryHistory({ initialEntries: [path] }));
   const view = render(<App queryClient={createQueryClient()} router={router} />);

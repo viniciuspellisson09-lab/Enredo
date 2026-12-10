@@ -21,6 +21,9 @@ Mudanças visíveis de cada versão. O formato segue o
 - Instância única: abrir o aplicativo de novo traz a janela existente para a frente.
 - Configuração do instalador para Windows (NSIS, instalação por usuário, em português).
 
+- Aviso claro quando a interface é aberta em um navegador comum, fora do aplicativo, explicando como
+  abrir o Enredo.
+
 ### Observações
 
 - Nenhuma versão foi lançada. O CI compila, testa e gera o instalador no Windows; a instalação em
