@@ -11,6 +11,7 @@ use serde::{Deserialize, Serialize};
 #[cfg_attr(feature = "ts-export", derive(ts_rs::TS))]
 pub enum ErrorCode {
     Validation,
+    NotFound,
     DatabaseCorrupted,
     DatabaseNewerThanApp,
     MigrationFailed,
@@ -24,6 +25,9 @@ pub enum ErrorCode {
 pub enum CoreError {
     #[error("invalid value for `{field}`: {reason}")]
     Validation { field: &'static str, reason: String },
+
+    #[error("{entity} `{id}` was not found")]
+    NotFound { entity: &'static str, id: String },
 
     #[error("database at `{path}` is corrupted or is not a SQLite database")]
     DatabaseCorrupted {
@@ -71,12 +75,20 @@ impl CoreError {
     pub fn code(&self) -> ErrorCode {
         match self {
             Self::Validation { .. } => ErrorCode::Validation,
+            Self::NotFound { .. } => ErrorCode::NotFound,
             Self::DatabaseCorrupted { .. } => ErrorCode::DatabaseCorrupted,
             Self::DatabaseNewerThanApp { .. } => ErrorCode::DatabaseNewerThanApp,
             Self::MigrationFailed { .. } => ErrorCode::MigrationFailed,
             Self::Database(_) => ErrorCode::Database,
             Self::Io { .. } => ErrorCode::Io,
             Self::StoredDataInvalid { .. } => ErrorCode::StoredDataInvalid,
+        }
+    }
+
+    pub(crate) fn not_found(entity: &'static str, id: impl Into<String>) -> Self {
+        Self::NotFound {
+            entity,
+            id: id.into(),
         }
     }
 

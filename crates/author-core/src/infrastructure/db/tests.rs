@@ -365,3 +365,80 @@ async fn integrity_check_reports_foreign_key_violations() {
         report.problems
     );
 }
+
+/// As migrações da FASE 0, como foram distribuídas.
+const APP_PHASE_0: (&str, &str) = (
+    "0001_init.sql",
+    include_str!("../../../migrations/app/0001_init.sql"),
+);
+const PROJECT_PHASE_0: (&str, &str) = (
+    "0001_baseline.sql",
+    include_str!("../../../migrations/project/0001_baseline.sql"),
+);
+
+#[tokio::test]
+async fn app_database_from_phase_0_gains_the_catalog_and_keeps_settings() {
+    let dir = TempDir::new().unwrap();
+    let path = dir.path().join("app.db");
+
+    let phase_0 = migrator_from(&dir.path().join("phase-0"), &[APP_PHASE_0]).await;
+    let old = Database::open_with_migrator(&path, &phase_0).await.unwrap();
+    sqlx::query("INSERT INTO app_settings (key, value, updated_at) VALUES (?1, ?2, ?3)")
+        .bind("appearance.theme")
+        .bind("\"light\"")
+        .bind("2026-12-09T20:00:00.000Z")
+        .execute(old.pool())
+        .await
+        .unwrap();
+    old.close().await;
+
+    let upgraded = Database::open(&path, DatabaseKind::App).await.unwrap();
+
+    assert_eq!(
+        upgraded.schema_version().await.unwrap(),
+        upgraded.latest_known_version()
+    );
+    assert!(table_exists(&upgraded, "projects").await);
+    let theme: String =
+        sqlx::query_scalar("SELECT value FROM app_settings WHERE key = 'appearance.theme'")
+            .fetch_one(upgraded.pool())
+            .await
+            .unwrap();
+    assert_eq!(theme, "\"light\"");
+    assert_eq!(
+        backups_in(dir.path()).len(),
+        1,
+        "a database with data is backed up before migrating"
+    );
+    assert!(upgraded.integrity_check().await.unwrap().is_ok());
+}
+
+#[tokio::test]
+async fn project_database_from_phase_0_gains_details_and_keeps_its_identity() {
+    let dir = TempDir::new().unwrap();
+    let path = dir.path().join("project.db");
+
+    let phase_0 = migrator_from(&dir.path().join("phase-0"), &[PROJECT_PHASE_0]).await;
+    let old = Database::open_with_migrator(&path, &phase_0).await.unwrap();
+    sqlx::query(
+        "INSERT INTO project_meta (id, name, format_version, created_with, created_at, updated_at) \
+         VALUES ('p-1', 'Livro antigo', 1, '0.1.0', '2026-12-09T20:00:00.000Z', '2026-12-09T20:00:00.000Z')",
+    )
+    .execute(old.pool())
+    .await
+    .unwrap();
+    old.close().await;
+
+    let upgraded = Database::open(&path, DatabaseKind::Project).await.unwrap();
+
+    let row = sqlx::query("SELECT id, name, description, genre, archived_at FROM project_meta")
+        .fetch_one(upgraded.pool())
+        .await
+        .unwrap();
+    assert_eq!(row.get::<String, _>("id"), "p-1");
+    assert_eq!(row.get::<String, _>("name"), "Livro antigo");
+    assert_eq!(row.get::<String, _>("description"), "");
+    assert_eq!(row.get::<String, _>("genre"), "");
+    assert_eq!(row.get::<Option<String>, _>("archived_at"), None);
+    assert_eq!(backups_in(dir.path()).len(), 1);
+}

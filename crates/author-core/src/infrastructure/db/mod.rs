@@ -73,7 +73,7 @@ impl Database {
         Self::open_with_migrator(path, kind.migrator()).await
     }
 
-    async fn open_with_migrator(path: &Path, migrator: &Migrator) -> CoreResult<Self> {
+    pub(crate) async fn open_with_migrator(path: &Path, migrator: &Migrator) -> CoreResult<Self> {
         if let Some(parent) = path.parent() {
             std::fs::create_dir_all(parent).map_err(|source| CoreError::io(parent, source))?;
         }
