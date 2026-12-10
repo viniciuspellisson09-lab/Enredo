@@ -411,8 +411,10 @@ closed normally").
 
 Execução 48527057905 do CI, no commit `716d32d`, concluída com sucesso em Linux e Windows. No
 Windows (WebView2 158): 153 testes Rust e 43 testes de ponta a ponta passando, incluindo os 5 do
-histórico com o encerramento forçado e o aviso na reabertura, e o fechamento normal sem aviso
-(o log registra "Enredo closed normally" também no Windows). O instalador foi gerado, instalado
+histórico com o encerramento forçado e o aviso na reabertura, e o fechamento normal sem aviso.
+No Windows, a linha "Enredo closed normally" não chega ao log (o driver encerra o processo logo
+depois do fechamento), mas a reabertura não encontra a marca de sessão, o que confirma que o
+fechamento ordenado rodou. O instalador foi gerado, instalado
 em modo silencioso e o programa instalado abriu (6.200.832 bytes).
 
 ### Não verificado
