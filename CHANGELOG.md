@@ -38,10 +38,24 @@ Mudanças visíveis de cada versão. O formato segue o
 - Verificação de estrutura na tela do projeto, que confere se capítulos e cenas estão no lugar
   certo sem alterar nada.
 
+- Tela de escrita: clicar em um capítulo ou cena abre o texto, com a estrutura do livro ao lado
+  para ir de um texto a outro. Negrito, itálico, sublinhado, três níveis de título, citação e
+  listas, pela barra de ferramentas ou pelos atalhos de sempre. Corretor ortográfico do sistema
+  ligado, em português.
+- Salvamento automático: o texto é salvo sozinho logo depois de uma pausa, ao trocar de texto,
+  quando a janela perde o foco e antes de ela fechar. A tela mostra "Alterações não salvas",
+  "Salvando…", "Salvo às hh:mm" ou "Erro ao salvar" (com nova tentativa e opção de copiar o
+  texto). Se o texto tiver sido gravado por outro caminho, nada é sobrescrito: as duas versões
+  aparecem para escolha.
+- Contagem de palavras e caracteres no texto, e de palavras na estrutura e na lista de livros.
+
 ### Alterado
 
 - A tela "Início" deu lugar à Biblioteca. A versão do aplicativo continua em Configurações,
   Diagnóstico.
+- Na estrutura do livro, clicar em capítulo ou cena abre o texto. Título e resumo continuam no
+  menu do item (e no botão "Editar título e resumo" da tela de escrita); clicar em uma parte
+  ainda abre a edição.
 
 ### Observações
 

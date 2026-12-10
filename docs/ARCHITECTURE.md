@@ -114,9 +114,10 @@ O crate não depende do Tauri, então compila e é testado em qualquer sistema, 
 - `app/modules.ts`: registro de módulos. A barra lateral mostra só o que está registrado.
 - `modules/<nome>/`: telas e hooks de cada módulo. Hoje: `library` (Biblioteca, tela inicial),
   `project` (tela de um projeto, dentro da Biblioteca na navegação), `manuscript` (livros do
-  projeto, estrutura de um livro e lixeira) e `settings`.
-- Rotas do projeto: `/projects/$projectId` (projeto), `.../books/$bookId` (estrutura do livro)
-  e `.../trash` (lixeira). As três ficam sob uma rota-mãe; `project_close` só é chamado ao sair
+  projeto, estrutura de um livro e lixeira), `writing` (tela de escrita) e `settings`.
+- Rotas do projeto: `/projects/$projectId` (projeto), `.../books/$bookId` (estrutura do livro),
+  `.../books/$bookId/write/$nodeId` (escrita) e `.../trash` (lixeira). Todas ficam sob uma
+  rota-mãe; `project_close` só é chamado ao sair
   dela, não ao trocar de tela dentro do projeto.
 - Estrutura do livro: as regras de movimento (para onde um item vai com cada comando ou ao ser
   solto) são funções puras em `modules/manuscript/structure.ts`, testadas sem interface. A tela
@@ -125,6 +126,18 @@ O crate não depende do Tauri, então compila e é testado em qualquer sistema, 
 - Excluir livro, parte, capítulo ou cena não pede confirmação, porque vai para a lixeira e a
   tela oferece "Desfazer". Apagar de vez e esvaziar a lixeira pedem confirmação, com o foco
   inicial em "Cancelar".
+- Escrita (`modules/writing`): editor Tiptap com os recursos que o núcleo aceita
+  (`extensions.ts`, preso ao núcleo pelo teste de contrato). O salvamento automático é uma
+  máquina de estados sem interface (`save-controller.ts`): salva cerca de 1 segundo depois da
+  última alteração e no máximo a cada 5 segundos de digitação contínua, um salvamento por vez,
+  sempre com a revisão em que o texto foi aberto; só mostra "Salvo" depois da confirmação do
+  núcleo; em erro, tenta de novo com intervalos crescentes (2, 5, 15 e 30 s); em `CONFLICT`,
+  não tenta sozinho e mostra as duas versões para a pessoa escolher. Os textos abertos ficam num
+  registro (`sessions.ts`) que é salvo ao trocar de texto (o bloqueio de navegação espera o
+  salvamento e só pergunta se ele falhou), quando a janela perde o foco e antes de ela fechar.
+  As contagens mostradas são as que o núcleo calculou no último salvamento.
+- Os estilos básicos do ProseMirror estão em `globals.css`, e o editor é criado com
+  `injectCSS: false`: a janela do Tauri bloqueia tags `<style>` criadas em tempo de execução.
 - Depois de qualquer alteração, a Biblioteca relê a lista do núcleo em vez de presumir o
   resultado. Entrar na tela de um projeto chama `project_open`; sair dela chama `project_close`.
 

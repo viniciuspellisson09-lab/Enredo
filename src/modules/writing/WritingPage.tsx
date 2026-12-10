@@ -294,7 +294,7 @@ export function WritingPage() {
 
   return (
     <div className="flex h-full">
-      <aside className="flex w-60 shrink-0 flex-col gap-3 overflow-y-auto border-r border-border py-4 pl-2">
+      <aside className="flex w-60 shrink-0 flex-col gap-3 overflow-y-auto border-r border-border px-2 py-4">
         <Link
           to="/projects/$projectId/books/$bookId"
           params={{ projectId, bookId }}

@@ -59,7 +59,7 @@ documentação atualizada e CI verde no Windows.
 | ----- | --------------------------------------------------------------------------------------------- | ------------ |
 | 1.1   | Biblioteca e projetos: criar, abrir, editar, duplicar, arquivar; catálogo reconstruível       | Concluída    |
 | 1.2   | Livros e estrutura: partes, capítulos e cenas, reordenação, lixeira, verificador de estrutura | Concluída    |
-| 1.3   | Editor (Tiptap), protocolo de salvamento, contagens, teste do corretor. Instalador para teste | Não iniciada |
+| 1.3   | Editor (Tiptap), protocolo de salvamento, contagens, teste do corretor. Instalador para teste | Concluída    |
 | 1.4   | Histórico de versões                                                                          | Não iniciada |
 | 1.5   | Backup `.enredo`, restauração e exclusão de projeto. Instalador para teste                    | Não iniciada |
 | 1.6   | Recursos do editor: separador de cena, notas e comentários, localizar, modo foco, metas       | Não iniciada |
@@ -94,3 +94,24 @@ documentação atualizada e CI verde no Windows.
 | Projetos da etapa 1.1 ganham as tabelas novas sem perda, com backup   | Teste do núcleo                         | Passou                  |
 | A estrutura persiste depois de reiniciar o aplicativo                 | E2E                                     | Passou (Linux)          |
 | Tudo acima no Windows                                                 | CI (compilação, testes e ponta a ponta) | Passou (CI, 2026-12-10) |
+
+### Etapa 1.3: verificação
+
+| Critério                                                                   | Verificação                                     | Resultado       |
+| -------------------------------------------------------------------------- | ----------------------------------------------- | --------------- |
+| Clicar em capítulo ou cena abre o texto; parte e capítulo com cenas não    | Testes de interface e E2E                       | Passou (Linux)  |
+| Salva sozinho depois de uma pausa; "Salvo" só depois da confirmação        | Testes da máquina de salvamento, interface, E2E | Passou (Linux)  |
+| Quatro estados visíveis; erro mantém o texto, tenta de novo e deixa copiar | Testes de interface                             | Passou          |
+| Conflito de revisão não sobrescreve nada; a pessoa escolhe a versão        | Testes do núcleo e de interface                 | Passou          |
+| Salva antes de trocar de texto e antes de fechar a janela                  | Testes de interface e E2E                       | Passou (Linux)  |
+| Formatação (negrito, itálico, sublinhado, títulos, citação, listas)        | Teste de contrato e E2E                         | Passou (Linux)  |
+| O núcleo recusa conteúdo fora da lista e aceita tudo o que o editor gera   | Testes do núcleo e teste de contrato            | Passou          |
+| Contagens pela regra combinada; estrutura e livro mostram palavras         | Testes do núcleo, de interface e E2E            | Passou (Linux)  |
+| Primeira cena de um capítulo com texto fica com esse texto                 | Testes do núcleo e E2E                          | Passou (Linux)  |
+| Projetos da etapa 1.2 ganham a tabela de textos sem perda, com backup      | Teste do núcleo                                 | Passou          |
+| Texto e formatação persistem depois de reiniciar o aplicativo              | E2E                                             | Passou (Linux)  |
+| Tudo acima no Windows                                                      | CI (compilação, testes e ponta a ponta)         | Em verificação  |
+| Corretor ortográfico do Windows em português sublinha erros                | Teste prático no PC do autor                    | Aguarda o autor |
+
+O aviso de sessão anterior não encerrada normalmente foi movido para a etapa 1.4 (ver
+`DECISIONS.md`, "FASE 1: ajustes durante a execução").

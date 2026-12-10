@@ -254,3 +254,82 @@ os de teclado e os de arrastar e soltar.
 
 Etapa 1.3: editor de texto (Tiptap), protocolo de salvamento com `revision`, contagens e o teste
 prático do corretor ortográfico do Windows. Ao fim dela sai um instalador para teste.
+
+## FASE 1, etapa 1.3: Editor e salvamento (2026-12-10)
+
+### O que foi feito
+
+- **Dados.** Migração `project/0004_documents`: tabela `documents`, um texto por cena (ou por
+  capítulo sem cenas), com `revision`, contagens e `content_hash` (SHA-256).
+- **Núcleo.** `domain/document.rs` valida o conteúdo do editor por lista fechada de tipos e
+  marcas, com limite de 5 MB e 64 níveis, e conta palavras e caracteres pela regra combinada.
+  `Manuscript::document` e `Manuscript::save_document` leem e gravam com controle de revisão
+  (`CONFLICT` quando a revisão não bate; conteúdo igual não cria revisão). A primeira cena de um
+  capítulo com texto fica com esse texto, também ao mover ou restaurar uma cena para lá. Livros
+  e itens passam a trazer a contagem de palavras. O verificador de estrutura aponta texto fora
+  do lugar e conteúdo cuja verificação não confere. Novo código de erro `CONFLICT`.
+- **Casca.** Comandos `document_get`, `document_save` e `app_close_window`. Ao pedir para fechar
+  a janela, o lado Rust segura o fechamento e pede à interface que salve; se ela não responder
+  em 5 segundos, fecha assim mesmo.
+- **Interface.** Módulo `writing`: tela de escrita com a estrutura do livro ao lado, editor
+  Tiptap com barra de formatação, estados de salvamento, nova tentativa e cópia do texto em
+  erro, escolha de versão em conflito, aviso antes de sair de um texto não salvo, aviso de
+  verificação que não confere e contagens. Na estrutura, clicar em capítulo ou cena abre o
+  texto; palavras aparecem em cada item e no livro.
+- **Contrato editor e núcleo.** `crates/author-core/tests/fixtures/editor-all-features.json` é
+  o que o editor gera com todos os recursos. Um teste de interface confere que o editor produz
+  exatamente esse arquivo; um teste do núcleo confere que ele é aceito e contado (32 palavras).
+- **Dependências novas.** Tiptap 3.35.2 (`@tiptap/react`, `@tiptap/pm`, `@tiptap/starter-kit`,
+  `@tiptap/extensions`, MIT); `sha2` e `unicode-segmentation` no núcleo. Nenhum serviço externo.
+
+### Testes executados
+
+| Verificação                                                   | Onde   | Resultado                                                |
+| ------------------------------------------------------------- | ------ | -------------------------------------------------------- |
+| `cargo test --workspace`                                      | Linux  | 128 passaram (32 novos nesta etapa)                      |
+| `cargo clippy --workspace --all-targets -- -D warnings`       | Linux  | Sem avisos                                               |
+| `cargo clippy --target x86_64-pc-windows-gnu -p enredo`       | Linux  | Sem avisos (checagem de tipos para Windows)              |
+| `cargo fmt --check`, `cargo deny check`                       | Linux  | Passaram                                                 |
+| `pnpm format:check`, `pnpm lint`, `pnpm typecheck`            | Linux  | Passaram                                                 |
+| `pnpm test`                                                   | Linux  | 204 passaram (41 novos nesta etapa)                      |
+| `pnpm e2e` (binário real, SQLite real)                        | Linux  | 37 passaram, 1 ignorado (instância única, só no Windows) |
+| CI no Windows (compilação, testes, instalador, ponta a ponta) | GitHub | Ver "Verificação no Windows" abaixo                      |
+
+Os testes da máquina de salvamento (21) usam relógio simulado e cobrem a espera de 1 segundo, o
+máximo de 5 segundos, um salvamento por vez, "Salvo" só depois da confirmação, erro com novas
+tentativas, conflito e encerramento. O roteiro de ponta a ponta novo
+(`e2e/specs/writing.e2e.ts`, 7 testes) abre um capítulo pela estrutura, digita e espera "Salvo
+às", formata pela barra, confere as palavras na estrutura e no livro, cria a primeira cena e
+confere que ela ficou com o texto do capítulo, pede o fechamento da janela logo depois de
+digitar e confere, depois de reabrir o aplicativo, que texto e formatação foram gravados.
+
+### Verificação no Windows (CI do GitHub)
+
+Em andamento no envio desta etapa.
+
+### Não verificado
+
+- O corretor ortográfico do Windows em português. Depende do idioma instalado no sistema e é
+  conferido pelo autor no PC dele, com o instalador desta etapa.
+- Digitação real por uma pessoa. No Linux, o WebDriver do WebKit manda teclas soltas sem
+  intervalo algum e o editor perde espaços nesse ritmo; com 80 ms entre teclas ou com o envio de
+  texto do WebDriver, nada se perde. O teste usa o envio de texto. Vale observar no uso real.
+- O botão de fechar da janela em si. O teste chama o mesmo tratador que o lado Rust chama; a
+  parte Rust (segurar o fechamento e chamar o tratador) tem teste próprio, mas o clique no "X"
+  não é automatizado.
+- Textos muito longos (dezenas de milhares de palavras numa só cena). As metas de desempenho são
+  conferidas na etapa 1.8.
+
+### Problemas conhecidos e limites desta etapa
+
+- Não há histórico de versões nem recuperação depois de uma queda: entram na etapa 1.4, junto
+  com o aviso de sessão não encerrada normalmente.
+- As contagens na tela são as do último salvamento; durante a digitação podem estar alguns
+  segundos atrás.
+- Separador de cena, notas, comentários, localizar e substituir, modo foco e metas são da
+  etapa 1.6.
+
+### Próximos passos
+
+Teste do corretor ortográfico pelo autor, com o instalador desta etapa. Depois, etapa 1.4:
+histórico de versões.

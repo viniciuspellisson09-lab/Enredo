@@ -58,7 +58,7 @@ async function focusedLabel(): Promise<string | null> {
   return browser.execute(() => document.activeElement?.getAttribute('aria-label') ?? null);
 }
 
-/** Põe o foco do teclado em uma linha, sem clicar (clicar abre a edição). */
+/** Põe o foco do teclado em uma linha, sem clicar (clicar abre o texto). */
 async function focusRow(label: string): Promise<void> {
   await browser.execute((wanted) => {
     const rows = Array.from(document.querySelectorAll<HTMLElement>('[data-row-main]'));
@@ -167,7 +167,8 @@ describe('livros, estrutura e lixeira', () => {
   });
 
   it('edita o título e o resumo de um capítulo', async () => {
-    await nodeRow('Capítulo: O sótão').$('[data-row-main]').click();
+    // Clicar no capítulo abre o texto; título e resumo ficam no menu do item.
+    await chooseAction('O sótão', 'Editar título e resumo');
     await dialog().waitForDisplayed();
     await expect(dialog().$('[name="title"]')).toHaveValue('O sótão');
     await capture('fase1-editar-capitulo');

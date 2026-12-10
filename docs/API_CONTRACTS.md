@@ -32,17 +32,18 @@ type CommandError = { code: ErrorCode; message: string };
 `code` é estável e é o que a interface traduz (`errors.<CODE>` em `pt-BR.ts`). `message` é
 técnica, em inglês, e aparece apenas em "Detalhes técnicos".
 
-| Código                    | Significado                                              |
-| ------------------------- | -------------------------------------------------------- |
-| `VALIDATION`              | Valor de entrada inválido                                |
-| `NOT_FOUND`               | O item pedido não existe (por exemplo, um projeto)       |
-| `DATABASE_CORRUPTED`      | O arquivo não é um banco SQLite válido; não foi alterado |
-| `DATABASE_NEWER_THAN_APP` | Banco criado por versão mais nova do aplicativo          |
-| `MIGRATION_FAILED`        | Migração falhou; o banco ficou na versão anterior        |
-| `DATABASE`                | Falha de acesso ao banco                                 |
-| `IO`                      | Falha de leitura ou escrita em disco                     |
-| `STORED_DATA_INVALID`     | Dado salvo em formato inválido                           |
-| `INTERNAL`                | Erro inesperado                                          |
+| Código                    | Significado                                               |
+| ------------------------- | --------------------------------------------------------- |
+| `VALIDATION`              | Valor de entrada inválido                                 |
+| `NOT_FOUND`               | O item pedido não existe (por exemplo, um projeto)        |
+| `CONFLICT`                | O texto foi gravado em outra revisão desde que foi aberto |
+| `DATABASE_CORRUPTED`      | O arquivo não é um banco SQLite válido; não foi alterado  |
+| `DATABASE_NEWER_THAN_APP` | Banco criado por versão mais nova do aplicativo           |
+| `MIGRATION_FAILED`        | Migração falhou; o banco ficou na versão anterior         |
+| `DATABASE`                | Falha de acesso ao banco                                  |
+| `IO`                      | Falha de leitura ou escrita em disco                      |
+| `STORED_DATA_INVALID`     | Dado salvo em formato inválido                            |
+| `INTERNAL`                | Erro inesperado                                           |
 
 Se o núcleo não iniciou, todos os comandos que dependem dele devolvem o erro da inicialização.
 
@@ -217,7 +218,48 @@ da hierarquia. Um `id` desconhecido ou que está na lixeira falha com `NOT_FOUND
 | `project_check_structure({ projectId })`                   | `StructureProblem[]` | Confere a estrutura inteira do projeto. Só lê. Lista vazia significa nenhum problema.        |
 
 `StructureProblemKind`: `MISSING_BOOK`, `MISSING_PARENT`, `PARENT_IN_ANOTHER_BOOK`,
-`INVALID_PLACEMENT`, `UNKNOWN_KIND`, `CYCLE`, `PARENT_IN_TRASH`, `POSITION_OUT_OF_SEQUENCE`.
+`INVALID_PLACEMENT`, `UNKNOWN_KIND`, `CYCLE`, `PARENT_IN_TRASH`, `POSITION_OUT_OF_SEQUENCE`,
+`TEXT_OUTSIDE_LEAF`, `TEXT_INTEGRITY` (os dois últimos desde a etapa 1.3).
+
+`Book.wordCount` soma as palavras dos itens do livro fora da lixeira; `ManuscriptNode.wordCount`
+é só o texto do próprio item (a interface soma o que há dentro).
 
 Toda alteração roda em uma transação de escrita (`BEGIN IMMEDIATE`): ou vale inteira, ou não
 muda nada.
+
+### Texto e salvamento (FASE 1, etapa 1.3)
+
+```ts
+type TextDocument = {
+  nodeId: string;
+  content: unknown; // JSON do editor
+  schemaVersion: number;
+  revision: number; // 0 = nunca foi salvo
+  wordCount: number;
+  charCount: number;
+  updatedAt: string | null;
+  intact: boolean; // false se a verificação do conteúdo gravado não confere
+};
+
+type DocumentSaved = {
+  nodeId: string;
+  revision: number;
+  wordCount: number;
+  charCount: number;
+  updatedAt: string;
+};
+```
+
+| Comando                                                       | Devolve         | Efeito                                                                                                       |
+| ------------------------------------------------------------- | --------------- | ------------------------------------------------------------------------------------------------------------ |
+| `document_get({ projectId, nodeId })`                         | `TextDocument`  | O texto do item. Item sem texto ainda devolve um documento vazio na revisão 0.                               |
+| `document_save({ projectId, nodeId, baseRevision, content })` | `DocumentSaved` | Valida, conta e grava. `CONFLICT` se `baseRevision` não for a gravada. Conteúdo igual não cria revisão nova. |
+| `app_close_window()`                                          | `null`          | Fecha a janela principal. Chamado pela interface depois do último salvamento.                                |
+
+Só cenas e capítulos sem cenas têm texto: pedir ou gravar o texto de uma parte ou de um capítulo
+com cenas falha com `VALIDATION` (campo `nodeId`).
+
+**Fechamento da janela.** No primeiro pedido de fechar, o lado Rust segura a janela e chama
+`window.__ENREDO_CLOSE_REQUESTED__()` na interface, que salva o que estiver pendente e chama
+`app_close_window`. Se a interface não responder em 5 segundos, a janela fecha assim mesmo; um
+segundo pedido de fechar também fecha na hora.

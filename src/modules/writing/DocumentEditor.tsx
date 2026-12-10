@@ -211,6 +211,9 @@ export function DocumentEditor({
   const initial = useRef(loaded);
 
   const editor = useEditor({
+    // Os estilos básicos do editor estão em `globals.css` (a janela bloqueia
+    // estilos injetados em tempo de execução).
+    injectCSS: false,
     extensions: editorExtensions(t('writing.placeholder')),
     content: loaded.content as JSONContent,
     editorProps: {

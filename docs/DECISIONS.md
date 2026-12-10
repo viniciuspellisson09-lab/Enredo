@@ -39,6 +39,16 @@ Plano da FASE 1 aprovado pelo autor do projeto em 2026-12-09, com as quatro reco
 | Corretor ortográfico        | Testar primeiro o corretor do próprio Windows (WebView2) em pt-BR, na etapa 1.3. Só se ele não servir avalia-se um corretor embutido.                                                                                       |
 | Metas de tamanho            | As da seção 11 do plano da FASE 1. São conferidas na etapa 1.8.                                                                                                                                                             |
 
+## FASE 1: ajustes durante a execução
+
+Pequenos ajustes ao plano aprovado, sem mudança de tecnologia central nem do modelo de dados.
+
+| Etapa | Ajuste                                                                                                                                                                                                                |
+| ----- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1.3   | As contagens de palavras e caracteres vêm do núcleo, calculadas a cada salvamento, em vez da extensão de contagem do Tiptap. Assim a tela, a estrutura e o banco usam a mesma regra.                                  |
+| 1.3   | O aviso de "sessão anterior não encerrada normalmente" passa para a etapa 1.4, junto com o histórico de versões, que é o que permite oferecer o que recuperar.                                                        |
+| 1.3   | Dependências novas, todas MIT ou equivalentes e sem serviço externo: `@tiptap/react`, `@tiptap/pm`, `@tiptap/starter-kit` e `@tiptap/extensions` 3.35.2 (interface); `sha2` 0.10 e `unicode-segmentation` 1 (núcleo). |
+
 ## Premissas adotadas (ambiguidades da especificação)
 
 Valem até decisão em contrário.

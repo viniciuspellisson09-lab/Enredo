@@ -131,8 +131,7 @@ pai; `deleted_at` e `deleted_with` são preenchidos juntos. Índices por
 
 Regras no domínio (o SQLite não as expressa em `CHECK`): capítulo fica na raiz ou dentro de
 parte; cena fica dentro de capítulo; pai e filho são do mesmo livro; título até 200 caracteres
-e resumo até 2000. O texto de capítulos e cenas ainda não existe: entra na etapa 1.3, em tabela
-própria.
+e resumo até 2000. O texto fica na tabela `documents`, abaixo.
 
 **Lixeira.** Excluir marca o item e tudo o que há dentro com a mesma `deleted_with`; os irmãos
 que ficam são renumerados. Restaurar desfaz a marca do grupo e devolve o item à posição antiga
@@ -143,6 +142,45 @@ Apagar de vez remove as linhas, das cenas para as partes.
 ou pai inexistente, pai de outro livro, tipo em lugar não permitido, tipo desconhecido, ciclo,
 item visível dentro de item na lixeira e ordem com salto ou repetição. Só lê; roda ao abrir o
 projeto (o resultado vai para o log) e pelo botão na tela do projeto.
+
+### `documents` (migração `project/0004_documents`)
+
+O texto de cada item que escreve: cenas, e capítulos enquanto não têm cenas. No máximo um por
+item.
+
+| Coluna           | Tipo    | Regra                                                       |
+| ---------------- | ------- | ----------------------------------------------------------- |
+| `id`             | TEXT    | Chave primária (UUID v7)                                    |
+| `node_id`        | TEXT    | Único; referência a `manuscript_nodes`, `ON DELETE CASCADE` |
+| `content`        | TEXT    | JSON do editor (`CHECK json_valid`)                         |
+| `schema_version` | INTEGER | Versão do formato do conteúdo, a partir de 1                |
+| `revision`       | INTEGER | A partir de 1; sobe a cada gravação que muda o conteúdo     |
+| `word_count`     | INTEGER | Calculado pelo núcleo ao gravar                             |
+| `char_count`     | INTEGER | Calculado pelo núcleo ao gravar                             |
+| `content_hash`   | TEXT    | SHA-256 do conteúdo, em hexadecimal (`CHECK length = 64`)   |
+| `created_at`     | TEXT    | Data ISO 8601 em UTC                                        |
+| `updated_at`     | TEXT    | Data ISO 8601 em UTC                                        |
+
+**Conteúdo aceito.** O núcleo valida o JSON antes de gravar, com uma lista fechada: `doc`,
+`paragraph`, `heading` (níveis 1 a 3), `blockquote`, `bulletList`, `orderedList`, `listItem`,
+`text`, `hardBreak`; marcas `bold`, `italic` e `underline`. Campo, tipo ou atributo fora da lista
+é recusado com `VALIDATION`, assim como conteúdo acima de 5 MB ou com mais de 64 níveis. O teste
+de contrato (`crates/author-core/tests/fixtures/editor-all-features.json`) prende o formato do
+editor a essa lista.
+
+**Contagens.** Palavras são trechos separados por espaço que têm ao menos uma letra ou número
+("guarda-chuva" conta 1, um travessão sozinho conta 0). Caracteres são os que se veem
+(agrupamentos Unicode), com espaços, sem contar as quebras entre blocos.
+
+**Revisão.** Gravar exige a revisão em que o texto foi aberto (`0` se ainda não existe). Se a
+gravada for outra, nada é gravado e o núcleo devolve `CONFLICT`. Conteúdo igual ao gravado não
+cria revisão nova. Ao ler, o núcleo confere o `content_hash` e avisa se não bater.
+
+**Texto que muda de dono.** A primeira cena criada (ou trazida) para um capítulo que tinha texto
+recebe esse texto: na criação, a cena nova fica com ele; ao mover ou restaurar uma cena para lá,
+o texto do capítulo vira uma cena nova sem título no início. Texto vazio é só descartado. O
+verificador de estrutura aponta texto fora de item que escreve (`TEXT_OUTSIDE_LEAF`) e conteúdo
+cuja verificação não confere (`TEXT_INTEGRITY`).
 
 ## Migrações
 
