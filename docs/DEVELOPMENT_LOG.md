@@ -305,7 +305,15 @@ digitar e confere, depois de reabrir o aplicativo, que texto e formatação fora
 
 ### Verificação no Windows (CI do GitHub)
 
-Em andamento no envio desta etapa.
+Execução 48469591230 do CI, no commit `bad9c1b`, concluída com sucesso em Linux e Windows. No
+Windows (WebView2 158): 128 testes Rust, instalador NSIS gerado (artefato
+`enredo-instalador-windows`, cerca de 4,5 MB) e 38 testes de ponta a ponta passando, incluindo
+os 7 da escrita e o salvamento antes de fechar a janela.
+
+A execução anterior (48466926303, commit `526e75b`) falhou em um único teste no Windows: depois
+de reabrir, o texto estava gravado, mas "Fim." tinha ido para o parágrafo vazio que fica depois
+da citação, porque no Windows o Ctrl+End leva o cursor até ele (no Linux, para dentro da
+citação). O teste passou a conferir o texto gravado sem depender de onde o cursor para.
 
 ### Não verificado
 
