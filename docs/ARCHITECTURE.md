@@ -79,6 +79,12 @@ própria.** Toda leitura e escrita passa por um comando declarado, que delega ao
   interface repete as mesmas regras em `modules/writing/search.ts` para o texto aberto). Metas e
   palavras do dia em `Manuscript::writing_progress` e no salvamento, pelo dia local
   (`Manuscript::with_utc_offset`).
+- Capas (etapa 1.7): `application/library/covers.rs`, com a validação em `domain/cover.rs` (tipo
+  pelo conteúdo, tamanho e dimensões lidos do cabeçalho com `imagesize`, sem decodificar a
+  imagem) e o SQL em `infrastructure/asset_store.rs`. O arquivo é gravado em `assets/` como
+  `.partial` e renomeado antes da transação que o registra; arquivos que ficam sem uso são
+  apagados só depois do commit. O catálogo guarda uma cópia da capa e do progresso para a
+  Biblioteca (`CatalogProgress`), atualizada ao fechar o projeto.
 - A interface não informa caminhos. O núcleo deriva a pasta do projeto pelo `id` e recusa nomes de
   pasta fora do padrão, mesmo que venham de um catálogo adulterado.
 - `SettingsService<R: SettingsRepository>` lê e grava preferências. Um valor salvo ilegível nunca
@@ -115,7 +121,7 @@ O crate não depende do Tauri, então compila e é testado em qualquer sistema, 
 - **Backup automático** (`lib.rs`): uma tarefa a cada 5 minutos chama
   `Library::auto_backup_tick`; a decisão (ligado, houve mudança, 30 minutos) é do núcleo.
 - **Seletores de arquivo e pasta**: `tauri-plugin-dialog`, chamado só pelos comandos de backup
-  em Rust. Nenhuma permissão do plugin é concedida à interface.
+  e de capas em Rust. Nenhuma permissão do plugin é concedida à interface.
 
 ### Segurança
 
@@ -125,7 +131,9 @@ O crate não depende do Tauri, então compila e é testado em qualquer sistema, 
   permissões de `core:` nem de plugins.
 - Não existem os plugins `sql`, `shell`, `fs`, `http` ou `process`. Os plugins presentes são
   `single-instance`, `opener` e `dialog`, usados só pelo lado Rust.
-- CSP: `default-src 'self'`, sem `unsafe-eval` e sem origens remotas.
+- CSP: `default-src 'self'`, sem `unsafe-eval` e sem origens remotas. `img-src` aceita `data:` e
+  `blob:`: as capas chegam do núcleo como bytes (`cover_get`) e viram endereços `blob:`. O
+  protocolo de arquivos do Tauri não é habilitado.
 - Os comandos que abrem as pastas de logs e de backups não recebem caminho da interface, e os
   seletores de arquivo e pasta são abertos pelo lado Rust.
 - Testes em `src-tauri/src/security.rs` falham se qualquer um desses pontos mudar.

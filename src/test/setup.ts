@@ -25,6 +25,13 @@ const emptyRect = () => new DOMRect(0, 0, 0, 0);
 Range.prototype.getClientRects = emptyRects;
 Range.prototype.getBoundingClientRect = emptyRect;
 window.scrollTo = vi.fn();
+// Capas viram endereços `blob:`, que o jsdom não cria.
+let blobUrls = 0;
+URL.createObjectURL = vi.fn(() => {
+  blobUrls += 1;
+  return `blob:enredo/${String(blobUrls)}`;
+});
+URL.revokeObjectURL = vi.fn();
 
 beforeEach(() => {
   // Estado inicial igual ao de index.html: tema escuro.

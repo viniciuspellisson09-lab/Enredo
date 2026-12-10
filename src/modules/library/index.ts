@@ -5,7 +5,12 @@ import type { ModuleDefinition } from '@/shared/navigation';
 export { DeleteProjectDialog } from './DeleteProjectDialog';
 export { LibraryPage } from './LibraryPage';
 export { ProjectFormDialog } from './ProjectFormDialog';
-export { useCheckBackup, useSetProjectArchived } from './queries';
+export {
+  useCheckBackup,
+  useChooseProjectCover,
+  useRemoveProjectCover,
+  useSetProjectArchived,
+} from './queries';
 export { useBackupMoment } from './backup-moment';
 export { RestoreBackupDialog } from './RestoreBackupDialog';
 

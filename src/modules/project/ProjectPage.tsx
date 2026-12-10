@@ -16,6 +16,7 @@ import { Page, PageSection } from '@/shared/ui/page';
 import { ErrorState, LoadingState } from '@/shared/ui/states';
 
 import { PreviousSessionNotice } from './PreviousSessionNotice';
+import { ProjectCoverSection } from './ProjectCoverSection';
 
 function BackToLibrary() {
   const { t } = useTranslation();
@@ -90,6 +91,7 @@ function ProjectDetailsView({ project }: { project: ProjectSummary }) {
       <PreviousSessionNotice projectId={project.id} />
       <BooksSection projectId={project.id} />
       <DailyGoalSection projectId={project.id} />
+      <ProjectCoverSection project={project} />
       <MaintenanceSection projectId={project.id} />
       <ProjectBackupsSection projectId={project.id} />
       <PageSection

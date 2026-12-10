@@ -21,6 +21,8 @@ tokio = { version = "1", features = ["sync", "rt"] }
 tracing.workspace = true
 ts-rs = { workspace = true, optional = true }
 unicode-segmentation = "1"
+# Só lê o cabeçalho das imagens de capa (formato e dimensões), sem decodificar.
+imagesize = { version = "0.15", default-features = false, features = ["png", "jpeg", "webp"] }
 uuid = { version = "1", features = ["v7"] }
 # Só o formato zip comum (deflate): sem criptografia nem outros algoritmos.
 zip = { version = "9", default-features = false, features = ["deflate-flate2-zlib-rs"] }

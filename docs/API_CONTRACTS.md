@@ -415,3 +415,20 @@ type BookReplace = { texts: ReplacedText[]; total: number };
 O conteúdo do editor aceita também o bloco `sceneBreak` (só entre blocos de cima) e a marca
 `comment` com `attrs.id`. Termo de busca: de 1 a 500 caracteres, sem caracteres de controle;
 espaços nas pontas contam.
+
+### Capas (FASE 1, etapa 1.7)
+
+```ts
+// ProjectSummary ganha `cover: string | null`, `wordCount: number` e `wordGoal: number | null`
+// (o progresso como estava no último fechamento do projeto).
+// Book ganha `cover: string | null`.
+// `cover` é o nome do arquivo guardado, `<sha256>.<png|jpg|webp>`, nunca um caminho.
+```
+
+| Comando                                    | Devolve                  | Efeito                                                                                                                                                                       |
+| ------------------------------------------ | ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `project_cover_choose({ projectId })`      | `ProjectSummary \| null` | Abre o seletor de imagens do sistema; `null` se o autor cancelar. Imagem fora de PNG, JPEG ou WebP, acima de 10 MB ou com lado acima de 12.000 px: `VALIDATION`.             |
+| `project_cover_remove({ projectId })`      | `ProjectSummary`         | Tira a capa e apaga o arquivo se nada mais o usa.                                                                                                                            |
+| `book_cover_choose({ projectId, bookId })` | `Book \| null`           | Como `project_cover_choose`, para um livro. Livro inexistente ou na lixeira: `NOT_FOUND`.                                                                                    |
+| `book_cover_remove({ projectId, bookId })` | `Book`                   | Tira a capa do livro.                                                                                                                                                        |
+| `cover_get({ projectId, file })`           | bytes (`ArrayBuffer`)    | Os bytes da imagem, como resposta binária. Nome fora do padrão ou arquivo ausente: `NOT_FOUND`. A interface cria um endereço `blob:` e o libera quando a imagem sai da tela. |

@@ -123,4 +123,14 @@ describe('recursos do editor', () => {
     await browser.keys(['Escape']);
     await expect($('nav[aria-label="Navegação principal"]')).toExist();
   });
+
+  it('a Biblioteca mostra o progresso gravado ao fechar o projeto', async () => {
+    await $('nav[aria-label="Navegação principal"] a[href$="#/"]').click();
+    await expect($('h1')).toHaveText('Biblioteca');
+    await expect($('li[data-project-id] [role="progressbar"]')).toHaveAttribute(
+      'aria-valuetext',
+      expect.stringMatching(/^\d+ de 1\.000 palavras/),
+    );
+    await capture('fase1-7-biblioteca-progresso');
+  });
 });

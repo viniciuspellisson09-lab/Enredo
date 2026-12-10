@@ -34,6 +34,7 @@ import type { ManuscriptNode, NodeKind } from '@/shared/api';
 import { formatNumber } from '@/shared/lib/format';
 import { cn } from '@/shared/lib/utils';
 import { Button } from '@/shared/ui/button';
+import { Cover } from '@/shared/ui/cover';
 import { GoalProgress } from '@/shared/ui/goal-progress';
 import {
   DropdownMenu,
@@ -403,7 +404,15 @@ export function BookStructurePage() {
       ) : (
         <>
           <header className="flex items-start justify-between gap-6">
-            <div className="flex min-w-0 flex-col gap-1.5">
+            {outline.data.book.cover !== null ? (
+              <Cover
+                projectId={projectId}
+                file={outline.data.book.cover}
+                alt={t('covers.bookAlt', { title: outline.data.book.title })}
+                className="w-16"
+              />
+            ) : null}
+            <div className="flex min-w-0 flex-1 flex-col gap-1.5">
               <h1 className="text-2xl font-semibold tracking-tight break-words text-foreground">
                 {outline.data.book.title}
               </h1>

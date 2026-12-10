@@ -61,8 +61,16 @@ export function projectFixture(overrides: Partial<ProjectSummary> = {}): Project
     lastOpenedAt: null,
     archivedAt: null,
     available: true,
+    cover: null,
+    wordCount: 0,
+    wordGoal: null,
     ...overrides,
   };
+}
+
+/** Nome de capa guardada, como o núcleo devolve (`<sha256>.<ext>`). */
+export function coverFile(letter = 'a', extension = 'png'): string {
+  return `${letter.repeat(64)}.${extension}`;
 }
 
 /** Backup de exemplo, do projeto de `projectFixture`. */
@@ -109,6 +117,11 @@ export interface FakeCore {
   invalidBackups?: Record<string, BackupCheck & { status: 'invalid' }>;
   /** O que o seletor de arquivos devolve ao importar (`null`: cancelado). */
   chosenBackup?: BackupCheck | null;
+  /**
+   * Capa que o seletor de imagens devolve, já guardada pelo núcleo
+   * (`null`: cancelado). Padrão: `coverFile()`.
+   */
+  chosenImage?: string | null;
   /** O que o seletor de pastas devolve (`null`: cancelado). */
   chosenFolder?: string | null;
   backupSettings?: Partial<BackupSettingsView>;
@@ -154,6 +167,7 @@ export function renderApp({
   manuscript.dailyGoal = core.dailyGoal ?? null;
   manuscript.comments = (core.comments ?? []).map((comment) => ({ ...comment }));
   manuscript.structureProblems = core.structureProblems ?? [];
+  manuscript.chosenImage = core.chosenImage === undefined ? coverFile() : core.chosenImage;
 
   // Biblioteca em memória com as mesmas regras visíveis do núcleo: textos
   // aparados, projeto inexistente devolve NOT_FOUND.
@@ -175,6 +189,9 @@ export function renderApp({
       lastOpenedAt: null,
       archivedAt: null,
       available: true,
+      cover: null,
+      wordCount: 0,
+      wordGoal: null,
     };
     state.projects.push(project);
     return { ...project };
@@ -234,6 +251,25 @@ export function renderApp({
         const project = findProject((args as { id: string }).id);
         project.lastOpenedAt = FAKE_NOW;
         return { ...project };
+      }
+      case 'project_cover_choose': {
+        const { projectId } = args as { projectId: string };
+        const project = findProject(projectId);
+        if (manuscript.chosenImage === null) return null;
+        project.cover = manuscript.chosenImage;
+        return { ...project };
+      }
+      case 'project_cover_remove': {
+        const { projectId } = args as { projectId: string };
+        const project = findProject(projectId);
+        project.cover = null;
+        return { ...project };
+      }
+      case 'cover_get': {
+        const { projectId } = args as { projectId: string; file: string };
+        findProject(projectId);
+        // Bytes de um PNG qualquer: a tela só cria o endereço `blob:`.
+        return new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10]).buffer;
       }
       case 'project_close':
         return null;

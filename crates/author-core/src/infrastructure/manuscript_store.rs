@@ -37,6 +37,7 @@ macro_rules! book_query {
         concat!(
             "SELECT b.id, b.title, b.subtitle, b.genre, b.description, b.word_goal, b.position, b.archived_at, ",
             "b.deleted_at, b.created_at, b.updated_at, ",
+            "(SELECT a.file_name FROM assets a WHERE a.id = b.cover_asset_id) AS cover, ",
             "(SELECT count(*) FROM manuscript_nodes n ",
             "WHERE n.book_id = b.id AND n.deleted_at IS NULL AND n.kind = 'part') AS part_count, ",
             "(SELECT count(*) FROM manuscript_nodes n ",
@@ -101,6 +102,7 @@ fn book_from_row(row: &SqliteRow) -> CoreResult<BookRecord> {
             scene_count: count(row, "scene_count")?,
             word_count: count(row, "word_count")?,
             word_goal: optional_count(row, "word_goal")?,
+            cover: row.try_get("cover")?,
         },
         deleted_at: row.try_get("deleted_at")?,
     })

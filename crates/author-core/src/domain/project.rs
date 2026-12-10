@@ -68,6 +68,12 @@ pub struct ProjectSummary {
     pub archived_at: Option<String>,
     /// `false` quando a pasta do projeto não foi encontrada no disco.
     pub available: bool,
+    /// Arquivo da capa (`<sha256>.<ext>`), para pedir a imagem com `cover_get`.
+    pub cover: Option<String>,
+    /// Palavras de todos os livros, como estavam ao fechar o projeto.
+    pub word_count: u32,
+    /// Soma das metas dos livros que têm meta.
+    pub word_goal: Option<u32>,
 }
 
 /// Nome da pasta de um projeto dentro de `library/`.

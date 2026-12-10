@@ -13,9 +13,10 @@ import {
 import { useTranslation } from 'react-i18next';
 
 import type { ProjectSummary } from '@/shared/api';
-import { formatDate } from '@/shared/lib/format';
+import { formatDate, formatNumber } from '@/shared/lib/format';
 import { Badge } from '@/shared/ui/badge';
 import { Button } from '@/shared/ui/button';
+import { Cover } from '@/shared/ui/cover';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -23,6 +24,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/shared/ui/dropdown-menu';
+import { GoalProgress } from '@/shared/ui/goal-progress';
 
 export interface ProjectCardActions {
   onEdit: (project: ProjectSummary) => void;
@@ -30,6 +32,36 @@ export interface ProjectCardActions {
   onSetArchived: (project: ProjectSummary, archived: boolean) => void;
   onForget: (project: ProjectSummary) => void;
   onDelete: (project: ProjectSummary) => void;
+}
+
+/**
+ * Palavras escritas e, se os livros têm metas, a barra da soma delas. Os
+ * números são os do último fechamento do projeto.
+ */
+function ProjectProgress({ project }: { project: ProjectSummary }) {
+  const { t } = useTranslation();
+  if (project.wordGoal !== null) {
+    return (
+      <GoalProgress
+        done={project.wordCount}
+        goal={project.wordGoal}
+        label={t('library.card.goalLabel')}
+        text={t('library.card.goal', {
+          done: formatNumber(project.wordCount),
+          goal: formatNumber(project.wordGoal),
+        })}
+      />
+    );
+  }
+  if (project.wordCount === 0) return null;
+  return (
+    <p className="text-[0.8125rem] text-muted-foreground">
+      {t('library.card.words', {
+        count: project.wordCount,
+        formatted: formatNumber(project.wordCount),
+      })}
+    </p>
+  );
 }
 
 /** Cartão de um projeto na Biblioteca. O cartão inteiro abre o projeto. */
@@ -146,9 +178,24 @@ export function ProjectCard({
       </div>
 
       {project.available ? (
-        project.description ? (
-          <p className="line-clamp-3 break-words text-muted-foreground">{project.description}</p>
-        ) : null
+        <div className="flex items-start gap-3">
+          {project.cover !== null ? (
+            <Cover
+              projectId={project.id}
+              file={project.cover}
+              alt={t('covers.projectAlt', { name: project.name })}
+              className="w-14"
+            />
+          ) : null}
+          <div className="flex min-w-0 flex-1 flex-col gap-2">
+            {project.description ? (
+              <p className="line-clamp-3 break-words text-muted-foreground">
+                {project.description}
+              </p>
+            ) : null}
+            <ProjectProgress project={project} />
+          </div>
+        </div>
       ) : (
         <p className="text-muted-foreground">{t('library.card.missingHint')}</p>
       )}

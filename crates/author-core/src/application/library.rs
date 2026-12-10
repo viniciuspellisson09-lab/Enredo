@@ -24,7 +24,7 @@ use crate::domain::session::PreviousSession;
 use crate::domain::timestamp::now_iso_utc;
 use crate::error::{CoreError, CoreResult};
 use crate::infrastructure::db::Database;
-use crate::infrastructure::project_catalog::{CatalogEntry, ProjectCatalog};
+use crate::infrastructure::project_catalog::{CatalogEntry, CatalogProgress, ProjectCatalog};
 use crate::infrastructure::project_store::{self, ASSETS_DIR, PROJECT_DATABASE_FILE, ProjectMeta};
 use crate::infrastructure::version_store;
 
@@ -236,7 +236,7 @@ impl Library {
         match copied {
             Ok(entry) => {
                 tracing::info!(source = %source.id, copy = %entry.id, "project duplicated");
-                Ok(self.summary(entry))
+                Ok(self.summary(self.refresh_progress(entry).await))
             }
             Err(error) => {
                 discard_new_project_dir(&target_dir);
@@ -347,6 +347,16 @@ impl Library {
         {
             tracing::error!(project = %open.id, %error, "could not create the closing versions");
         }
+        match covers::read_progress(&open.database).await {
+            Ok(progress) => {
+                if let Err(error) = self.catalog.set_progress(&open.id, &progress).await {
+                    tracing::warn!(project = %open.id, %error, "could not save the project progress");
+                }
+            }
+            Err(error) => {
+                tracing::warn!(project = %open.id, %error, "could not read the project progress")
+            }
+        }
         // A sessão termina antes do backup: o texto já está todo gravado, e
         // um processo encerrado durante o backup não deve gerar o aviso de
         // sessão interrompida.
@@ -445,8 +455,9 @@ impl Library {
                     report.registered += 1;
                 }
                 Some(existing) if existing.folder_name == folder_name => {
-                    let current =
+                    let mut current =
                         entry_from_meta(&meta, folder_name, existing.last_opened_at.clone());
+                    current.progress = existing.progress.clone();
                     if current != existing {
                         self.catalog.sync_details(&current).await?;
                         known.insert(current.id.clone(), current);
@@ -536,13 +547,18 @@ impl Library {
             last_opened_at: entry.last_opened_at,
             archived_at: entry.archived_at,
             available,
+            cover: entry.progress.cover_file,
+            word_count: entry.progress.word_count,
+            word_goal: entry.progress.word_goal,
         }
     }
 
     /// Grava no catálogo os dados lidos do projeto e devolve o resumo.
     async fn synced(&self, entry: CatalogEntry) -> CoreResult<ProjectSummary> {
         self.catalog.sync_details(&entry).await?;
-        Ok(self.summary(entry))
+        // O progresso não vem de `entry`: fica o que o catálogo já tinha.
+        let current = self.entry(&entry.id).await?;
+        Ok(self.summary(current))
     }
 
     /// Executa `operation` com o banco do projeto: o que já está aberto, se
@@ -626,6 +642,7 @@ fn entry_from_meta(
         updated_at: meta.updated_at.clone(),
         last_opened_at,
         archived_at: meta.archived_at.clone(),
+        progress: CatalogProgress::default(),
     }
 }
 
@@ -643,6 +660,9 @@ fn discard_new_project_dir(project_dir: &Path) {
 }
 
 mod backup;
+mod covers;
+
+pub use covers::CoverBytes;
 
 #[cfg(test)]
 mod tests;

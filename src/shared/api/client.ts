@@ -177,6 +177,20 @@ export const commands = {
   bookReplace: (projectId: string, bookId: string, query: SearchQuery, replacement: string) =>
     call<BookReplace>('book_replace', { projectId, bookId, query, replacement }),
 
+  /** Abre o seletor de imagens do sistema; `null` quando o autor cancela. */
+  projectCoverChoose: (projectId: string) =>
+    call<ProjectSummary | null>('project_cover_choose', { projectId }),
+  projectCoverRemove: (projectId: string) =>
+    call<ProjectSummary>('project_cover_remove', { projectId }),
+  /** Abre o seletor de imagens do sistema; `null` quando o autor cancela. */
+  bookCoverChoose: (projectId: string, bookId: string) =>
+    call<Book | null>('book_cover_choose', { projectId, bookId }),
+  bookCoverRemove: (projectId: string, bookId: string) =>
+    call<Book>('book_cover_remove', { projectId, bookId }),
+  /** Bytes de uma capa (`file` é o nome `<sha256>.<ext>` devolvido pelo núcleo). */
+  coverGet: (projectId: string, file: string) =>
+    call<ArrayBuffer>('cover_get', { projectId, file }),
+
   backupsList: (projectId: string) => call<BackupEntry[]>('backups_list', { projectId }),
   backupCreate: (projectId: string) => call<BackupEntry>('backup_create', { projectId }),
   backupCheck: (fileName: string) => call<BackupCheck>('backup_check', { fileName }),

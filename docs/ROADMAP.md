@@ -63,7 +63,7 @@ documentação atualizada e CI verde no Windows.
 | 1.4   | Histórico de versões e aviso de sessão interrompida                                           | Concluída    |
 | 1.5   | Backup `.enredo`, restauração e exclusão de projeto. Instalador para teste                    | Concluída    |
 | 1.6   | Recursos do editor: separador de cena, notas e comentários, localizar, modo foco, metas       | Concluída    |
-| 1.7   | Capas                                                                                         | Não iniciada |
+| 1.7   | Capas                                                                                         | Concluída    |
 | 1.8   | Fechamento: desempenho, acessibilidade, segurança, documentação e relatório                   | Não iniciada |
 
 ### Etapa 1.1: verificação
@@ -166,3 +166,18 @@ O aviso de sessão anterior não encerrada normalmente foi movido para a etapa 1
 | Modo foco esconde navegação, estrutura e cabeçalho; Esc volta                         | Testes de interface e E2E               | Passou (Linux)          |
 | Projetos da etapa 1.5 ganham metas e comentários sem perda                            | Teste do núcleo                         | Passou                  |
 | Tudo acima no Windows                                                                 | CI (compilação, testes e ponta a ponta) | Passou (CI, 2026-12-10) |
+
+### Etapa 1.7: verificação
+
+| Critério                                                                               | Verificação                             | Resultado      |
+| -------------------------------------------------------------------------------------- | --------------------------------------- | -------------- |
+| Capa do projeto e de cada livro: PNG, JPEG ou WebP, até 10 MB, conferida pelo conteúdo | Testes do núcleo                        | Passou         |
+| Imagem guardada em `assets/` pelo hash; a mesma imagem é guardada uma vez              | Testes do núcleo                        | Passou         |
+| Trocar ou remover a capa apaga o arquivo que ficou sem uso                             | Testes do núcleo                        | Passou         |
+| Escolha só pelo seletor do sistema; a interface não envia caminhos                     | Testes de interface e de segurança      | Passou         |
+| Capa exibida por endereço `blob:`; a CSP só ganha `blob:` em `img-src`                 | Testes de interface e de segurança      | Passou         |
+| Biblioteca mostra capa e progresso (palavras e soma das metas dos livros)              | Testes do núcleo, de interface e E2E    | Passou (Linux) |
+| Duplicar e restaurar levam a capa e o progresso                                        | Testes do núcleo                        | Passou         |
+| Projetos da etapa 1.6 ganham capas sem perda                                           | Teste do núcleo                         | Passou         |
+| Tudo acima no Windows                                                                  | CI (compilação, testes e ponta a ponta) | Pendente       |
+| Escolher uma capa no seletor do Windows                                                | Teste prático no PC do autor            | Pendente       |

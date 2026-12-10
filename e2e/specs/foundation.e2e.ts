@@ -42,7 +42,7 @@ describe('fundação do aplicativo', () => {
     const diagnostics = $('#diagnostico');
 
     await expect(diagnostics).toHaveText(expect.stringContaining('Íntegro'));
-    await expect(diagnostics).toHaveText(expect.stringContaining('2 de 2'));
+    await expect(diagnostics).toHaveText(expect.stringContaining('3 de 3'));
     await expect(diagnostics).toHaveText(expect.stringContaining('WAL'));
 
     const dataDir = process.env.ENREDO_DATA_DIR ?? '';

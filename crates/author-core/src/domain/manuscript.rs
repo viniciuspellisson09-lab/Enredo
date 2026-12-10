@@ -156,6 +156,8 @@ pub struct Book {
     pub word_count: u32,
     /// Meta de palavras do livro, se houver.
     pub word_goal: Option<u32>,
+    /// Arquivo da capa (`<sha256>.<ext>`), para pedir a imagem com `cover_get`.
+    pub cover: Option<String>,
 }
 
 /// Título e resumo de um item da estrutura. O título pode ficar vazio: a

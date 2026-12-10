@@ -696,7 +696,7 @@ const PROJECT_STEP_1_5: [(&str, &str); 6] = [
 ];
 
 #[tokio::test]
-async fn project_database_from_step_1_5_gains_goals_without_losing_books() {
+async fn project_database_from_step_1_5_gains_goals_comments_and_covers_without_losing_books() {
     let dir = TempDir::new().unwrap();
     let path = dir.path().join("project.db");
 
@@ -733,6 +733,19 @@ async fn project_database_from_step_1_5_gains_goals_without_losing_books() {
         .await
         .unwrap();
     assert_eq!(days, 0);
+    // Etapas 1.6 e 1.7: comentários e capas começam vazios.
+    let cover: Option<String> = sqlx::query_scalar("SELECT cover_asset_id FROM books")
+        .fetch_one(upgraded.pool())
+        .await
+        .unwrap();
+    assert_eq!(cover, None);
+    let rows: i64 = sqlx::query_scalar(
+        "SELECT (SELECT count(*) FROM comments) + (SELECT count(*) FROM assets)",
+    )
+    .fetch_one(upgraded.pool())
+    .await
+    .unwrap();
+    assert_eq!(rows, 0);
     assert_eq!(backups_in(dir.path()).len(), 1);
     assert!(upgraded.integrity_check().await.unwrap().is_ok());
 }

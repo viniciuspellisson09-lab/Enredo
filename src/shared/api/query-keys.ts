@@ -23,5 +23,6 @@ export const queryKeys = {
   bookSearches: (projectId: string) => ['book-search', projectId] as const,
   bookSearch: (projectId: string, bookId: string, query: SearchQuery) =>
     ['book-search', projectId, bookId, query] as const,
+  cover: (projectId: string, file: string) => ['cover', projectId, file] as const,
   previousSession: (projectId: string) => ['previous-session', projectId] as const,
 } as const;

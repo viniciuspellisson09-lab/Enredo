@@ -150,7 +150,7 @@ pub async fn settings_reset_backup_folder(
 }
 
 /// Seletor preso à janela principal, para que fique na frente dela.
-fn dialog_for(app: &AppHandle) -> FileDialogBuilder<tauri::Wry> {
+pub(crate) fn dialog_for(app: &AppHandle) -> FileDialogBuilder<tauri::Wry> {
     let builder = app.dialog().file();
     match app.get_webview_window(MAIN_WINDOW) {
         Some(window) => builder.set_parent(&window),
@@ -160,7 +160,7 @@ fn dialog_for(app: &AppHandle) -> FileDialogBuilder<tauri::Wry> {
 
 /// Espera o seletor fora das tarefas assíncronas: ele bloqueia até o autor
 /// escolher ou cancelar.
-async fn pick(
+pub(crate) async fn pick(
     show: impl FnOnce() -> Option<tauri_plugin_dialog::FilePath> + Send + 'static,
 ) -> CommandResult<Option<PathBuf>> {
     let chosen = tauri::async_runtime::spawn_blocking(show)

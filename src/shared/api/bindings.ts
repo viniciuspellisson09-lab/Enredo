@@ -54,7 +54,19 @@ archivedAt: string | null,
 /**
  * `false` quando a pasta do projeto não foi encontrada no disco.
  */
-available: boolean, };
+available: boolean, 
+/**
+ * Arquivo da capa (`<sha256>.<ext>`), para pedir a imagem com `cover_get`.
+ */
+cover: string | null, 
+/**
+ * Palavras de todos os livros, como estavam ao fechar o projeto.
+ */
+wordCount: number, 
+/**
+ * Soma das metas dos livros que têm meta.
+ */
+wordGoal: number | null, };
 
 export type NodeKind = "part" | "chapter" | "scene";
 
@@ -80,7 +92,11 @@ wordCount: number,
 /**
  * Meta de palavras do livro, se houver.
  */
-wordGoal: number | null, };
+wordGoal: number | null, 
+/**
+ * Arquivo da capa (`<sha256>.<ext>`), para pedir a imagem com `cover_get`.
+ */
+cover: string | null, };
 
 export type NodeDetails = { title: string, summary: string, };
 

@@ -83,6 +83,10 @@ Mudanças visíveis de cada versão. O formato segue o
   estrutura, e meta diária do projeto, com as palavras escritas hoje no rodapé do editor.
 - Modo foco (Ctrl+Shift+F ou o botão "Modo foco"): esconde a navegação, a estrutura e o
   cabeçalho e deixa só o texto. Esc volta.
+- Capas: uma imagem (PNG, JPEG ou WebP, até 10 MB) para o projeto, na seção "Capa", e para cada
+  livro, pelo menu do livro. A imagem fica guardada dentro do projeto e vai junto nos backups.
+- Os cartões da Biblioteca mostram a capa e o progresso: palavras escritas e, se os livros têm
+  metas, a barra da soma delas.
 
 ### Alterado
 

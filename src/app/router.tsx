@@ -12,7 +12,7 @@ import { BookStructurePage, TrashPage } from '@/modules/manuscript';
 import { ProjectPage } from '@/modules/project';
 import { SettingsPage } from '@/modules/settings';
 import { WritingPage } from '@/modules/writing';
-import { commands } from '@/shared/api';
+import { closeProject } from '@/shared/api';
 import { isSettingsSection, type SettingsSection } from '@/shared/navigation';
 
 import { AppShell } from './shell/AppShell';
@@ -35,7 +35,7 @@ const projectRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/projects/$projectId',
   onLeave: () => {
-    commands.projectClose().catch(() => undefined);
+    void closeProject();
   },
 });
 

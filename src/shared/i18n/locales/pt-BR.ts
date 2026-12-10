@@ -56,6 +56,10 @@ export const ptBR = {
       missingBadge: 'Pasta não encontrada',
       missingHint:
         'A pasta deste projeto não está mais onde deveria. Se ela voltar para a biblioteca, o projeto reaparece sozinho.',
+      words_one: '{{formatted}} palavra',
+      words_other: '{{formatted}} palavras',
+      goal: '{{done}} de {{goal}} palavras',
+      goalLabel: 'Progresso das metas dos livros',
     },
     form: {
       createTitle: 'Novo projeto',
@@ -230,6 +234,17 @@ export const ptBR = {
         TEXT_INTEGRITY: 'Texto alterado fora do Enredo',
       },
     },
+  },
+  covers: {
+    title: 'Capa',
+    description: 'PNG, JPEG ou WebP, até 10 MB. A imagem fica guardada dentro do projeto.',
+    projectAlt: 'Capa de {{name}}',
+    bookAlt: 'Capa de {{title}}',
+    none: 'Este projeto ainda não tem capa.',
+    choose: 'Escolher capa…',
+    replace: 'Trocar capa…',
+    remove: 'Remover capa',
+    error: 'Não foi possível usar a imagem. Escolha um PNG, JPEG ou WebP de até 10 MB.',
   },
   books: {
     title: 'Livros',

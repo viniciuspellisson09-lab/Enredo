@@ -1,9 +1,22 @@
 import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 
-import { commands, queryKeys, type ProjectDetails, type ProjectSummary } from '@/shared/api';
+import {
+  commands,
+  projectClosed,
+  queryKeys,
+  type ProjectDetails,
+  type ProjectSummary,
+} from '@/shared/api';
 
 export function useLibrary() {
-  return useQuery({ queryKey: queryKeys.library, queryFn: commands.libraryList });
+  return useQuery({
+    queryKey: queryKeys.library,
+    // Depois de sair de um projeto, espera o fechamento, que grava o progresso.
+    queryFn: async () => {
+      await projectClosed();
+      return commands.libraryList();
+    },
+  });
 }
 
 /**
@@ -57,6 +70,25 @@ export function useForgetMissingProject() {
   return useMutation({
     mutationFn: (id: string) => commands.libraryForgetMissingProject(id),
     onSuccess: () => refreshAfterChange(queryClient),
+  });
+}
+
+/** Abre o seletor de imagens do sistema; o resultado é `null` se o autor cancelar. */
+export function useChooseProjectCover() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => commands.projectCoverChoose(id),
+    onSuccess: async (project) => {
+      if (project) await refreshAfterChange(queryClient, project);
+    },
+  });
+}
+
+export function useRemoveProjectCover() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => commands.projectCoverRemove(id),
+    onSuccess: (project) => refreshAfterChange(queryClient, project),
   });
 }
 

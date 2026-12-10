@@ -46,4 +46,5 @@ export type {
 } from './bindings';
 export { useBootstrap } from './hooks';
 export { onCloseRequested } from './lifecycle';
+export { closeProject, projectClosed } from './project-session';
 export { queryKeys } from './query-keys';

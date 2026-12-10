@@ -122,6 +122,11 @@ pub fn run() {
             commands::manuscript::comment_delete,
             commands::manuscript::book_find,
             commands::manuscript::book_replace,
+            commands::covers::project_cover_choose,
+            commands::covers::project_cover_remove,
+            commands::covers::book_cover_choose,
+            commands::covers::book_cover_remove,
+            commands::covers::cover_get,
         ])
         .build(tauri::generate_context!());
 

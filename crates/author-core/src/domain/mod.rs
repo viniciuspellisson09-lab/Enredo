@@ -2,6 +2,7 @@
 
 pub mod backup;
 pub mod comment;
+pub mod cover;
 pub mod document;
 pub mod id;
 pub mod manuscript;

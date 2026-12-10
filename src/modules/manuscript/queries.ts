@@ -75,6 +75,15 @@ export function useSetBookArchived(projectId: string) {
   );
 }
 
+/** Abre o seletor de imagens do sistema; o resultado é `null` se o autor cancelar. */
+export function useChooseBookCover(projectId: string) {
+  return useContentMutation(projectId, (id: string) => commands.bookCoverChoose(projectId, id));
+}
+
+export function useRemoveBookCover(projectId: string) {
+  return useContentMutation(projectId, (id: string) => commands.bookCoverRemove(projectId, id));
+}
+
 export function useMoveBook(projectId: string) {
   return useContentMutation(projectId, ({ id, index }: { id: string; index: number }) =>
     commands.booksMove(projectId, id, index),

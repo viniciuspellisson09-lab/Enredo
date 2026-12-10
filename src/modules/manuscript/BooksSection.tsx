@@ -5,6 +5,8 @@ import {
   ArrowDown,
   ArrowUp,
   EllipsisVertical,
+  ImageMinus,
+  ImagePlus,
   ListTree,
   Pencil,
   Plus,
@@ -16,6 +18,7 @@ import { useTranslation } from 'react-i18next';
 import type { Book } from '@/shared/api';
 import { Badge } from '@/shared/ui/badge';
 import { Button } from '@/shared/ui/button';
+import { Cover } from '@/shared/ui/cover';
 import { GoalProgress } from '@/shared/ui/goal-progress';
 import {
   DropdownMenu,
@@ -31,8 +34,10 @@ import { useBookCounts, useBookGoal } from './book-counts';
 import { BookFormDialog } from './BookFormDialog';
 import {
   useBooks,
+  useChooseBookCover,
   useDeleteBook,
   useMoveBook,
+  useRemoveBookCover,
   useRestoreFromTrash,
   useSetBookArchived,
 } from './queries';
@@ -43,6 +48,8 @@ interface BookRowActions {
   onMove: (book: Book, index: number) => void;
   onSetArchived: (book: Book, archived: boolean) => void;
   onDelete: (book: Book) => void;
+  onChooseCover: (book: Book) => void;
+  onRemoveCover: (book: Book) => void;
 }
 
 function BookRow({
@@ -74,6 +81,14 @@ function BookRow({
       data-book-id={book.id}
       className="relative flex items-start gap-4 rounded-lg border border-border bg-card p-4 text-card-foreground transition-colors focus-within:border-input hover:border-input"
     >
+      {book.cover !== null ? (
+        <Cover
+          projectId={projectId}
+          file={book.cover}
+          alt={t('covers.bookAlt', { title: book.title })}
+          className="w-12"
+        />
+      ) : null}
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <h3 className="leading-snug font-medium break-words text-foreground">
           <Link
@@ -127,6 +142,24 @@ function BookRow({
             <Pencil aria-hidden="true" />
             {t('books.card.edit')}
           </DropdownMenuItem>
+          <DropdownMenuItem
+            onSelect={() => {
+              actions.onChooseCover(book);
+            }}
+          >
+            <ImagePlus aria-hidden="true" />
+            {book.cover === null ? t('covers.choose') : t('covers.replace')}
+          </DropdownMenuItem>
+          {book.cover !== null ? (
+            <DropdownMenuItem
+              onSelect={() => {
+                actions.onRemoveCover(book);
+              }}
+            >
+              <ImageMinus aria-hidden="true" />
+              {t('covers.remove')}
+            </DropdownMenuItem>
+          ) : null}
           <DropdownMenuSeparator />
           <DropdownMenuItem
             disabled={!previous}
@@ -177,6 +210,8 @@ export function BooksSection({ projectId }: { projectId: string }) {
   const setArchived = useSetBookArchived(projectId);
   const deleteBook = useDeleteBook(projectId);
   const restore = useRestoreFromTrash(projectId);
+  const chooseCover = useChooseBookCover(projectId);
+  const removeCover = useRemoveBookCover(projectId);
   const [dialog, setDialog] = useState<{ book?: Book } | null>(null);
   const [deleted, setDeleted] = useState<Book | null>(null);
 
@@ -184,6 +219,7 @@ export function BooksSection({ projectId }: { projectId: string }) {
   const active = all.filter((book) => book.archivedAt === null);
   const archived = all.filter((book) => book.archivedAt !== null);
   const actionError = moveBook.error ?? setArchived.error ?? deleteBook.error ?? restore.error;
+  const coverError = chooseCover.error ?? removeCover.error;
 
   const actions: BookRowActions = {
     onEdit: (book) => {
@@ -201,6 +237,14 @@ export function BooksSection({ projectId }: { projectId: string }) {
           setDeleted(book);
         },
       });
+    },
+    onChooseCover: (book) => {
+      removeCover.reset();
+      chooseCover.mutate(book.id);
+    },
+    onRemoveCover: (book) => {
+      chooseCover.reset();
+      removeCover.mutate(book.id);
     },
   };
   const openCreate = () => {
@@ -249,6 +293,7 @@ export function BooksSection({ projectId }: { projectId: string }) {
         />
       ) : null}
       {actionError ? <ErrorState error={actionError} title={t('books.actionError')} /> : null}
+      {coverError ? <ErrorState error={coverError} title={t('covers.error')} /> : null}
 
       {books.isPending ? (
         <LoadingState label={t('books.loading')} />

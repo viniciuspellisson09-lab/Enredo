@@ -336,7 +336,7 @@ impl Library {
             Ok(entry) => {
                 self.pending_restores.lock().await.remove(token);
                 tracing::info!(project = %entry.id, "backup restored as a new project");
-                Ok(self.summary(entry))
+                Ok(self.summary(self.refresh_progress(entry).await))
             }
             Err(error) => {
                 discard_new_project_dir(&target_dir);

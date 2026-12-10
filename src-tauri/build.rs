@@ -64,6 +64,11 @@ const APP_COMMANDS: &[&str] = &[
     "comment_delete",
     "book_find",
     "book_replace",
+    "project_cover_choose",
+    "project_cover_remove",
+    "book_cover_choose",
+    "book_cover_remove",
+    "cover_get",
 ];
 
 fn main() {

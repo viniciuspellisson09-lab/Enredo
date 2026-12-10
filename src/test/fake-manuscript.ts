@@ -100,6 +100,8 @@ export interface BookSeed {
   genre?: string;
   archived?: boolean;
   wordGoal?: number;
+  /** Arquivo da capa (`<sha256>.<ext>`). */
+  cover?: string;
   nodes?: NodeSeed[];
 }
 
@@ -149,6 +151,8 @@ export class FakeManuscript {
   /** Palavras escritas hoje, pela diferença de cada salvamento. */
   wordsToday = 0;
   dailyGoal: number | null = null;
+  /** O que o seletor de imagens devolve, já guardado (`null`: cancelado). */
+  chosenImage: string | null = null;
   /** Problemas que a verificação de estrutura deve devolver. */
   structureProblems: StructureProblem[] = [];
 
@@ -164,6 +168,7 @@ export class FakeManuscript {
         genre: seed.genre ?? '',
         description: '',
         wordGoal: seed.wordGoal ?? null,
+        cover: seed.cover ?? null,
         position,
         archivedAt: seed.archived ? '2026-11-25T10:00:00Z' : null,
         createdAt: '2026-11-02T14:30:00Z',
@@ -233,6 +238,7 @@ export class FakeManuscript {
       genre: book.genre,
       description: book.description,
       wordGoal: book.wordGoal,
+      cover: book.cover,
       position: book.position,
       archivedAt: book.archivedAt,
       createdAt: book.createdAt,
@@ -336,6 +342,7 @@ export class FakeManuscript {
       genre: details.genre.trim(),
       description: details.description.trim(),
       wordGoal: details.wordGoal,
+      cover: null,
       position: this.liveBooks().length,
       archivedAt: null,
       createdAt: this.now,
@@ -343,6 +350,13 @@ export class FakeManuscript {
       deletedAt: null,
     };
     this.books.push(book);
+    return this.toBook(book);
+  }
+
+  setBookCover(id: string, cover: string | null): Book {
+    const book = this.liveBook(id);
+    book.cover = cover;
+    book.updatedAt = this.now;
     return this.toBook(book);
   }
 
@@ -880,6 +894,12 @@ export class FakeManuscript {
         return this.moveBook(text('id'), args.index as number);
       case 'books_delete':
         return this.deleteBook(text('id'));
+      case 'book_cover_choose':
+        return this.chosenImage === null
+          ? null
+          : this.setBookCover(text('bookId'), this.chosenImage);
+      case 'book_cover_remove':
+        return this.setBookCover(text('bookId'), null);
       case 'manuscript_outline':
         return this.outline(text('bookId'));
       case 'manuscript_create_node':

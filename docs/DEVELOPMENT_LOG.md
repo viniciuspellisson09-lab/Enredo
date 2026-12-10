@@ -587,3 +587,46 @@ roteiros). Tratado como instabilidade do driver no CI; se voltar, investigar.
 
 - Desempenho da busca no livro com textos muito longos: fica para as medições da etapa 1.8.
 - Notas de rodapé para publicação: FASE 5, como no plano.
+
+## FASE 1, etapa 1.7: Capas (2026-12-10)
+
+### O que foi feito
+
+- **Núcleo.** `domain/cover.rs` confere a imagem pelo conteúdo (PNG, JPEG ou WebP), o tamanho
+  (até 10 MB) e as dimensões (até 12.000 px), lidas do cabeçalho com `imagesize`, e calcula o
+  SHA-256. A imagem vai para `assets/<sha256>.<ext>` (escrita como `.partial` e renomeada) e é
+  registrada na tabela `assets` (migração `project/0009_covers`), ligada por `cover_asset_id` ao
+  projeto ou ao livro. A mesma imagem é guardada uma vez; trocar ou remover a capa apaga o arquivo
+  que ficou sem uso, depois do commit.
+- **Biblioteca.** Migração `app/0003_catalog_progress`: o catálogo guarda a capa, as palavras e a
+  soma das metas dos livros, copiadas ao fechar o projeto, ao trocar a capa, ao duplicar e ao
+  restaurar. A lista da Biblioteca espera o fechamento do projeto terminar antes de ser lida.
+- **Casca.** Comandos `project_cover_choose`, `project_cover_remove`, `book_cover_choose`,
+  `book_cover_remove` (seletor do sistema aberto em Rust) e `cover_get`, que devolve os bytes como
+  resposta binária. CSP: `img-src 'self' data: blob:`; o teste de segurança confere isso e que
+  `asset:` continua fora.
+- **Interface.** Componente `Cover` (`shared/ui/cover.tsx`): lê os bytes, cria o endereço `blob:`
+  e o libera quando a imagem sai da tela. Seção "Capa" na tela do projeto (escolher, trocar,
+  remover); capa do livro pelo menu do livro, mostrada na lista de livros e na estrutura; cartões
+  da Biblioteca com capa e progresso (palavras, ou a barra das metas).
+
+### Testes executados
+
+| Verificação                                             | Onde   | Resultado                                                                                                                                                           |
+| ------------------------------------------------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `cargo test --workspace`                                | Linux  | 178 testes da biblioteca do núcleo (6 novos), 3 de capas na biblioteca e os demais de integração e da casca, todos passando                                         |
+| `cargo clippy --workspace --all-targets -- -D warnings` | Linux  | Sem avisos                                                                                                                                                          |
+| `cargo clippy --target x86_64-pc-windows-gnu -p enredo` | Linux  | Sem avisos                                                                                                                                                          |
+| `cargo fmt --check`, `cargo deny check`                 | Linux  | Passaram                                                                                                                                                            |
+| `pnpm format:check`, `pnpm lint`, `pnpm typecheck`      | Linux  | Passaram                                                                                                                                                            |
+| `pnpm test`                                             | Linux  | 267 passaram (6 novos)                                                                                                                                              |
+| `pnpm e2e`                                              | Linux  | 7 de 8 roteiros passaram; o da fundação esperava o esquema "2 de 2" e o catálogo agora está na versão 3. Corrigida a expectativa, o roteiro passou sozinho (5 de 5) |
+| CI no Windows                                           | GitHub | Pendente                                                                                                                                                            |
+
+O roteiro `editor-features.e2e.ts` ganhou um passo: ao voltar à Biblioteca, o cartão do projeto
+mostra "9 de 1.000 palavras" na barra de metas.
+
+### Não verificado
+
+- Escolher uma imagem no seletor do Windows: o WebDriver não controla o seletor do sistema. Fica
+  para o teste prático no PC do autor, como nos backups.

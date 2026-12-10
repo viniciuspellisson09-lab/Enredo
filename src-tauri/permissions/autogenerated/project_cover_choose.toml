@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-project-cover-choose"
+description = "Enables the project_cover_choose command without any pre-configured scope."
+commands.allow = ["project_cover_choose"]
+
+[[permission]]
+identifier = "deny-project-cover-choose"
+description = "Denies the project_cover_choose command without any pre-configured scope."
+commands.deny = ["project_cover_choose"]

@@ -63,6 +63,11 @@ Catálogo da Biblioteca. Uma linha por projeto conhecido.
 | `last_opened_at` | TEXT | Nulo até a primeira abertura. Só existe no catálogo   |
 | `archived_at`    | TEXT | Preenchido quando o projeto está arquivado            |
 
+A migração `app/0003_catalog_progress` acrescenta uma cópia do que a Biblioteca mostra sem abrir
+o projeto: `cover_file` (TEXT nulo, nome do arquivo da capa), `word_count` (INTEGER, padrão 0) e
+`word_goal` (INTEGER nulo, soma das metas dos livros). A cópia é atualizada ao fechar o projeto,
+ao trocar a capa, ao duplicar e ao restaurar; o `project.db` continua sendo a fonte.
+
 Ao abrir o aplicativo, o núcleo compara o catálogo com as pastas (`Library::reconcile`): registra
 projetos que não conhecia, acompanha pastas renomeadas e corrige nome, descrição, gênero e
 arquivamento pelo que está no `project.db`. Pastas ilegíveis e identificadores repetidos são
@@ -277,6 +282,25 @@ como alterado. O backup é feito sobre uma cópia (`VACUUM INTO`) e depois grava
 Índice `comments_by_node (node_id, created_at)`. Gatilhos somam 1 a `project_changes.counter`
 em toda alteração. A âncora no texto é a marca `{"type":"comment","attrs":{"id":"…"}}`; o núcleo
 aceita só um UUID em `attrs.id`.
+
+### `assets` (migração `project/0009_covers`)
+
+| Coluna       | Tipo    | Regra                                                      |
+| ------------ | ------- | ---------------------------------------------------------- |
+| `id`         | TEXT    | Chave primária                                             |
+| `kind`       | TEXT    | `cover` (único tipo por enquanto)                          |
+| `file_name`  | TEXT    | `UNIQUE`; `<sha256>.<png\|jpg\|webp>`, dentro de `assets/` |
+| `mime`       | TEXT    | `image/png`, `image/jpeg` ou `image/webp`                  |
+| `sha256`     | TEXT    | `UNIQUE`; 64 caracteres hexadecimais do conteúdo           |
+| `byte_size`  | INTEGER | De 1 a 10.485.760 (10 MB)                                  |
+| `width`      | INTEGER | ≥ 1 (o núcleo recusa acima de 12.000)                      |
+| `height`     | INTEGER | ≥ 1 (o núcleo recusa acima de 12.000)                      |
+| `created_at` | TEXT    | ISO 8601 em UTC                                            |
+
+A mesma migração acrescenta `project_meta.cover_asset_id` e `books.cover_asset_id` (TEXT nulo,
+`REFERENCES assets (id)`). A mesma imagem usada em mais de um lugar é guardada uma vez. Ao trocar
+ou remover uma capa, linhas que nada mais usa (contando livros na lixeira) saem de `assets` e o
+arquivo é apagado da pasta. Gatilhos somam 1 a `project_changes.counter`.
 
 ## Arquivo de backup `.enredo` (etapa 1.5)
 

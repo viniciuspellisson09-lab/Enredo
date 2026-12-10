@@ -62,6 +62,11 @@
     "allow-comment-set-resolved",
     "allow-comment-delete",
     "allow-book-find",
-    "allow-book-replace"
+    "allow-book-replace",
+    "allow-project-cover-choose",
+    "allow-project-cover-remove",
+    "allow-book-cover-choose",
+    "allow-book-cover-remove",
+    "allow-cover-get"
   ]
 }

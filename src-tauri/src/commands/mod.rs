@@ -3,6 +3,7 @@
 
 pub mod app;
 pub mod backup;
+pub mod covers;
 pub mod diagnostics;
 pub mod history;
 pub mod library;

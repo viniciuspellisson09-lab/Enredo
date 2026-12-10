@@ -17,6 +17,16 @@ pub struct CatalogEntry {
     pub updated_at: String,
     pub last_opened_at: Option<String>,
     pub archived_at: Option<String>,
+    /// Cópia do progresso guardado no projeto; muda só por [`ProjectCatalog::set_progress`].
+    pub progress: CatalogProgress,
+}
+
+/// Capa e progresso de um projeto, copiados para a Biblioteca.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct CatalogProgress {
+    pub cover_file: Option<String>,
+    pub word_count: u32,
+    pub word_goal: Option<u32>,
 }
 
 #[derive(Debug, Clone)]
@@ -33,7 +43,7 @@ impl ProjectCatalog {
     pub async fn list(&self) -> CoreResult<Vec<CatalogEntry>> {
         let rows = sqlx::query(
             "SELECT id, name, folder_name, description, genre, created_at, updated_at, \
-             last_opened_at, archived_at \
+             last_opened_at, archived_at, cover_file, word_count, word_goal \
              FROM projects \
              ORDER BY COALESCE(last_opened_at, created_at) DESC, name COLLATE NOCASE, id",
         )
@@ -45,7 +55,7 @@ impl ProjectCatalog {
     pub async fn get(&self, id: &str) -> CoreResult<Option<CatalogEntry>> {
         let row = sqlx::query(
             "SELECT id, name, folder_name, description, genre, created_at, updated_at, \
-             last_opened_at, archived_at \
+             last_opened_at, archived_at, cover_file, word_count, word_goal \
              FROM projects WHERE id = ?1",
         )
         .bind(id)
@@ -93,6 +103,19 @@ impl ProjectCatalog {
         Ok(())
     }
 
+    pub async fn set_progress(&self, id: &str, progress: &CatalogProgress) -> CoreResult<()> {
+        sqlx::query(
+            "UPDATE projects SET cover_file = ?2, word_count = ?3, word_goal = ?4 WHERE id = ?1",
+        )
+        .bind(id)
+        .bind(&progress.cover_file)
+        .bind(i64::from(progress.word_count))
+        .bind(progress.word_goal.map(i64::from))
+        .execute(&self.pool)
+        .await?;
+        Ok(())
+    }
+
     pub async fn set_last_opened(&self, id: &str, at: &str) -> CoreResult<()> {
         sqlx::query("UPDATE projects SET last_opened_at = ?2 WHERE id = ?1")
             .bind(id)
@@ -132,5 +155,12 @@ fn entry_from_row(row: &SqliteRow) -> CoreResult<CatalogEntry> {
         updated_at: row.try_get("updated_at")?,
         last_opened_at: row.try_get("last_opened_at")?,
         archived_at: row.try_get("archived_at")?,
+        progress: CatalogProgress {
+            cover_file: row.try_get("cover_file")?,
+            word_count: u32::try_from(row.try_get::<i64, _>("word_count")?).unwrap_or(0),
+            word_goal: row
+                .try_get::<Option<i64>, _>("word_goal")?
+                .and_then(|goal| u32::try_from(goal).ok()),
+        },
     })
 }
