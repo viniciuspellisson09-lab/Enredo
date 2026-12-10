@@ -151,7 +151,10 @@ describe('escrita e salvamento', () => {
     await nodeRow('Cena: No cais').$('[data-row-main]').click();
 
     await expect(editor('No cais')).toHaveText(expect.stringContaining('Era uma vez um barco.'));
-    await expect(editor('No cais')).toHaveText(expect.stringContaining('Diz o capitao. Fim.'));
+    // O fim do texto fica na citação ou no parágrafo vazio depois dela, conforme o
+    // sistema leva o cursor com Ctrl+End; o que importa é que "Fim." foi gravado.
+    await expect(editor('No cais')).toHaveText(expect.stringContaining('Diz o capitao.'));
+    await expect(editor('No cais')).toHaveText(expect.stringMatching(/Fim\.$/));
     await expect(editor('No cais')).toHaveHTML(
       expect.stringContaining('<strong>Vento forte</strong>'),
     );
