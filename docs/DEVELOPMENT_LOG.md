@@ -315,10 +315,22 @@ de reabrir, o texto estava gravado, mas "Fim." tinha ido para o parágrafo vazio
 da citação, porque no Windows o Ctrl+End leva o cursor até ele (no Linux, para dentro da
 citação). O teste passou a conferir o texto gravado sem depender de onde o cursor para.
 
+### Teste no PC do autor (2026-12-10)
+
+- **Instalação.** O instalador instalou, mas o programa não abria ("Parâmetro incorreto", código
+  87; uma cópia com outro nome dava "Acesso negado"). A causa era o antivírus Panda Dome,
+  bloqueando o executável sem assinatura digital. Com o Panda removido, o Enredo abriu. O
+  Windows Defender e o Controle de Aplicativo Inteligente não bloquearam nada.
+- **Corretor ortográfico.** O corretor do Windows funciona no editor: "caza" e "concerteza"
+  ficam sublinhadas em vermelho depois do espaço. Fica valendo a decisão do plano: sem corretor
+  embutido.
+- **CI.** O instalador nunca tinha sido executado em lugar nenhum, só gerado. O CI passou a
+  instalá-lo em modo silencioso, abrir o programa instalado, conferir que ele continua aberto e
+  registrar tamanho e hash (execução 48515715435: abriu; 6.056.448 bytes, o mesmo tamanho do
+  arquivo no PC do autor).
+
 ### Não verificado
 
-- O corretor ortográfico do Windows em português. Depende do idioma instalado no sistema e é
-  conferido pelo autor no PC dele, com o instalador desta etapa.
 - Digitação real por uma pessoa. No Linux, o WebDriver do WebKit manda teclas soltas sem
   intervalo algum e o editor perde espaços nesse ritmo; com 80 ms entre teclas ou com o envio de
   texto do WebDriver, nada se perde. O teste usa o envio de texto. Vale observar no uso real.
@@ -330,6 +342,8 @@ citação). O teste passou a conferir o texto gravado sem depender de onde o cur
 
 ### Problemas conhecidos e limites desta etapa
 
+- Sem assinatura digital, antivírus de terceiros podem bloquear o Enredo (aconteceu com o Panda
+  Dome). Assinar o instalador é uma decisão pendente do autor (custo mensal).
 - Não há histórico de versões nem recuperação depois de uma queda: entram na etapa 1.4, junto
   com o aviso de sessão não encerrada normalmente.
 - As contagens na tela são as do último salvamento; durante a digitação podem estar alguns

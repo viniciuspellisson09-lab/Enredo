@@ -47,6 +47,7 @@ Pequenos ajustes ao plano aprovado, sem mudança de tecnologia central nem do mo
 | ----- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 1.3   | As contagens de palavras e caracteres vêm do núcleo, calculadas a cada salvamento, em vez da extensão de contagem do Tiptap. Assim a tela, a estrutura e o banco usam a mesma regra.                                  |
 | 1.3   | O aviso de "sessão anterior não encerrada normalmente" passa para a etapa 1.4, junto com o histórico de versões, que é o que permite oferecer o que recuperar.                                                        |
+| 1.3   | Corretor ortográfico: o do Windows (WebView2) funciona em pt-BR no PC do autor (teste de 2026-12-10). Não haverá corretor embutido.                                                                                   |
 | 1.3   | Dependências novas, todas MIT ou equivalentes e sem serviço externo: `@tiptap/react`, `@tiptap/pm`, `@tiptap/starter-kit` e `@tiptap/extensions` 3.35.2 (interface); `sha2` 0.10 e `unicode-segmentation` 1 (núcleo). |
 
 ## Premissas adotadas (ambiguidades da especificação)
