@@ -655,13 +655,13 @@ Medições com manuscritos sintéticos gerados pelos testes (palavras sem sentid
 sílabas, para que o backup comprima como um texto real). Mediana de 9 execuções depois de uma de
 aquecimento; na tela, mediana de 5.
 
-| Meta (plano, seção 11)                         | Onde medido            | Linux (contêiner de desenvolvimento) |
-| ---------------------------------------------- | ---------------------- | ------------------------------------ |
-| Abrir texto de 5.000 palavras: < 300 ms        | Núcleo                 | 0,4 ms                               |
-| Abrir texto de 5.000 palavras: < 300 ms        | Tela (clique → editor) | 38 ms (rodadas: 34 a 43 ms)          |
-| Salvar texto de 5.000 palavras: < 100 ms       | Núcleo                 | 1,4 ms                               |
-| Abrir estrutura de livro com 1.000 itens       | Núcleo                 | 10,7 ms                              |
-| Backup de projeto com 500.000 palavras: < 10 s | Núcleo                 | 0,3 s (arquivo de 2,8 MB)            |
+| Meta (plano, seção 11)                         | Onde medido            | Linux (contêiner)           | Windows (CI)                |
+| ---------------------------------------------- | ---------------------- | --------------------------- | --------------------------- |
+| Abrir texto de 5.000 palavras: < 300 ms        | Núcleo                 | 0,4 ms                      | 0,4 ms                      |
+| Abrir texto de 5.000 palavras: < 300 ms        | Tela (clique → editor) | 38 ms (rodadas: 34 a 43 ms) | 50 ms (rodadas: 49 a 62 ms) |
+| Salvar texto de 5.000 palavras: < 100 ms       | Núcleo                 | 1,4 ms                      | 5,6 ms                      |
+| Abrir estrutura de livro com 1.000 itens       | Núcleo                 | 10,7 ms                     | 11,7 ms                     |
+| Backup de projeto com 500.000 palavras: < 10 s | Núcleo                 | 0,3 s (arquivo de 2,8 MB)   | 0,6 s                       |
 
 O CI roda as medições do núcleo em Linux e Windows (`cargo test --release -p author-core --test
 performance -- --ignored`), e a da tela junto com os testes de ponta a ponta. Cada uma falha se
@@ -707,7 +707,13 @@ teclado e os nomes acessíveis conferidos nos testes de interface.
 | `pnpm format:check`, `pnpm lint`, `pnpm typecheck` | Linux  | Passaram                                                       |
 | `pnpm test`                                        | Linux  | 267 passaram                                                   |
 | `pnpm e2e`                                         | Linux  | 10 de 10 roteiros, 57 testes passando, 1 ignorado (só Windows) |
-| CI no Windows                                      | GitHub | Pendente                                                       |
+| CI em Linux e Windows                              | GitHub | Passou (run 48658924814; 10 de 10 roteiros nos dois)           |
+
+A primeira rodada do CI (run 48653033222) falhou em dois pontos, corrigidos no commit 8becdb8: o
+axe-core media o contraste no meio da transição de cores ao trocar o tema (a auditoria agora
+desliga as transições) e, no Windows, o aviso de sessão interrompida aparecia depois de reabrir o
+aplicativo, porque o driver encerra o processo logo depois de a janela fechar (a marca de sessão
+agora é apagada antes de a janela fechar, com um teste novo do núcleo).
 
 ## Relatório da FASE 1
 

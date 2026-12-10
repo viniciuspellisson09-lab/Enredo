@@ -184,15 +184,15 @@ O aviso de sessão anterior não encerrada normalmente foi movido para a etapa 1
 
 ### Etapa 1.8: verificação
 
-| Critério                                                              | Verificação                                                                 | Resultado                                       |
-| --------------------------------------------------------------------- | --------------------------------------------------------------------------- | ----------------------------------------------- |
-| Abrir texto de 5.000 palavras em menos de 300 ms                      | Medição do núcleo (`tests/performance.rs`) e na tela (`performance.e2e.ts`) | Passou (Linux: 0,4 ms no núcleo, 38 ms na tela) |
-| Salvar texto de 5.000 palavras em menos de 100 ms                     | Medição do núcleo                                                           | Passou (Linux: 1,4 ms)                          |
-| Abrir estrutura de livro com 1.000 itens em menos de 200 ms           | Medição do núcleo                                                           | Passou (Linux: 10,7 ms)                         |
-| Backup de projeto com 500.000 palavras em menos de 10 s               | Medição do núcleo                                                           | Passou (Linux: 0,3 s)                           |
-| Telas sem violações das regras WCAG 2.1 A e AA, nos dois temas        | Auditoria axe-core no aplicativo real (`accessibility.e2e.ts`)              | Passou (Linux)                                  |
-| Revisão de segurança: comandos, caminhos, conteúdo, CSP, dependências | Revisão e testes de segurança                                               | Passou; ver `DEVELOPMENT_LOG.md`                |
-| Medições e auditoria no Windows                                       | CI                                                                          | Pendente                                        |
+| Critério                                                              | Verificação                                                                 | Resultado                                               |
+| --------------------------------------------------------------------- | --------------------------------------------------------------------------- | ------------------------------------------------------- |
+| Abrir texto de 5.000 palavras em menos de 300 ms                      | Medição do núcleo (`tests/performance.rs`) e na tela (`performance.e2e.ts`) | Passou (Windows no CI: 0,4 ms no núcleo, 50 ms na tela) |
+| Salvar texto de 5.000 palavras em menos de 100 ms                     | Medição do núcleo                                                           | Passou (Windows no CI: 5,6 ms)                          |
+| Abrir estrutura de livro com 1.000 itens em menos de 200 ms           | Medição do núcleo                                                           | Passou (Windows no CI: 11,7 ms)                         |
+| Backup de projeto com 500.000 palavras em menos de 10 s               | Medição do núcleo                                                           | Passou (Windows no CI: 0,6 s)                           |
+| Telas sem violações das regras WCAG 2.1 A e AA, nos dois temas        | Auditoria axe-core no aplicativo real (`accessibility.e2e.ts`)              | Passou (Linux e Windows)                                |
+| Revisão de segurança: comandos, caminhos, conteúdo, CSP, dependências | Revisão e testes de segurança                                               | Passou; ver `DEVELOPMENT_LOG.md`                        |
+| Medições e auditoria no Windows                                       | CI (run 48658924814)                                                        | Passou                                                  |
 
 ### Critérios de aceitação da FASE 1
 
@@ -207,7 +207,7 @@ O aviso de sessão anterior não encerrada normalmente foi movido para a etapa 1
 | Backup restaurado idêntico ao original; backup adulterado recusado com explicação                     | Testes do núcleo e ponta a ponta               | Passou (Linux e Windows)               |
 | Excluir um projeto sempre deixa um backup restaurável                                                 | Testes do núcleo e ponta a ponta               | Passou (Linux e Windows)               |
 | Comentários, notas, localizar e substituir, metas, modo foco e contagens                              | Testes do núcleo, de interface e ponta a ponta | Passou (Linux e Windows)               |
-| Metas de desempenho da seção 11 do plano                                                              | Medições (etapa 1.8)                           | Passou (Linux); Windows no CI          |
+| Metas de desempenho da seção 11 do plano                                                              | Medições (etapa 1.8)                           | Passou (Linux e Windows)               |
 | Testes, CI e instalador do Windows; instalação conferida pelo autor                                   | CI e teste prático no PC do autor              | Passou (CI; PC do autor em 2026-12-10) |
 | Documentação atualizada                                                                               | Revisão                                        | Passou                                 |
 
