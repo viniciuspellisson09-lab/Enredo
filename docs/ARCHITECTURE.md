@@ -1,7 +1,7 @@
 # Arquitetura
 
 Este documento descreve a arquitetura **efetivamente implementada**. O que ainda é plano está em
-[ROADMAP.md](ROADMAP.md) e [DECISIONS.md](DECISIONS.md). Última atualização: FASE 0.
+[ROADMAP.md](ROADMAP.md) e [DECISIONS.md](DECISIONS.md). Última atualização: FASE 1, etapa 1.1.
 
 ## Visão geral
 
@@ -23,7 +23,7 @@ Este documento descreve a arquitetura **efetivamente implementada**. O que ainda
 │   infrastructure (SQLx/SQLite) ───────────┘                   │
 └───────────────────────────────┬───────────────────────────────┘
                                 │ SQL
-                        app.db (pasta de dados do usuário)
+            app.db e library/<projeto>/project.db (pasta de dados do usuário)
 ```
 
 Regra central: **a interface nunca alcança o banco, o sistema de arquivos ou a rede por conta
@@ -42,7 +42,15 @@ própria.** Toda leitura e escrita passa por um comando declarado, que delega ao
 
 ## Núcleo (`author-core`)
 
-- `AppCore::open(data_dir)` abre o `app.db`, aplica migrações e monta os serviços.
+- `AppCore::open(data_dir)` abre o `app.db`, aplica migrações, monta os serviços e confere a
+  biblioteca com as pastas em disco.
+- `Library` (aplicação) cuida dos projetos: criar, editar, arquivar, duplicar, abrir e fechar. Cada
+  projeto é uma pasta em `library/` com o seu `project.db`, que é a fonte da verdade; a tabela
+  `projects` do `app.db` é um índice reconstruível (`Library::reconcile`). Só um projeto fica aberto
+  por vez. Uma operação que falha depois de criar uma pasta desfaz apenas essa pasta; nenhuma outra
+  é apagada pelo núcleo nesta etapa.
+- A interface não informa caminhos. O núcleo deriva a pasta do projeto pelo `id` e recusa nomes de
+  pasta fora do padrão, mesmo que venham de um catálogo adulterado.
 - `SettingsService<R: SettingsRepository>` lê e grava preferências. Um valor salvo ilegível nunca
   impede o aplicativo de abrir: vale o padrão e o problema vai para o log.
 - `Database` (infraestrutura) concentra as regras de segurança dos dados:
@@ -96,7 +104,10 @@ O crate não depende do Tauri, então compila e é testado em qualquer sistema, 
 - `shared/i18n`: textos em `locales/pt-BR.ts`, com chaves tipadas.
 - `app/`: provedores, portão de inicialização, sincronização de tema, rotas e shell.
 - `app/modules.ts`: registro de módulos. A barra lateral mostra só o que está registrado.
-- `modules/<nome>/`: telas e hooks de cada módulo. Na FASE 0: `home` e `settings`.
+- `modules/<nome>/`: telas e hooks de cada módulo. Hoje: `library` (Biblioteca, tela inicial),
+  `project` (tela de um projeto, dentro da Biblioteca na navegação) e `settings`.
+- Depois de qualquer alteração, a Biblioteca relê a lista do núcleo em vez de presumir o
+  resultado. Entrar na tela de um projeto chama `project_open`; sair dela chama `project_close`.
 
 Estado: dados vindos do núcleo ficam no TanStack Query; rotas tipadas com TanStack Router
 (histórico por hash). Ainda não há estado global de interface, então nenhuma biblioteca foi

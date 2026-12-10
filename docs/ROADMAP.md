@@ -4,15 +4,15 @@ Estado das fases definidas na seção 26 da `MASTER_SPECIFICATION.md`, com os aj
 `DECISIONS.md`. Uma fase só começa depois que a anterior cumpre os critérios de aceitação e o plano
 da nova fase é aprovado.
 
-| Fase | Escopo                                                                               | Estado                                       |
-| ---- | ------------------------------------------------------------------------------------ | -------------------------------------------- |
-| 0    | Fundação: repositório, núcleo, banco, casca Tauri, interface base, testes, CI        | Implementada; falta instalar em máquina real |
-| 1    | Núcleo de escrita: biblioteca, livros, árvore do manuscrito, editor, versões, backup | Não iniciada                                 |
-| 2    | Mundo: entidades, fichas, relações, notas e pesquisa, acervo de arquivos             | Não iniciada                                 |
-| 3    | Organização: linhas do tempo, quadros, estrutura narrativa                           | Não iniciada                                 |
-| 4    | IA: adaptadores de provedores, contexto do projeto, cânone                           | Não iniciada                                 |
-| 5    | Publicação: revisão, exportação e formatos de saída                                  | Não iniciada                                 |
-| 6    | Acabamento: desempenho, acessibilidade, atualização e distribuição                   | Não iniciada                                 |
+| Fase | Escopo                                                                               | Estado                            |
+| ---- | ------------------------------------------------------------------------------------ | --------------------------------- |
+| 0    | Fundação: repositório, núcleo, banco, casca Tauri, interface base, testes, CI        | Concluída e aceita em 2026-12-10  |
+| 1    | Núcleo de escrita: biblioteca, livros, árvore do manuscrito, editor, versões, backup | Em andamento: etapa 1.1 concluída |
+| 2    | Mundo: entidades, fichas, relações, notas e pesquisa, acervo de arquivos             | Não iniciada                      |
+| 3    | Organização: linhas do tempo, quadros, estrutura narrativa                           | Não iniciada                      |
+| 4    | IA: adaptadores de provedores, contexto do projeto, cânone                           | Não iniciada                      |
+| 5    | Publicação: revisão, exportação e formatos de saída                                  | Não iniciada                      |
+| 6    | Acabamento: desempenho, acessibilidade, atualização e distribuição                   | Não iniciada                      |
 
 ## FASE 0: Fundação
 
@@ -28,13 +28,11 @@ da nova fase é aprovado.
 | 0.8   | CI e instalador para Windows                                                                    | Concluída: o CI gera o instalador NSIS como artefato |
 | 0.9   | Documentação e relatório da fase                                                                | Concluída                                            |
 
-### O que falta para encerrar a FASE 0
+### Encerramento da FASE 0
 
-A compilação, os testes e a geração do instalador foram confirmados no Windows pelo CI. Falta o que
-o CI não cobre:
-
-1. Instalar o aplicativo em uma máquina com Windows 10 e em uma com Windows 11, usando o instalador
-   gerado pelo CI, e conferir abertura, troca de tema e Diagnóstico.
+A compilação, os testes e a geração do instalador foram confirmados no Windows pelo CI. Em
+2026-12-10 o autor do projeto abriu o aplicativo no próprio computador e confirmou a janela e o
+Diagnóstico. A instalação em uma segunda máquina (Windows 10 e Windows 11) não foi conferida.
 
 ### Critérios de aceitação da FASE 0
 
@@ -52,12 +50,31 @@ o CI não cobre:
 | Segunda instância apenas foca a janela existente       | Ponta a ponta no Windows             | Passou                                           |
 | Instalador NSIS gerado e instalável                    | CI no Windows e instalação manual    | Gerado pelo CI; instalação manual não verificada |
 
-## FASE 1: próximos passos
+## FASE 1: Núcleo de escrita
 
-A FASE 1 não tem plano aprovado. Antes de qualquer código:
+Plano aprovado em 2026-12-09 (decisões em `DECISIONS.md`). Cada etapa termina com testes passando,
+documentação atualizada e CI verde no Windows.
 
-1. Plano detalhado da fase, com o modelo de dados de biblioteca, livros, `manuscript_nodes` e
-   `documents` (decisão D6), versões e comentários (decisão D7).
-2. Decisões pendentes listadas em `DECISIONS.md` para a FASE 1: corretor ortográfico em pt-BR e
-   metas de desempenho e tamanho de projeto.
-3. Aprovação do autor do projeto.
+| Etapa | Entrega                                                                                       | Estado       |
+| ----- | --------------------------------------------------------------------------------------------- | ------------ |
+| 1.1   | Biblioteca e projetos: criar, abrir, editar, duplicar, arquivar; catálogo reconstruível       | Concluída    |
+| 1.2   | Livros e estrutura: partes, capítulos e cenas, reordenação, lixeira, verificador de estrutura | Não iniciada |
+| 1.3   | Editor (Tiptap), protocolo de salvamento, contagens, teste do corretor. Instalador para teste | Não iniciada |
+| 1.4   | Histórico de versões                                                                          | Não iniciada |
+| 1.5   | Backup `.enredo`, restauração e exclusão de projeto. Instalador para teste                    | Não iniciada |
+| 1.6   | Recursos do editor: separador de cena, notas e comentários, localizar, modo foco, metas       | Não iniciada |
+| 1.7   | Capas                                                                                         | Não iniciada |
+| 1.8   | Fechamento: desempenho, acessibilidade, segurança, documentação e relatório                   | Não iniciada |
+
+### Etapa 1.1: verificação
+
+| Critério                                                             | Verificação                             | Resultado                |
+| -------------------------------------------------------------------- | --------------------------------------- | ------------------------ |
+| Criar, editar, arquivar, duplicar e abrir projetos                   | Testes do núcleo e ponta a ponta        | Passou (Linux)           |
+| Cada projeto tem pasta e banco próprios; a cópia é independente      | Testes do núcleo e ponta a ponta        | Passou (Linux)           |
+| Os projetos persistem depois de reiniciar o aplicativo               | Ponta a ponta                           | Passou (Linux)           |
+| Catálogo perdido ou divergente é reconstruído a partir das pastas    | Testes do núcleo                        | Passou                   |
+| Pasta ausente: aviso, nenhum arquivo apagado, retorno automático     | Testes do núcleo e ponta a ponta        | Passou (Linux)           |
+| Bancos da FASE 0 são atualizados sem perda, com backup               | Testes do núcleo                        | Passou                   |
+| A interface não envia caminhos; catálogo adulterado não sai da pasta | Teste do núcleo                         | Passou                   |
+| Tudo acima no Windows                                                | CI (compilação, testes e ponta a ponta) | Ver `DEVELOPMENT_LOG.md` |

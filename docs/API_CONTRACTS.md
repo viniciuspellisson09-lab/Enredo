@@ -1,6 +1,6 @@
 # Contratos entre a interface e o núcleo
 
-Descreve os comandos **implementados**. Última atualização: FASE 0.
+Descreve os comandos **implementados**. Última atualização: FASE 1, etapa 1.1.
 
 ## Como o contrato é mantido
 
@@ -35,6 +35,7 @@ técnica, em inglês, e aparece apenas em "Detalhes técnicos".
 | Código                    | Significado                                              |
 | ------------------------- | -------------------------------------------------------- |
 | `VALIDATION`              | Valor de entrada inválido                                |
+| `NOT_FOUND`               | O item pedido não existe (por exemplo, um projeto)       |
 | `DATABASE_CORRUPTED`      | O arquivo não é um banco SQLite válido; não foi alterado |
 | `DATABASE_NEWER_THAN_APP` | Banco criado por versão mais nova do aplicativo          |
 | `MIGRATION_FAILED`        | Migração falhou; o banco ficou na versão anterior        |
@@ -99,3 +100,41 @@ type DatabaseDiagnostics = {
 
 Abre a pasta de logs no gerenciador de arquivos. Não recebe caminho: o destino é decidido no
 Rust, então a interface não consegue abrir um local arbitrário.
+
+### Biblioteca e projetos (FASE 1, etapa 1.1)
+
+A interface identifica projetos apenas pelo `id`. Ela nunca envia nem recebe caminhos: a pasta de
+cada projeto é resolvida no núcleo.
+
+```ts
+type ProjectDetails = { name: string; description: string; genre: string };
+
+type ProjectSummary = {
+  id: string;
+  name: string;
+  description: string;
+  genre: string;
+  createdAt: string; // ISO 8601, UTC
+  updatedAt: string;
+  lastOpenedAt: string | null;
+  archivedAt: string | null; // preenchido quando arquivado
+  available: boolean; // false quando a pasta do projeto não foi encontrada
+};
+```
+
+Os textos são aparados pelo núcleo. Nome vazio ou acima de 120 caracteres, gênero acima de 80 e
+descrição acima de 2000 falham com `VALIDATION`. Um `id` desconhecido falha com `NOT_FOUND`.
+
+| Comando                                          | Devolve            | Efeito                                                                                           |
+| ------------------------------------------------ | ------------------ | ------------------------------------------------------------------------------------------------ |
+| `library_list()`                                 | `ProjectSummary[]` | Lista o catálogo e confere, a cada chamada, se a pasta de cada projeto existe.                   |
+| `library_create_project({ details })`            | `ProjectSummary`   | Cria a pasta e o `project.db`. Se algo falha, a pasta recém-criada é desfeita.                   |
+| `library_update_project({ id, details })`        | `ProjectSummary`   | Grava no `project.db` e atualiza o catálogo. A pasta não é renomeada.                            |
+| `library_set_project_archived({ id, archived })` | `ProjectSummary`   | Arquiva ou desarquiva. Não move nem apaga arquivos.                                              |
+| `library_duplicate_project({ id, name })`        | `ProjectSummary`   | Copia o banco (`VACUUM INTO`) e os arquivos para uma pasta nova, com identidade e nome próprios. |
+| `library_forget_missing_project({ id })`         | `null`             | Tira do catálogo um projeto cuja pasta sumiu. Falha com `VALIDATION` se a pasta existir.         |
+| `project_open({ id })`                           | `ProjectSummary`   | Abre o projeto (aplica migrações, com backup antes) e registra a data de abertura.               |
+| `project_close()`                                | `null`             | Fecha o projeto aberto, se houver.                                                               |
+
+Só um projeto fica aberto por vez: abrir outro fecha o anterior. Não existe ainda comando para
+excluir um projeto; ele entra na etapa 1.5, com o backup final.

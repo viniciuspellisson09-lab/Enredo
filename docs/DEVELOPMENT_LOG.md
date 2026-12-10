@@ -113,3 +113,62 @@ no Linux (7 passaram, 1 ignorado).
 
 1. Instalar e conferir o aplicativo no Windows 10 e no Windows 11, com o instalador gerado pelo CI.
 2. Com a FASE 0 aceita, apresentar o plano da FASE 1 para aprovação.
+
+## FASE 1, etapa 1.1: Biblioteca e projetos (2026-12-10)
+
+A FASE 0 foi aceita pelo autor do projeto em 2026-12-10 (aplicativo aberto no computador dele, com
+o Diagnóstico conferido). O plano da FASE 1 foi aprovado em 2026-12-09, com as quatro recomendações
+aceitas; estão em `DECISIONS.md`.
+
+### O que foi feito
+
+- **Núcleo.** `Library` (`crates/author-core/src/application/library.rs`): criar, editar, arquivar,
+  duplicar, abrir e fechar projetos, remover da lista um projeto cuja pasta sumiu, e reconciliar o
+  catálogo com as pastas a cada abertura do aplicativo. Identificadores UUID v7.
+- **Dados.** Migrações `app/0002_projects` (catálogo) e `project/0002_project_details` (descrição,
+  gênero e arquivamento no próprio projeto). O `project.db` é a fonte da verdade.
+- **Casca.** Oito comandos (`library_*`, `project_open`, `project_close`), declarados, registrados
+  e concedidos; tipos `ProjectDetails` e `ProjectSummary` exportados para o TypeScript.
+- **Interface.** Biblioteca como tela inicial (lista, arquivados, estados vazio, de carregamento e
+  de erro), diálogos de criar, editar, duplicar e remover da lista, e a tela do projeto. Novos
+  componentes: diálogo, campo de formulário, menu e etiqueta.
+
+### Testes executados
+
+| Verificação                                                   | Onde   | Resultado                                                |
+| ------------------------------------------------------------- | ------ | -------------------------------------------------------- |
+| `cargo test --workspace`                                      | Linux  | 62 passaram (46 + 6 do núcleo, 10 da casca)              |
+| `cargo clippy --workspace --all-targets -- -D warnings`       | Linux  | Sem avisos                                               |
+| `cargo clippy --target x86_64-pc-windows-gnu -p enredo`       | Linux  | Sem avisos (checagem de tipos para Windows)              |
+| `cargo fmt --check`, `cargo deny check`                       | Linux  | Passaram                                                 |
+| `pnpm format:check`, `pnpm lint`, `pnpm typecheck`            | Linux  | Passaram                                                 |
+| `pnpm test`                                                   | Linux  | 114 passaram                                             |
+| `pnpm e2e` (binário real, SQLite real)                        | Linux  | 15 passaram, 1 ignorado (instância única, só no Windows) |
+| CI no Windows (compilação, testes, instalador, ponta a ponta) | GitHub | Ver "Verificação no Windows" abaixo                      |
+
+O roteiro de ponta a ponta da biblioteca confere em disco a pasta e o `project.db` de cada projeto,
+a pasta inalterada depois de renomear, a segunda pasta depois de duplicar, o aviso quando a pasta é
+tirada do lugar e a volta do projeto quando ela retorna, e a permanência de tudo depois de fechar e
+reabrir o aplicativo.
+
+### Não verificado
+
+- Uso manual no Windows do autor. O próximo instalador para teste está previsto para o fim da
+  etapa 1.3.
+- Duplicação de projetos grandes (com muitos arquivos). Só há arquivos de projeto a partir das
+  capas, na etapa 1.7.
+
+### Problemas conhecidos e limites desta etapa
+
+- Ainda não é possível excluir um projeto pelo aplicativo. A exclusão, com confirmação pelo nome e
+  backup final, entra na etapa 1.5. Até lá, arquivar é o caminho.
+- A tela do projeto mostra só as informações do projeto. Livros, capítulos e cenas entram na
+  etapa 1.2; a tela diz isso em texto e não tem controles sem função.
+- Renomear um projeto não renomeia a pasta dele. É intencional: o nome da pasta é estável.
+- A Biblioteca relê as pastas quando é aberta, não continuamente. Uma pasta movida com a tela já
+  aberta só aparece como ausente na próxima entrada na tela.
+
+### Próximos passos
+
+Etapa 1.2: livros e estrutura do manuscrito (partes, capítulos e cenas), com lixeira e verificador
+de estrutura.

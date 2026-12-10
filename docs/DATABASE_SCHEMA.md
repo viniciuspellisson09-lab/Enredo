@@ -1,15 +1,21 @@
 # Esquema do banco de dados
 
-Descreve o esquema **implementado**. Última atualização: FASE 0.
+Descreve o esquema **implementado**. Última atualização: FASE 1, etapa 1.1.
 
 ## Bancos
 
-| Banco        | Local                                      | Conteúdo                                              | Migrações                               |
-| ------------ | ------------------------------------------ | ----------------------------------------------------- | --------------------------------------- |
-| `app.db`     | Pasta de dados do aplicativo               | Preferências; catálogo de projetos a partir da FASE 1 | `crates/author-core/migrations/app`     |
-| `project.db` | Pasta de cada projeto (a partir da FASE 1) | Todos os dados de um projeto                          | `crates/author-core/migrations/project` |
+| Banco        | Local                         | Conteúdo                            | Migrações                               |
+| ------------ | ----------------------------- | ----------------------------------- | --------------------------------------- |
+| `app.db`     | Pasta de dados do aplicativo  | Preferências e catálogo de projetos | `crates/author-core/migrations/app`     |
+| `project.db` | `library/<pasta do projeto>/` | Todos os dados de um projeto        | `crates/author-core/migrations/project` |
 
-Na FASE 0, o `project.db` existe apenas nos testes do migrador.
+Cada projeto é uma pasta em `<pasta de dados>/library/`, com o `project.db`, a subpasta `assets/`
+(criada quando houver o primeiro arquivo) e a subpasta `backups/` (cópias feitas antes de migrar).
+O nome da pasta é `<nome simplificado>-<8 últimos caracteres do id>` e não muda quando o projeto é
+renomeado.
+
+**Fonte da verdade:** os dados de um projeto vivem no `project.db` dele. A tabela `projects` do
+`app.db` é um índice, reconstruído a partir das pastas a cada abertura do aplicativo.
 
 ## Convenções
 
@@ -39,6 +45,27 @@ Na FASE 0, o `project.db` existe apenas nos testes do migrador.
 | ------------------ | --------------------- | -------- |
 | `appearance.theme` | `"dark"` ou `"light"` | `"dark"` |
 
+### `projects` (migração `app/0002_projects`)
+
+Catálogo da Biblioteca. Uma linha por projeto conhecido.
+
+| Coluna           | Tipo | Regra                                                 |
+| ---------------- | ---- | ----------------------------------------------------- |
+| `id`             | TEXT | Chave primária; igual ao `project_meta.id` do projeto |
+| `name`           | TEXT | `CHECK (length(trim(name)) > 0)`                      |
+| `folder_name`    | TEXT | `UNIQUE`; nome da pasta dentro de `library/`          |
+| `description`    | TEXT | Padrão `''`                                           |
+| `genre`          | TEXT | Padrão `''`                                           |
+| `created_at`     | TEXT | Data ISO 8601 em UTC                                  |
+| `updated_at`     | TEXT | Data ISO 8601 em UTC                                  |
+| `last_opened_at` | TEXT | Nulo até a primeira abertura. Só existe no catálogo   |
+| `archived_at`    | TEXT | Preenchido quando o projeto está arquivado            |
+
+Ao abrir o aplicativo, o núcleo compara o catálogo com as pastas (`Library::reconcile`): registra
+projetos que não conhecia, acompanha pastas renomeadas e corrige nome, descrição, gênero e
+arquivamento pelo que está no `project.db`. Pastas ilegíveis e identificadores repetidos são
+ignorados e registrados no log. Nenhuma pasta é alterada ou apagada nesse processo.
+
 ## `project.db`
 
 ### `project_meta` (migração `project/0001_baseline`)
@@ -53,6 +80,11 @@ Tabela de linha única com a identidade do projeto.
 | `created_with`   | TEXT    | Versão do aplicativo que criou o projeto |
 | `created_at`     | TEXT    | Data ISO 8601 em UTC                     |
 | `updated_at`     | TEXT    | Data ISO 8601 em UTC                     |
+| `description`    | TEXT    | Padrão `''` (migração `project/0002`)    |
+| `genre`          | TEXT    | Padrão `''` (migração `project/0002`)    |
+| `archived_at`    | TEXT    | Nulo ou data (migração `project/0002`)   |
+
+Limites validados no domínio: nome até 120 caracteres, gênero até 80, descrição até 2000.
 
 ## Migrações
 
