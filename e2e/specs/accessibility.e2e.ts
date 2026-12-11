@@ -73,12 +73,14 @@ const problems: string[] = [];
 
 async function setTheme(dark: boolean): Promise<void> {
   await browser.execute((useDark: boolean) => {
-    // Sem transições, as cores mudam na hora: o axe mediria a cor do meio
-    // de uma transição (a página permite estilo próprio, `unsafe-inline`).
+    // Sem transições nem animações (o diálogo aparece com fade), as cores
+    // ficam na hora: o axe mediria a cor do meio do caminho (a página permite
+    // estilo próprio, `unsafe-inline`).
     if (!document.getElementById('sem-transicoes')) {
       const style = document.createElement('style');
       style.id = 'sem-transicoes';
-      style.textContent = '*, *::before, *::after { transition: none !important; }';
+      style.textContent =
+        '*, *::before, *::after { transition: none !important; animation: none !important; }';
       document.head.append(style);
     }
     document.documentElement.classList.toggle('dark', useDark);
