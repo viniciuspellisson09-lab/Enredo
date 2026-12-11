@@ -301,15 +301,15 @@ no branch `fase-2/mundo`.
 
 ### Etapa 2.6: verificação
 
-| Item                                                                                       | Verificação                          | Resultado      |
-| ------------------------------------------------------------------------------------------ | ------------------------------------ | -------------- |
-| Importação confere o conteúdo (assinatura), recusa executáveis e tipos trocados, até 50 MB | Testes do núcleo; E2E                | Passou (Linux) |
-| O mesmo conteúdo não é copiado duas vezes; lote com falha não deixa arquivos soltos        | Testes do núcleo; E2E                | Passou (Linux) |
-| Projeto da etapa 2.5 atualizado: capas e imagens continuam, sem contar como alteração      | Teste de migração                    | Passou         |
-| Pastas, dados, tags, filtro por tipo e busca no acervo                                     | Testes do núcleo e de interface; E2E | Passou (Linux) |
-| Arquivo em uso (capa ou imagem de ficha) não vai para a lixeira; lixeira e restauração     | Testes do núcleo e de interface; E2E | Passou (Linux) |
-| Notas: criar, categoria, texto, tags, ligar a fichas e capítulos, anexos, lixeira          | Testes do núcleo e de interface; E2E | Passou (Linux) |
-| Links externos só http/https e abertos no navegador depois de confirmar                    | Testes do núcleo e de interface      | Passou         |
-| Imagem principal e tags na ficha; notas e arquivos ligados a partir da ficha               | Testes de interface; E2E             | Passou (Linux) |
-| Notas e Arquivos sem violações WCAG 2.1 A e AA                                             | Auditoria axe-core                   | Passou (Linux) |
-| CI em Linux e Windows                                                                      | GitHub Actions                       | A conferir     |
+| Item                                                                                       | Verificação                          | Resultado                |
+| ------------------------------------------------------------------------------------------ | ------------------------------------ | ------------------------ |
+| Importação confere o conteúdo (assinatura), recusa executáveis e tipos trocados, até 50 MB | Testes do núcleo; E2E                | Passou (Linux)           |
+| O mesmo conteúdo não é copiado duas vezes; lote com falha não deixa arquivos soltos        | Testes do núcleo; E2E                | Passou (Linux)           |
+| Projeto da etapa 2.5 atualizado: capas e imagens continuam, sem contar como alteração      | Teste de migração                    | Passou                   |
+| Pastas, dados, tags, filtro por tipo e busca no acervo                                     | Testes do núcleo e de interface; E2E | Passou (Linux)           |
+| Arquivo em uso (capa ou imagem de ficha) não vai para a lixeira; lixeira e restauração     | Testes do núcleo e de interface; E2E | Passou (Linux)           |
+| Notas: criar, categoria, texto, tags, ligar a fichas e capítulos, anexos, lixeira          | Testes do núcleo e de interface; E2E | Passou (Linux)           |
+| Links externos só http/https e abertos no navegador depois de confirmar                    | Testes do núcleo e de interface      | Passou                   |
+| Imagem principal e tags na ficha; notas e arquivos ligados a partir da ficha               | Testes de interface; E2E             | Passou (Linux)           |
+| Notas e Arquivos sem violações WCAG 2.1 A e AA                                             | Auditoria axe-core                   | Passou (Linux)           |
+| CI em Linux e Windows                                                                      | GitHub Actions                       | Passou (run 48807877395) |
