@@ -47,6 +47,20 @@ async function createSheet(name: string): Promise<void> {
   await expect(sheet(name)).toBeDisplayed();
 }
 
+/**
+ * Confere o valor de um campo achando o controle de novo a cada tentativa: a
+ * ficha pode ser montada outra vez (modelo relido) e o id do controle muda.
+ */
+async function expectFieldValue(label: string, value: string): Promise<void> {
+  await browser.waitUntil(
+    async () => {
+      const control = await field(label);
+      return (await control.isExisting()) && (await control.getValue()) === value;
+    },
+    { timeoutMsg: `${label} deveria valer "${value}"` },
+  );
+}
+
 /** Grava um campo de texto curto: digita e sai do campo. */
 async function fillShortText(label: string, value: string): Promise<void> {
   const control = await field(label);
@@ -116,8 +130,8 @@ describe('personagens e mundo', () => {
     await projectNav().$('a=Personagens').click();
     await $('main').$('button*=Inês Duarte').click();
 
-    await expect(await field('Nome completo')).toHaveValue('Inês Maria Duarte');
-    await expect(await field('Ocupação')).toHaveValue('Faroleira');
+    await expectFieldValue('Nome completo', 'Inês Maria Duarte');
+    await expectFieldValue('Ocupação', 'Faroleira');
     await expect($('textarea[aria-label="Resumo"]')).toHaveValue(
       'Faroleira que guarda o segredo da avó.',
     );
@@ -134,7 +148,7 @@ describe('personagens e mundo', () => {
     await projectNav().$('a=Personagens').click();
     await $('main').$('button*=Inês Duarte').click();
     await fillShortText('Ocupação', 'Pescadora');
-    await expect(await field('Ocupação')).toHaveValue('Pescadora');
+    await expectFieldValue('Ocupação', 'Pescadora');
 
     await sheet('Inês Duarte').$('button*=Histórico').click();
     await dialog().waitForDisplayed();
@@ -177,8 +191,10 @@ describe('personagens e mundo', () => {
 
     await projectNav().$('a=Personagens').click();
     await $('main').$('button*=Inês Duarte').click();
+    await expect(sheet('Inês Duarte')).toBeDisplayed();
+    await $('//main//label[normalize-space()="Signo"]').waitForExist();
     await fillShortText('Signo', 'Peixes');
-    await expect(await field('Signo')).toHaveValue('Peixes');
+    await expectFieldValue('Signo', 'Peixes');
   });
 
   it('uma categoria nova do autor aparece no Mundo', async () => {
@@ -201,7 +217,7 @@ describe('personagens e mundo', () => {
     await $('li[data-project-id] h3 a').click();
     await projectNav().$('a=Personagens').click();
     await $('main').$('button*=Inês Duarte').click();
-    await expect(await field('Signo')).toHaveValue('Peixes');
+    await expectFieldValue('Signo', 'Peixes');
 
     await projectNav().$('a=Mundo').click();
     const categories = $('nav[aria-label="Categorias do mundo"]');
