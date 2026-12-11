@@ -782,17 +782,16 @@ backups, diagnóstico), avisos com fio lateral, sem animações de zoom, control
 fichas. O comando `/anti-ui-slop` não está instalado no ambiente; os princípios vieram do texto do
 pedido.
 
-| Verificação                                         | Onde   | Resultado    |
-| --------------------------------------------------- | ------ | ------------ |
-| `cargo test --workspace`                            | Linux  | Passaram     |
-| clippy (workspace e `x86_64-pc-windows-gnu`)        | Linux  | Sem avisos   |
-| `cargo fmt`, `cargo deny check`                     | Linux  | Passaram     |
-| `pnpm format:check`, `lint`, `typecheck`            | Linux  | Passaram     |
-| `pnpm test`                                         | Linux  | 286 passaram |
-| E2E (11 roteiros, inclui `sheets` e acessibilidade) | Linux  | Passaram     |
-| CI em Linux e Windows                               | GitHub | A conferir   |
+| Verificação                                         | Onde   | Resultado                                            |
+| --------------------------------------------------- | ------ | ---------------------------------------------------- |
+| `cargo test --workspace`                            | Linux  | Passaram                                             |
+| clippy (workspace e `x86_64-pc-windows-gnu`)        | Linux  | Sem avisos                                           |
+| `cargo fmt`, `cargo deny check`                     | Linux  | Passaram                                             |
+| `pnpm format:check`, `lint`, `typecheck`            | Linux  | Passaram                                             |
+| `pnpm test`                                         | Linux  | 286 passaram                                         |
+| E2E (11 roteiros, inclui `sheets` e acessibilidade) | Linux  | Passaram                                             |
+| CI em Linux e Windows                               | GitHub | Passou (run 48684590844; 11 roteiros E2E no Windows) |
 
 **Problemas conhecidos.** Valores de escolha fora do modelo aparecem com o identificador da
 opção, porque a opção removida não vem junto. Datas sem calendário próprio até a etapa 2.5;
-campos de imagem só com aviso até a 2.6. As fontes novas aumentam o instalador em cerca de
-1 MB (a conferir no CI).
+campos de imagem só com aviso até a 2.6. Instalador do CI: 5.633.364 bytes.
