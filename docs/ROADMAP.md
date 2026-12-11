@@ -333,33 +333,33 @@ no branch `fase-2/mundo`.
 Projeto sintético do plano (seção 14): 1.000 personagens, 2.000 acontecimentos datados, 5.000
 relações e 1.000.000 de palavras (núcleo); 1.000 personagens e 2.000 acontecimentos (tela).
 
-| Critério                                                                         | Verificação                                                   | Resultado (Linux)                 |
-| -------------------------------------------------------------------------------- | ------------------------------------------------------------- | --------------------------------- |
-| Abrir uma ficha em menos de 150 ms                                               | Núcleo (`tests/performance.rs`) e tela (`performance.e2e.ts`) | Passou: 3,4 ms; 105 ms na tela    |
-| Listar 1.000 fichas com filtro em menos de 200 ms                                | Núcleo e tela                                                 | Passou: 15 ms; 15 ms na tela      |
-| Cronologia com 2.000 acontecimentos em menos de 300 ms                           | Núcleo e tela                                                 | Passou: 25 ms; 1ª tela em 26 ms   |
-| Pesquisa interna no projeto inteiro em menos de 300 ms                           | Núcleo e tela (com a pausa de digitação)                      | Passou: até 46 ms; 234 ms na tela |
-| Backup desse projeto em menos de 15 s                                            | Núcleo                                                        | Passou: 1,9 s (16,4 MB)           |
-| Painel "Nesta cena" e gravação durante a montagem do índice                      | Núcleo (metas próprias: 150 e 300 ms)                         | Passou: 41 ms e 57 ms             |
-| Backup e restauração levam fichas, relações, cronologia, notas, arquivos e busca | Teste do núcleo                                               | Passou                            |
-| Telas da fase sem violações WCAG 2.1 A e AA, nos dois temas                      | Auditoria axe-core (`accessibility.e2e.ts`)                   | Passou                            |
-| Revisão de segurança dos comandos da fase                                        | Revisão e testes; `cargo deny`, `pnpm audit`                  | Passou; ver `DEVELOPMENT_LOG.md`  |
-| Medições e auditoria no Windows                                                  | CI                                                            | A conferir                        |
+| Critério                                                                         | Verificação                                                   | Resultado (Linux)                                                           |
+| -------------------------------------------------------------------------------- | ------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| Abrir uma ficha em menos de 150 ms                                               | Núcleo (`tests/performance.rs`) e tela (`performance.e2e.ts`) | Passou: 3,4 ms; 105 ms na tela                                              |
+| Listar 1.000 fichas com filtro em menos de 200 ms                                | Núcleo e tela                                                 | Passou: 15 ms; 15 ms na tela                                                |
+| Cronologia com 2.000 acontecimentos em menos de 300 ms                           | Núcleo e tela                                                 | Passou: 25 ms; 1ª tela em 26 ms                                             |
+| Pesquisa interna no projeto inteiro em menos de 300 ms                           | Núcleo e tela (com a pausa de digitação)                      | Passou: até 46 ms; 234 ms na tela                                           |
+| Backup desse projeto em menos de 15 s                                            | Núcleo                                                        | Passou: 1,9 s (16,4 MB)                                                     |
+| Painel "Nesta cena" e gravação durante a montagem do índice                      | Núcleo (metas próprias: 150 e 300 ms)                         | Passou: 41 ms e 57 ms                                                       |
+| Backup e restauração levam fichas, relações, cronologia, notas, arquivos e busca | Teste do núcleo                                               | Passou                                                                      |
+| Telas da fase sem violações WCAG 2.1 A e AA, nos dois temas                      | Auditoria axe-core (`accessibility.e2e.ts`)                   | Passou                                                                      |
+| Revisão de segurança dos comandos da fase                                        | Revisão e testes; `cargo deny`, `pnpm audit`                  | Passou; ver `DEVELOPMENT_LOG.md`                                            |
+| Medições e auditoria no Windows                                                  | CI (run 48873775531)                                          | Passou: ficha 53 ms, Cronologia 35 ms (1ª tela), busca 140 ms, backup 1,8 s |
 
 ### Critérios de aceitação da FASE 2
 
-| Critério                                                                                    | Verificação                                    | Resultado                                        |
-| ------------------------------------------------------------------------------------------- | ---------------------------------------------- | ------------------------------------------------ |
-| Criar, editar, duplicar, excluir e restaurar fichas de personagens e de todas as categorias | Testes do núcleo, de interface e ponta a ponta | Passou (Linux e Windows)                         |
-| Campos, seções, categorias e modelos próprios; mudar o modelo não apaga valores             | Testes do núcleo, de interface e ponta a ponta | Passou (Linux e Windows)                         |
-| Relações com tipos prontos e próprios, direção, estado e evolução                           | Testes do núcleo, de interface e ponta a ponta | Passou (Linux e Windows)                         |
-| Acontecimentos em calendário próprio e no gregoriano, linha do tempo e avisos de conflito   | Testes do núcleo, de interface e ponta a ponta | Passou (Linux e Windows)                         |
-| Notas, arquivos e tags funcionam e vão juntos no backup                                     | Testes do núcleo, de interface e ponta a ponta | Passou (Linux e Windows)                         |
-| Ligar fichas a cenas e ver onde cada personagem aparece                                     | Testes do núcleo, de interface e ponta a ponta | Passou (Linux e Windows)                         |
-| A pesquisa interna encontra texto, fichas, relações, acontecimentos e notas                 | Testes do núcleo, de interface e ponta a ponta | Passou (Linux e Windows)                         |
-| Metas de desempenho da seção 14 do plano                                                    | Medições (etapa 2.8)                           | Passou (Linux; Windows no CI)                    |
-| Testes, CI e instalador; instalação conferida pelo autor no Windows                         | CI e teste prático no PC do autor              | CI a conferir; PC do autor: 2.3 e 2.6 conferidas |
-| Documentação atualizada                                                                     | Revisão                                        | Passou                                           |
+| Critério                                                                                    | Verificação                                    | Resultado                                                     |
+| ------------------------------------------------------------------------------------------- | ---------------------------------------------- | ------------------------------------------------------------- |
+| Criar, editar, duplicar, excluir e restaurar fichas de personagens e de todas as categorias | Testes do núcleo, de interface e ponta a ponta | Passou (Linux e Windows)                                      |
+| Campos, seções, categorias e modelos próprios; mudar o modelo não apaga valores             | Testes do núcleo, de interface e ponta a ponta | Passou (Linux e Windows)                                      |
+| Relações com tipos prontos e próprios, direção, estado e evolução                           | Testes do núcleo, de interface e ponta a ponta | Passou (Linux e Windows)                                      |
+| Acontecimentos em calendário próprio e no gregoriano, linha do tempo e avisos de conflito   | Testes do núcleo, de interface e ponta a ponta | Passou (Linux e Windows)                                      |
+| Notas, arquivos e tags funcionam e vão juntos no backup                                     | Testes do núcleo, de interface e ponta a ponta | Passou (Linux e Windows)                                      |
+| Ligar fichas a cenas e ver onde cada personagem aparece                                     | Testes do núcleo, de interface e ponta a ponta | Passou (Linux e Windows)                                      |
+| A pesquisa interna encontra texto, fichas, relações, acontecimentos e notas                 | Testes do núcleo, de interface e ponta a ponta | Passou (Linux e Windows)                                      |
+| Metas de desempenho da seção 14 do plano                                                    | Medições (etapa 2.8)                           | Passou (Linux e Windows)                                      |
+| Testes, CI e instalador; instalação conferida pelo autor no Windows                         | CI e teste prático no PC do autor              | CI verde (run 48873775531); PC do autor: 2.3 e 2.6 conferidas |
+| Documentação atualizada                                                                     | Revisão                                        | Passou                                                        |
 
 Ficam para conferência manual: escolher arquivos e capas no seletor do Windows, e instalar em
 Windows 10 (só Windows 11 foi conferido).

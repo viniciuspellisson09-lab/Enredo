@@ -1013,15 +1013,15 @@ da fase passam nos dois temas.
 ligação a cena, nota ligada e com anexo, e um arquivo do acervo volta inteiro de um backup,
 inclusive a busca.
 
-| Verificação                                      | Onde   | Resultado                  |
-| ------------------------------------------------ | ------ | -------------------------- |
-| `cargo test --workspace`                         | Linux  | Passaram (258 do núcleo)   |
-| Medições do núcleo (`--release --ignored`)       | Linux  | Passaram (4)               |
-| clippy (workspace e `x86_64-pc-windows-gnu`)     | Linux  | Sem avisos                 |
-| `cargo fmt`, `cargo deny check`                  | Linux  | Passaram                   |
-| `pnpm format:check`, `lint`, `typecheck`, `test` | Linux  | Passaram (342)             |
-| E2E (todos os roteiros)                          | Linux  | Passaram (14 roteiros, 87) |
-| CI em Linux e Windows                            | GitHub | A conferir                 |
+| Verificação                                      | Onde   | Resultado                                            |
+| ------------------------------------------------ | ------ | ---------------------------------------------------- |
+| `cargo test --workspace`                         | Linux  | Passaram (258 do núcleo)                             |
+| Medições do núcleo (`--release --ignored`)       | Linux  | Passaram (4)                                         |
+| clippy (workspace e `x86_64-pc-windows-gnu`)     | Linux  | Sem avisos                                           |
+| `cargo fmt`, `cargo deny check`                  | Linux  | Passaram                                             |
+| `pnpm format:check`, `lint`, `typecheck`, `test` | Linux  | Passaram (342)                                       |
+| E2E (todos os roteiros)                          | Linux  | Passaram (14 roteiros, 87)                           |
+| CI em Linux e Windows                            | GitHub | Passou (run 48873775531; 14 roteiros E2E no Windows) |
 
 ## Relatório da FASE 2
 
