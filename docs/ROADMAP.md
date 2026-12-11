@@ -316,14 +316,14 @@ no branch `fase-2/mundo`.
 
 ### Etapa 2.7: verificação
 
-| Item                                                                                    | Verificação                          | Resultado      |
-| --------------------------------------------------------------------------------------- | ------------------------------------ | -------------- |
-| Busca acha texto, títulos, sinopses, fichas (campos, apelidos, tags), relações e notas  | Testes do núcleo e de interface; E2E | Passou (Linux) |
-| Sem diferença de acentos nem de maiúsculas; nada da lixeira aparece                     | Testes do núcleo; E2E                | Passou (Linux) |
-| O índice acompanha edições, lixeira e restauração, e pode ser refeito do zero           | Testes do núcleo                     | Passou         |
-| Projeto da etapa 2.6 atualizado: tudo entra no índice na 1ª busca, sem contar alteração | Teste de migração                    | Passou         |
-| Ctrl+K de qualquer tela do projeto; teclado (setas, Enter, Esc) e leva ao item          | Testes de interface; E2E             | Passou (Linux) |
-| Fichas ligadas a capítulos e cenas; sugestões pelo nome e apelidos, nunca automáticas   | Testes do núcleo e de interface; E2E | Passou (Linux) |
-| "Aparece em" na ficha, na ordem do manuscrito, com link para o texto                    | Testes do núcleo e de interface; E2E | Passou (Linux) |
-| Busca e painel de fichas sem violações WCAG 2.1 A e AA                                  | Auditoria axe-core                   | Passou (Linux) |
-| CI em Linux e Windows                                                                   | GitHub Actions                       | A conferir     |
+| Item                                                                                    | Verificação                          | Resultado                |
+| --------------------------------------------------------------------------------------- | ------------------------------------ | ------------------------ |
+| Busca acha texto, títulos, sinopses, fichas (campos, apelidos, tags), relações e notas  | Testes do núcleo e de interface; E2E | Passou (Linux)           |
+| Sem diferença de acentos nem de maiúsculas; nada da lixeira aparece                     | Testes do núcleo; E2E                | Passou (Linux)           |
+| O índice acompanha edições, lixeira e restauração, e pode ser refeito do zero           | Testes do núcleo                     | Passou                   |
+| Projeto da etapa 2.6 atualizado: tudo entra no índice na 1ª busca, sem contar alteração | Teste de migração                    | Passou                   |
+| Ctrl+K de qualquer tela do projeto; teclado (setas, Enter, Esc) e leva ao item          | Testes de interface; E2E             | Passou (Linux)           |
+| Fichas ligadas a capítulos e cenas; sugestões pelo nome e apelidos, nunca automáticas   | Testes do núcleo e de interface; E2E | Passou (Linux)           |
+| "Aparece em" na ficha, na ordem do manuscrito, com link para o texto                    | Testes do núcleo e de interface; E2E | Passou (Linux)           |
+| Busca e painel de fichas sem violações WCAG 2.1 A e AA                                  | Auditoria axe-core                   | Passou (Linux)           |
+| CI em Linux e Windows                                                                   | GitHub Actions                       | Passou (run 48835529222) |
