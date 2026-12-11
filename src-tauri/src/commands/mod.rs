@@ -10,6 +10,7 @@ pub mod history;
 pub mod library;
 pub mod manuscript;
 pub mod notes;
+pub mod plot;
 pub mod relationships;
 pub mod search;
 pub mod settings;

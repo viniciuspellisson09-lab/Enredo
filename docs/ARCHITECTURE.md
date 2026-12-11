@@ -104,6 +104,11 @@ própria.** Toda leitura e escrita passa por um comando declarado, que delega ao
   `application/files.rs` (`Files`, que lê, confere e grava um arquivo de cada vez numa tarefa
   bloqueante e apaga o que gravou se o banco falhar), `infrastructure/note_store.rs`,
   `file_store.rs` e `tag_store.rs` (tags comuns a fichas, notas e arquivos).
+- Planejamento narrativo (etapa 3.1): `domain/plot.rs` (tipos, listas fechadas, validação e
+  pontos de partida dos quadros), `infrastructure/plot_store.rs` (todo o SQL de linhas,
+  planejamento de cena, quadros, colunas, faixas, cartões, lixeira e histórico) e
+  `application/plot.rs` (`Plot`, aberto por `Library::plot`). Comandos em
+  `src-tauri/src/commands/plot.rs`.
 - Busca e participação (etapa 2.7): `domain/project_search.rs` (texto simples do JSON do editor,
   montagem da consulta FTS5, trechos, comparação sem acentos), `infrastructure/search_store.rs`
   (texto de cada item e manutenção do índice), `application/project_search.rs` (`ProjectSearch`:

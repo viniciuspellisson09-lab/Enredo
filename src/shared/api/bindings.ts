@@ -719,3 +719,109 @@ export type SceneCast = { nodeId: string, linked: Array<EntitySummary>,
 suggested: Array<EntitySummary>, };
 
 export type Appearance = { nodeId: string, nodeKind: NodeKind, title: string, bookId: string, bookTitle: string, };
+
+export type ThreadKind = "main" | "subplot" | "character";
+
+export type ThreadStatus = "open" | "resolved" | "dropped";
+
+export type PlanStatus = "idea" | "draft" | "revision" | "done";
+
+export type CardKind = "scene" | "conflict" | "twist" | "goal" | "reveal" | "other";
+
+export type PlotTarget = "thread" | "card" | "scene";
+
+export type PlotTrashKind = "thread" | "board" | "card";
+
+export type BoardStarter = "blank" | "threeActs" | "fourParts" | "chapters";
+
+export type PlotEntity = { id: string, name: string, categoryId: string, };
+
+export type ThreadRef = { id: string, name: string, kind: ThreadKind, tone: number, };
+
+export type PlotThread = { id: string, name: string, description: string, kind: ThreadKind, status: ThreadStatus, tone: number, 
+/**
+ * A ficha de quem a linha conta o arco (fora da lixeira).
+ */
+entity: PlotEntity | null, position: number, 
+/**
+ * Cenas fora da lixeira que passam pela linha.
+ */
+sceneCount: number, 
+/**
+ * Cartões fora da lixeira com a linha (na faixa ou marcada).
+ */
+cardCount: number, createdAt: string, updatedAt: string, };
+
+export type ThreadFields = { name: string, description: string, kind: ThreadKind, status: ThreadStatus, tone: number, entityId: string | null, };
+
+export type ScenePlan = { nodeId: string, status: PlanStatus | null, 
+/**
+ * Ponto de vista (fora da lixeira).
+ */
+pov: PlotEntity | null, goal: string, conflict: string, outcome: string, threads: Array<ThreadRef>, };
+
+export type ScenePlanFields = { status: PlanStatus | null, povEntityId: string | null, goal: string, conflict: string, outcome: string, };
+
+export type BoardSummary = { id: string, name: string, description: string, position: number, 
+/**
+ * Cartões fora da lixeira.
+ */
+cardCount: number, createdAt: string, updatedAt: string, };
+
+export type BoardColumn = { id: string, name: string, position: number, };
+
+export type BoardLane = { id: string, thread: ThreadRef, position: number, };
+
+export type PlotScene = { id: string, title: string, bookId: string, bookTitle: string, };
+
+export type PlotCard = { id: string, boardId: string, columnId: string, 
+/**
+ * Nula = "sem linha" (ou a faixa saiu do quadro).
+ */
+laneId: string | null, 
+/**
+ * Ordem dentro da casa (coluna e faixa).
+ */
+position: number, title: string, summary: string, kind: CardKind, 
+/**
+ * A do cartão; quando ele aponta para uma cena, a da cena.
+ */
+status: PlanStatus | null, 
+/**
+ * A cena (fora da lixeira) para onde o cartão aponta.
+ */
+scene: PlotScene | null, entities: Array<PlotEntity>, threads: Array<ThreadRef>, createdAt: string, updatedAt: string, };
+
+export type Board = { columns: Array<BoardColumn>, lanes: Array<BoardLane>, 
+/**
+ * Cartões fora da lixeira, por coluna, faixa e posição.
+ */
+cards: Array<PlotCard>, id: string, name: string, description: string, position: number, 
+/**
+ * Cartões fora da lixeira.
+ */
+cardCount: number, createdAt: string, updatedAt: string, };
+
+export type BoardFields = { name: string, description: string, };
+
+export type NewBoard = { name: string, description: string, starter: BoardStarter, 
+/**
+ * Só com `chapters`: o livro de onde vêm as colunas.
+ */
+bookId: string | null, };
+
+export type CardFields = { title: string, summary: string, kind: CardKind, 
+/**
+ * Ignorada enquanto o cartão aponta para uma cena.
+ */
+status: PlanStatus | null, };
+
+export type CardPlace = { columnId: string, laneId: string | null, index: number, };
+
+export type PlotChange = { id: string, target: PlotTarget, targetId: string, field: string, oldValue: unknown, newValue: unknown, changedAt: string, };
+
+export type PlotTrashItem = { kind: PlotTrashKind, id: string, title: string, 
+/**
+ * Só nos cartões: o quadro onde eles estavam.
+ */
+boardName: string | null, deletedAt: string, };

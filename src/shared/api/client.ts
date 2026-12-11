@@ -78,6 +78,20 @@ import type {
   Appearance,
   SceneCast,
   SearchHit,
+  Board,
+  BoardFields,
+  BoardSummary,
+  CardFields,
+  CardPlace,
+  NewBoard,
+  PlotCard,
+  PlotChange,
+  PlotTarget,
+  PlotThread,
+  PlotTrashItem,
+  ScenePlan,
+  ScenePlanFields,
+  ThreadFields,
 } from './bindings';
 
 /** Erro de um comando, com o código estável que a interface traduz. */
@@ -482,4 +496,78 @@ export const commands = {
     call<SceneCast>('scene_unlink', { projectId, nodeId, entityId }),
   entityAppearances: (projectId: string, id: string) =>
     call<Appearance[]>('entity_appearances', { projectId, id }),
+  plotThreadsList: (projectId: string) => call<PlotThread[]>('plot_threads_list', { projectId }),
+  plotThreadCreate: (projectId: string, fields: ThreadFields) =>
+    call<PlotThread>('plot_thread_create', { projectId, fields }),
+  plotThreadUpdate: (projectId: string, id: string, fields: ThreadFields) =>
+    call<PlotThread>('plot_thread_update', { projectId, id, fields }),
+  plotThreadMove: (projectId: string, id: string, index: number) =>
+    call<PlotThread[]>('plot_thread_move', { projectId, id, index }),
+  plotThreadDelete: (projectId: string, id: string) =>
+    call<null>('plot_thread_delete', { projectId, id }),
+  plotThreadRestore: (projectId: string, id: string) =>
+    call<PlotThread>('plot_thread_restore', { projectId, id }),
+  plotThreadPurge: (projectId: string, id: string) =>
+    call<null>('plot_thread_purge', { projectId, id }),
+  scenePlanGet: (projectId: string, nodeId: string) =>
+    call<ScenePlan>('scene_plan_get', { projectId, nodeId }),
+  scenePlanSet: (projectId: string, nodeId: string, fields: ScenePlanFields) =>
+    call<ScenePlan>('scene_plan_set', { projectId, nodeId, fields }),
+  scenePlanSetThreads: (projectId: string, nodeId: string, threadIds: string[]) =>
+    call<ScenePlan>('scene_plan_set_threads', { projectId, nodeId, threadIds }),
+  boardsList: (projectId: string) => call<BoardSummary[]>('boards_list', { projectId }),
+  boardGet: (projectId: string, id: string) => call<Board>('board_get', { projectId, id }),
+  boardCreate: (projectId: string, board: NewBoard) =>
+    call<Board>('board_create', { projectId, board }),
+  boardUpdate: (projectId: string, id: string, fields: BoardFields) =>
+    call<Board>('board_update', { projectId, id, fields }),
+  boardMove: (projectId: string, id: string, index: number) =>
+    call<BoardSummary[]>('board_move', { projectId, id, index }),
+  boardDelete: (projectId: string, id: string) => call<null>('board_delete', { projectId, id }),
+  boardRestore: (projectId: string, id: string) => call<Board>('board_restore', { projectId, id }),
+  boardPurge: (projectId: string, id: string) => call<null>('board_purge', { projectId, id }),
+  boardColumnAdd: (projectId: string, boardId: string, name: string) =>
+    call<Board>('board_column_add', { projectId, boardId, name }),
+  boardColumnRename: (projectId: string, id: string, name: string) =>
+    call<Board>('board_column_rename', { projectId, id, name }),
+  boardColumnMove: (projectId: string, id: string, index: number) =>
+    call<Board>('board_column_move', { projectId, id, index }),
+  boardColumnDelete: (projectId: string, id: string, moveTo: string) =>
+    call<Board>('board_column_delete', { projectId, id, moveTo }),
+  boardLaneAdd: (projectId: string, boardId: string, threadId: string) =>
+    call<Board>('board_lane_add', { projectId, boardId, threadId }),
+  boardLaneMove: (projectId: string, id: string, index: number) =>
+    call<Board>('board_lane_move', { projectId, id, index }),
+  boardLaneRemove: (projectId: string, id: string) =>
+    call<Board>('board_lane_remove', { projectId, id }),
+  plotCardCreate: (
+    projectId: string,
+    boardId: string,
+    columnId: string,
+    laneId: string | null,
+    fields: CardFields,
+  ) => call<PlotCard>('plot_card_create', { projectId, boardId, columnId, laneId, fields }),
+  plotCardGet: (projectId: string, id: string) =>
+    call<PlotCard>('plot_card_get', { projectId, id }),
+  plotCardUpdate: (projectId: string, id: string, fields: CardFields) =>
+    call<PlotCard>('plot_card_update', { projectId, id, fields }),
+  plotCardMove: (projectId: string, id: string, place: CardPlace) =>
+    call<Board>('plot_card_move', { projectId, id, place }),
+  plotCardSetScene: (projectId: string, id: string, nodeId: string | null) =>
+    call<PlotCard>('plot_card_set_scene', { projectId, id, nodeId }),
+  plotCardSetEntities: (projectId: string, id: string, entityIds: string[]) =>
+    call<PlotCard>('plot_card_set_entities', { projectId, id, entityIds }),
+  plotCardSetThreads: (projectId: string, id: string, threadIds: string[]) =>
+    call<PlotCard>('plot_card_set_threads', { projectId, id, threadIds }),
+  plotCardDelete: (projectId: string, id: string) =>
+    call<null>('plot_card_delete', { projectId, id }),
+  plotCardRestore: (projectId: string, id: string) =>
+    call<PlotCard>('plot_card_restore', { projectId, id }),
+  plotCardPurge: (projectId: string, id: string) =>
+    call<null>('plot_card_purge', { projectId, id }),
+  plotTrash: (projectId: string) => call<PlotTrashItem[]>('plot_trash', { projectId }),
+  plotChanges: (projectId: string, target: PlotTarget, id: string) =>
+    call<PlotChange[]>('plot_changes', { projectId, target, id }),
+  plotChangeRestore: (projectId: string, changeId: string) =>
+    call<null>('plot_change_restore', { projectId, changeId }),
 } as const;

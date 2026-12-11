@@ -1050,3 +1050,23 @@ depois da primeira tela); com muito mais, pode pedir uma lista virtual.
 
 **Próximo passo.** Plano da FASE 3 (Organização: linhas do tempo, quadros, estrutura narrativa),
 para aprovação antes de qualquer código.
+
+## FASE 3, etapa 3.1: núcleo do planejamento narrativo (2026-12-11)
+
+**Feito.** Migrações `project/0016_plot_threads` (linhas de enredo, planejamento da cena, linhas
+por cena, histórico) e `project/0017_plot_boards` (quadros, colunas, faixas por linha, cartões,
+fichas e linhas citadas). Núcleo: `Plot` com linhas, planejamento da cena, quadros com pontos de
+partida (em branco, três atos, quatro partes, capítulos de um livro), colunas, faixas, cartões
+(mover entre casas, apontar para cena), lixeira e histórico por campo. 38 comandos na casca
+(`commands/plot.rs`), com permissões e cliente tipado. Sem tela nova nesta etapa.
+
+| Verificação                                  | Onde   | Resultado                          |
+| -------------------------------------------- | ------ | ---------------------------------- |
+| `cargo test --workspace`                     | Linux  | Passaram (271 do núcleo, 13 novos) |
+| clippy (workspace e `x86_64-pc-windows-gnu`) | Linux  | Sem avisos                         |
+| `cargo fmt`                                  | Linux  | Passou                             |
+| `pnpm format:check`, `lint`, `typecheck`     | Linux  | Passaram                           |
+| `pnpm test`                                  | Linux  | 342 passaram                       |
+| CI em Linux e Windows                        | GitHub | A conferir                         |
+
+**Ajuste.** Linhas e cartões entram na busca na etapa 3.7 (ver `DECISIONS.md`).

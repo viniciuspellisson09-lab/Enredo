@@ -7,6 +7,7 @@ pub mod db;
 pub mod file_store;
 pub mod manuscript_store;
 pub mod note_store;
+pub mod plot_store;
 pub mod project_catalog;
 pub mod project_store;
 pub mod relationship_store;

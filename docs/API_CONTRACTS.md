@@ -600,3 +600,40 @@ Tipos novos: `SearchKind`, `SnippetPart`, `SearchTarget` (por `kind`: `node` com
 
 `project_open` também põe o índice da busca em dia em segundo plano (etapa 2.8); a resposta não
 espera por isso.
+
+### Planejamento narrativo (FASE 3, etapa 3.1)
+
+Tipos novos: `ThreadKind`, `ThreadStatus`, `PlanStatus`, `CardKind`, `PlotTarget`,
+`PlotTrashKind`, `BoardStarter` (`blank`, `threeActs`, `fourParts`, `chapters`), `PlotEntity`,
+`ThreadRef`, `PlotThread` (com `sceneCount` e `cardCount`), `ThreadFields`, `ScenePlan`,
+`ScenePlanFields`, `BoardSummary`, `BoardColumn`, `BoardLane`, `PlotScene`, `PlotCard`, `Board`
+(resumo com colunas, faixas e cartões), `BoardFields`, `NewBoard`, `CardFields`, `CardPlace`
+(`columnId`, `laneId`, `index`), `PlotChange`, `PlotTrashItem`. Todos recebem `projectId`.
+
+| Comando                                                                                        | Devolve           | Efeito                                                                                                   |
+| ---------------------------------------------------------------------------------------------- | ----------------- | -------------------------------------------------------------------------------------------------------- |
+| `plot_threads_list`                                                                            | `PlotThread[]`    | Linhas fora da lixeira, na ordem do autor.                                                               |
+| `plot_thread_create({ fields })` / `plot_thread_update({ id, fields })`                        | `PlotThread`      | Valida nome, tom (0 a 7) e personagem vivo; a alteração entra no histórico.                              |
+| `plot_thread_move({ id, index })`                                                              | `PlotThread[]`    | Reordena.                                                                                                |
+| `plot_thread_delete` / `restore` / `purge({ id })`                                             | `null`            | Lixeira: a linha some das cenas, cartões e quadros e volta com tudo; apagar de vez tira marcas e faixas. |
+| `scene_plan_get({ nodeId })` / `scene_plan_set({ nodeId, fields })`                            | `ScenePlan`       | Capítulo ou cena vivo; situação, ponto de vista, objetivo, conflito e desfecho, com histórico.           |
+| `scene_plan_set_threads({ nodeId, threadIds })`                                                | `ScenePlan`       | Troca as linhas da cena (até 50, sem repetir).                                                           |
+| `boards_list`                                                                                  | `BoardSummary[]`  | Quadros fora da lixeira.                                                                                 |
+| `board_get({ id })`                                                                            | `Board`           | Quadro inteiro.                                                                                          |
+| `board_create({ board })`                                                                      | `Board`           | Ponto de partida em branco, três atos, quatro partes ou capítulos de um livro (`bookId`).                |
+| `board_update({ id, fields })`, `board_move({ id, index })`                                    | `Board` / lista   | Nome, descrição e ordem.                                                                                 |
+| `board_delete` / `restore` / `purge({ id })`                                                   | `null`            | Lixeira; apagar de vez leva colunas, faixas e cartões. Cenas, fichas e linhas continuam.                 |
+| `board_column_add({ boardId, name })`, `rename({ id, name })`, `move({ id, index })`           | `Board`           | Até 200 colunas.                                                                                         |
+| `board_column_delete({ id, moveTo })`                                                          | `Board`           | Os cartões vão para o fim das mesmas faixas na coluna `moveTo` (do mesmo quadro).                        |
+| `board_lane_add({ boardId, threadId })`, `move({ id, index })`, `remove({ id })`               | `Board`           | Uma faixa por linha; tirar a faixa leva os cartões para "sem linha".                                     |
+| `plot_card_create({ boardId, place, fields })`, `plot_card_get({ id })`                        | `PlotCard`        | Cria no fim da casa (coluna e faixa).                                                                    |
+| `plot_card_update({ id, fields })`                                                             | `PlotCard`        | Título, resumo, tipo e situação (com cena apontada vale a da cena).                                      |
+| `plot_card_move({ id, place })`                                                                | `Board`           | Outra casa ou posição no mesmo quadro.                                                                   |
+| `plot_card_set_scene({ id, nodeId })`, `set_entities({ id, ids })`, `set_threads({ id, ids })` | `PlotCard`        | Cena viva ou nenhuma; fichas e linhas vivas, até 50.                                                     |
+| `plot_card_delete` / `restore` / `purge({ id })`                                               | `null`            | Restaurar devolve o cartão ao fim da casa onde estava.                                                   |
+| `plot_trash`                                                                                   | `PlotTrashItem[]` | Linhas, quadros e cartões na lixeira, do mais recente ao mais antigo.                                    |
+| `plot_changes({ target, id })`, `plot_change_restore({ changeId })`                            | `PlotChange[]`    | Histórico por campo; restaurar volta o valor anterior e entra como alteração nova.                       |
+
+Erros: `NOT_FOUND` para item inexistente ou na lixeira (inclusive coluna ou faixa de outro
+quadro); `VALIDATION` para texto vazio ou longo demais, tom fora da faixa, faixa repetida ou coluna
+de destino igual à apagada.

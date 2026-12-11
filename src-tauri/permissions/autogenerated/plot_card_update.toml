@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-plot-card-update"
+description = "Enables the plot_card_update command without any pre-configured scope."
+commands.allow = ["plot_card_update"]
+
+[[permission]]
+identifier = "deny-plot-card-update"
+description = "Denies the plot_card_update command without any pre-configured scope."
+commands.deny = ["plot_card_update"]

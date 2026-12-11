@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-scene-plan-get"
+description = "Enables the scene_plan_get command without any pre-configured scope."
+commands.allow = ["scene_plan_get"]
+
+[[permission]]
+identifier = "deny-scene-plan-get"
+description = "Denies the scene_plan_get command without any pre-configured scope."
+commands.deny = ["scene_plan_get"]

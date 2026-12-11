@@ -18,6 +18,7 @@ use tokio::sync::Mutex;
 use crate::application::files::Files;
 use crate::application::manuscript::Manuscript;
 use crate::application::notes::Notes;
+use crate::application::plot::Plot;
 use crate::application::project_search::ProjectSearch;
 use crate::application::sheets::Sheets;
 use crate::domain::id::new_id;
@@ -305,6 +306,12 @@ impl Library {
     pub async fn notes(&self, id: &str) -> CoreResult<Notes> {
         let entry = self.entry(id).await?;
         Ok(Notes::new(self.ensure_open(&entry).await?))
+    }
+
+    /// Planejamento narrativo do projeto `id` (abre o projeto se preciso).
+    pub async fn plot(&self, id: &str) -> CoreResult<Plot> {
+        let entry = self.entry(id).await?;
+        Ok(Plot::new(self.ensure_open(&entry).await?))
     }
 
     /// Pesquisa interna do projeto `id` (abre o projeto se preciso).

@@ -4,15 +4,15 @@ Estado das fases definidas na seção 26 da `MASTER_SPECIFICATION.md`, com os aj
 `DECISIONS.md`. Uma fase só começa depois que a anterior cumpre os critérios de aceitação e o plano
 da nova fase é aprovado.
 
-| Fase | Escopo                                                                               | Estado                           |
-| ---- | ------------------------------------------------------------------------------------ | -------------------------------- |
-| 0    | Fundação: repositório, núcleo, banco, casca Tauri, interface base, testes, CI        | Concluída e aceita em 2026-12-10 |
-| 1    | Núcleo de escrita: biblioteca, livros, árvore do manuscrito, editor, versões, backup | Concluída                        |
-| 2    | Mundo: entidades, fichas, relações, notas e pesquisa, acervo de arquivos             | Concluída                        |
-| 3    | Organização: linhas do tempo, quadros, estrutura narrativa                           | Não iniciada                     |
-| 4    | IA: adaptadores de provedores, contexto do projeto, cânone                           | Não iniciada                     |
-| 5    | Publicação: revisão, exportação e formatos de saída                                  | Não iniciada                     |
-| 6    | Acabamento: desempenho, acessibilidade, atualização e distribuição                   | Não iniciada                     |
+| Fase | Escopo                                                                                 | Estado                           |
+| ---- | -------------------------------------------------------------------------------------- | -------------------------------- |
+| 0    | Fundação: repositório, núcleo, banco, casca Tauri, interface base, testes, CI          | Concluída e aceita em 2026-12-10 |
+| 1    | Núcleo de escrita: biblioteca, livros, árvore do manuscrito, editor, versões, backup   | Concluída                        |
+| 2    | Mundo: entidades, fichas, relações, notas e pesquisa, acervo de arquivos               | Concluída e aceita em 2026-12-11 |
+| 3    | Planejamento narrativo: linhas de enredo, Storyboard, quadros, arcos, mapa, cronologia | Em andamento                     |
+| 4    | IA: adaptadores de provedores, contexto do projeto, cânone                             | Não iniciada                     |
+| 5    | Publicação: revisão, exportação e formatos de saída                                    | Não iniciada                     |
+| 6    | Acabamento: desempenho, acessibilidade, atualização e distribuição                     | Não iniciada                     |
 
 ## FASE 0: Fundação
 
@@ -363,3 +363,19 @@ relações e 1.000.000 de palavras (núcleo); 1.000 personagens e 2.000 aconteci
 
 Ficam para conferência manual: escolher arquivos e capas no seletor do Windows, e instalar em
 Windows 10 (só Windows 11 foi conferido).
+
+## FASE 3: Planejamento narrativo
+
+Plano aprovado em 2026-12-11 (decisões em `DECISIONS.md`, "FASE 3: decisões do plano"). Trabalho
+no branch `fase-3/enredo`.
+
+| Etapa | Escopo                                                                                  | Estado       |
+| ----- | --------------------------------------------------------------------------------------- | ------------ |
+| 3.1   | Núcleo do planejamento: linhas de enredo, planejamento da cena, quadros, cartões, busca | Concluída    |
+| 3.2   | Linhas de enredo e Storyboard                                                           | Em andamento |
+| 3.3   | Quadros de enredo. Instalador para teste                                                | Não iniciada |
+| 3.4   | Arcos narrativos                                                                        | Não iniciada |
+| 3.5   | Mapa de relações                                                                        | Não iniciada |
+| 3.6   | Verificação temporal e régua proporcional. Instalador para teste                        | Não iniciada |
+| 3.7   | Integração: busca, "Nesta cena", backup e exclusões entre módulos                       | Não iniciada |
+| 3.8   | Fechamento: desempenho, acessibilidade, segurança, documentação e relatório             | Não iniciada |

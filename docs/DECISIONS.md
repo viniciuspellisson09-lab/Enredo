@@ -114,6 +114,25 @@ Plano da FASE 2 aprovado pelo autor do projeto em 2026-12-10, com as cinco recom
 | 2.8 | O índice da busca é posto em dia em segundo plano ao abrir o projeto, em lotes de até 50 ms com pausa de 30 ms entre eles: num projeto grande recém-atualizado, a primeira busca não espera, e um salvamento entra na pausa. As sugestões de "Nesta cena" procuram cada nome pelas palavras de um índice do texto (separadores entre as palavras do nome não contam). A pausa de digitação da busca caiu de 180 para 120 ms. Na Cronologia, cada acontecimento usa um link simples que chama o roteador ao clicar, em vez do `Link` do TanStack (2.000 links do roteador custavam 327 ms no Windows), e desenha os 100 primeiros momentos antes do resto, com `content-visibility: auto`. A medição na tela conta a primeira tela (meta de 300 ms) e registra a lista completa com meta de 2 s. A ficha também desenha o topo e as duas primeiras seções antes do resto (`useAfterFirstFrame`). |
 | 2.3 | Revisão com a taste-skill (pedido do autor): só as regras de sistema valem para um aplicativo de escrita (uma escala de cantos, botões com resposta ao clique, um só visual de link, sem ícones na navegação). As regras de sites de empresa (heróis, fotos, uma seção por tela) não se aplicam. |
 
+## FASE 3: decisões do plano
+
+Plano da FASE 3 aprovado pelo autor do projeto em 2026-12-11, com as cinco recomendações aceitas.
+
+| Tema                        | Decisão                                                                                                                                                                      |
+| --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Storyboard                  | Arrastar uma cena reorganiza o manuscrito de verdade, pelo mesmo mover da estrutura do livro; desfaz-se arrastando de volta.                                                 |
+| Cartão e cena               | Cada cartão pertence a um quadro e pode apontar para uma cena. O planejamento da cena (situação, ponto de vista, linhas, objetivo, conflito, desfecho) fica na própria cena. |
+| Grafo do Mapa de relações   | Dependência nova `d3-force` 3.0.1 (ISC, sem serviço externo), só para calcular posições; o desenho é SVG do próprio Enredo.                                                  |
+| Tons das linhas de enredo   | Oito tons discretos da paleta papel e tinta, sempre com o nome escrito; o "lacre" continua sendo o único destaque.                                                           |
+| Cenas fora da ordem         | Aviso, não erro, com "marcar como intencional". Conflitos: personagem em dois lugares ao mesmo tempo, antes de nascer ou depois de morrer, ponto de relação fora de ordem.   |
+| "Timeline" da especificação | Vistas salvas da Cronologia (faixas por personagem, lugar ou linha), sem cópia dos acontecimentos.                                                                           |
+
+## FASE 3: ajustes durante a execução
+
+| Etapa | Ajuste                                                                                                                                                                                     |
+| ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 3.1   | Linhas e cartões entram na busca do projeto na etapa 3.7, junto com as telas para onde o resultado leva (migração nova `0020`). Na 3.1 ficou só o núcleo, sem resultado que não abre nada. |
+
 ## Premissas adotadas (ambiguidades da especificação)
 
 Valem até decisão em contrário.

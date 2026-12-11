@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-board-column-move"
+description = "Enables the board_column_move command without any pre-configured scope."
+commands.allow = ["board_column_move"]
+
+[[permission]]
+identifier = "deny-board-column-move"
+description = "Denies the board_column_move command without any pre-configured scope."
+commands.deny = ["board_column_move"]

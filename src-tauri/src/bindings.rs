@@ -26,6 +26,12 @@ use author_core::domain::note::{
     LinkTarget, LinkedItem, LinkedKind, Note, NoteFields, NoteSummary, NoteTrashItem, NoteUrl,
     NoteUrlInput,
 };
+use author_core::domain::plot::{
+    Board, BoardColumn, BoardFields, BoardLane, BoardStarter, BoardSummary, CardFields, CardKind,
+    CardPlace, NewBoard, PlanStatus, PlotCard, PlotChange, PlotEntity, PlotScene, PlotTarget,
+    PlotThread, PlotTrashItem, PlotTrashKind, ScenePlan, ScenePlanFields, ThreadFields, ThreadKind,
+    ThreadRef, ThreadStatus,
+};
 use author_core::domain::project::{ProjectDetails, ProjectSummary};
 use author_core::domain::project_search::{
     Appearance, SceneCast, SearchHit, SearchKind, SearchTarget, SnippetPart,
@@ -185,6 +191,31 @@ fn generate() -> String {
         SearchHit::decl(&config),
         SceneCast::decl(&config),
         Appearance::decl(&config),
+        ThreadKind::decl(&config),
+        ThreadStatus::decl(&config),
+        PlanStatus::decl(&config),
+        CardKind::decl(&config),
+        PlotTarget::decl(&config),
+        PlotTrashKind::decl(&config),
+        BoardStarter::decl(&config),
+        PlotEntity::decl(&config),
+        ThreadRef::decl(&config),
+        PlotThread::decl(&config),
+        ThreadFields::decl(&config),
+        ScenePlan::decl(&config),
+        ScenePlanFields::decl(&config),
+        BoardSummary::decl(&config),
+        BoardColumn::decl(&config),
+        BoardLane::decl(&config),
+        PlotScene::decl(&config),
+        PlotCard::decl(&config),
+        Board::decl(&config),
+        BoardFields::decl(&config),
+        NewBoard::decl(&config),
+        CardFields::decl(&config),
+        CardPlace::decl(&config),
+        PlotChange::decl(&config),
+        PlotTrashItem::decl(&config),
     ];
 
     let mut output = String::from(HEADER);

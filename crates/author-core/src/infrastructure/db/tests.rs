@@ -1263,3 +1263,79 @@ async fn project_database_from_before_step_2_7_is_searchable_without_new_changes
     assert_eq!(pending, 0);
     assert!(upgraded.integrity_check().await.unwrap().is_ok());
 }
+
+const PROJECT_STEP_3_1: [(&str, &str); 15] = [
+    PROJECT_STEP_2_7[0],
+    PROJECT_STEP_2_7[1],
+    PROJECT_STEP_2_7[2],
+    PROJECT_STEP_2_7[3],
+    PROJECT_STEP_2_7[4],
+    PROJECT_STEP_2_7[5],
+    PROJECT_STEP_2_7[6],
+    PROJECT_STEP_2_7[7],
+    PROJECT_STEP_2_7[8],
+    PROJECT_STEP_2_7[9],
+    PROJECT_STEP_2_7[10],
+    PROJECT_STEP_2_7[11],
+    PROJECT_STEP_2_7[12],
+    PROJECT_STEP_2_7[13],
+    (
+        "0015_project_search.sql",
+        include_str!("../../../migrations/project/0015_project_search.sql"),
+    ),
+];
+
+#[tokio::test]
+async fn project_database_from_phase_2_gains_the_planning_without_counting_as_changed() {
+    let dir = TempDir::new().unwrap();
+    let path = dir.path().join("project.db");
+
+    let before = migrator_from(&dir.path().join("step-3-1"), &PROJECT_STEP_3_1).await;
+    let old = Database::open_with_migrator(&path, &before).await.unwrap();
+    sqlx::query(
+        "INSERT INTO entities (id, category_id, template_id, name, created_at, updated_at) \
+         VALUES ('e-1', 'category-character', 'template-character', 'Inês', 'x', 'x')",
+    )
+    .execute(old.pool())
+    .await
+    .unwrap();
+    sqlx::query("UPDATE project_changes SET backed_up = counter")
+        .execute(old.pool())
+        .await
+        .unwrap();
+    old.close().await;
+
+    let upgraded = Database::open(&path, DatabaseKind::Project).await.unwrap();
+    assert_eq!(
+        upgraded.schema_version().await.unwrap(),
+        upgraded.latest_known_version()
+    );
+    for table in [
+        "plot_threads",
+        "scene_plans",
+        "scene_threads",
+        "plot_changes",
+        "boards",
+        "board_columns",
+        "board_lanes",
+        "plot_cards",
+        "card_entities",
+        "card_threads",
+    ] {
+        assert!(table_exists(&upgraded, table).await, "{table}");
+    }
+    let pending: i64 = sqlx::query_scalar("SELECT counter - backed_up FROM project_changes")
+        .fetch_one(upgraded.pool())
+        .await
+        .unwrap();
+    assert_eq!(pending, 0, "atualizar não conta como alteração");
+    // Uma linha que cita a ficha de antes.
+    sqlx::query(
+        "INSERT INTO plot_threads (id, name, kind, tone, entity_id, position, created_at, \
+         updated_at) VALUES ('t-1', 'Arco', 'character', 0, 'e-1', 0, 'x', 'x')",
+    )
+    .execute(upgraded.pool())
+    .await
+    .unwrap();
+    assert!(upgraded.integrity_check().await.unwrap().is_ok());
+}

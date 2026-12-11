@@ -1,0 +1,835 @@
+use tempfile::TempDir;
+
+use super::*;
+use crate::application::manuscript::Manuscript;
+use crate::application::sheets::Sheets;
+use crate::domain::manuscript::{BookDetails, NewNode, NodeKind};
+use crate::domain::plot::{CardKind, PlanStatus, PlotTrashKind, ThreadKind, ThreadStatus};
+use crate::error::ErrorCode;
+use crate::infrastructure::project_store;
+
+struct Fixture {
+    _dir: TempDir,
+    database: Arc<Database>,
+    plot: Plot,
+    sheets: Sheets,
+    manuscript: Manuscript,
+}
+
+impl Fixture {
+    async fn new() -> Self {
+        let dir = TempDir::new().unwrap();
+        let database = Arc::new(project_store::open(dir.path()).await.unwrap());
+        Self {
+            _dir: dir,
+            plot: Plot::new(Arc::clone(&database)),
+            sheets: Sheets::new(Arc::clone(&database)),
+            manuscript: Manuscript::new(Arc::clone(&database)),
+            database,
+        }
+    }
+
+    async fn thread(&self, name: &str) -> PlotThread {
+        self.plot.create_thread(&fields(name, 0)).await.unwrap()
+    }
+
+    async fn character(&self, name: &str) -> String {
+        self.sheets
+            .create_entity("category-character", name)
+            .await
+            .unwrap()
+            .id
+    }
+
+    async fn book(&self, title: &str) -> String {
+        self.manuscript
+            .create_book(BookDetails {
+                title: title.to_owned(),
+                subtitle: String::new(),
+                genre: String::new(),
+                description: String::new(),
+                word_goal: None,
+            })
+            .await
+            .unwrap()
+            .id
+    }
+
+    async fn node(&self, book: &str, parent: Option<&str>, kind: NodeKind, title: &str) -> String {
+        self.manuscript
+            .create_node(
+                book,
+                NewNode {
+                    kind,
+                    parent_id: parent.map(str::to_owned),
+                    title: title.to_owned(),
+                },
+            )
+            .await
+            .unwrap()
+            .id
+    }
+
+    /// Um livro com um capítulo e uma cena; devolve (livro, capítulo, cena).
+    async fn scene(&self) -> (String, String, String) {
+        let book = self.book("A Casa das Marés").await;
+        let chapter = self.node(&book, None, NodeKind::Chapter, "A chegada").await;
+        let scene = self
+            .node(&book, Some(&chapter), NodeKind::Scene, "No cais")
+            .await;
+        (book, chapter, scene)
+    }
+
+    async fn board(&self, starter: BoardStarter) -> Board {
+        self.plot
+            .create_board(&NewBoard {
+                name: String::from("Estrutura"),
+                description: String::new(),
+                starter,
+                book_id: None,
+            })
+            .await
+            .unwrap()
+    }
+
+    async fn card(
+        &self,
+        board: &Board,
+        column: usize,
+        lane: Option<&str>,
+        title: &str,
+    ) -> PlotCard {
+        self.plot
+            .create_card(
+                &board.summary.id,
+                &board.columns[column].id,
+                lane,
+                &card_fields(title),
+            )
+            .await
+            .unwrap()
+    }
+
+    /// Faz a última alteração parecer antiga, para a próxima não se juntar.
+    async fn age_changes(&self) {
+        sqlx::query("UPDATE plot_changes SET changed_at = '2000-01-01T00:00:00.000Z'")
+            .execute(self.database.pool())
+            .await
+            .unwrap();
+    }
+}
+
+fn fields(name: &str, tone: u8) -> ThreadFields {
+    ThreadFields {
+        name: name.to_owned(),
+        description: String::new(),
+        kind: ThreadKind::Subplot,
+        status: ThreadStatus::Open,
+        tone,
+        entity_id: None,
+    }
+}
+
+fn card_fields(title: &str) -> CardFields {
+    CardFields {
+        title: title.to_owned(),
+        summary: String::new(),
+        kind: CardKind::Scene,
+        status: Some(PlanStatus::Idea),
+    }
+}
+
+fn code(result: CoreResult<impl std::fmt::Debug>) -> ErrorCode {
+    result.unwrap_err().code()
+}
+
+fn names(threads: &[PlotThread]) -> Vec<&str> {
+    threads.iter().map(|thread| thread.name.as_str()).collect()
+}
+
+/// Títulos dos cartões de uma casa, na ordem.
+fn cell<'a>(board: &'a Board, column: usize, lane: Option<&str>) -> Vec<&'a str> {
+    let column = &board.columns[column].id;
+    let mut cards: Vec<&PlotCard> = board
+        .cards
+        .iter()
+        .filter(|card| &card.column_id == column && card.lane_id.as_deref() == lane)
+        .collect();
+    cards.sort_by_key(|card| card.position);
+    cards.iter().map(|card| card.title.as_str()).collect()
+}
+
+#[tokio::test]
+async fn threads_are_created_ordered_edited_and_kept_in_the_trash() {
+    let fixture = Fixture::new().await;
+    let ines = fixture.character("Inês").await;
+    let main = fixture
+        .plot
+        .create_thread(&ThreadFields {
+            kind: ThreadKind::Main,
+            description: String::from("Quem fica com a casa."),
+            ..fields("  A herança ", 3)
+        })
+        .await
+        .unwrap();
+    assert_eq!(main.name, "A herança");
+    assert_eq!(main.position, 0);
+    fixture.thread("O farol").await;
+    let arc = fixture
+        .plot
+        .create_thread(&ThreadFields {
+            kind: ThreadKind::Character,
+            entity_id: Some(ines.clone()),
+            ..fields("Inês volta a pintar", 5)
+        })
+        .await
+        .unwrap();
+    assert_eq!(
+        arc.entity.as_ref().map(|entity| entity.name.as_str()),
+        Some("Inês")
+    );
+
+    assert_eq!(
+        code(fixture.plot.create_thread(&fields("x", 8)).await),
+        ErrorCode::Validation
+    );
+    assert_eq!(
+        code(fixture.plot.create_thread(&fields(" ", 0)).await),
+        ErrorCode::Validation
+    );
+    let missing = ThreadFields {
+        entity_id: Some(String::from("nada")),
+        ..fields("Sem ficha", 0)
+    };
+    assert_eq!(
+        code(fixture.plot.create_thread(&missing).await),
+        ErrorCode::NotFound
+    );
+
+    let moved = fixture.plot.move_thread(&arc.id, 0).await.unwrap();
+    assert_eq!(
+        names(&moved),
+        ["Inês volta a pintar", "A herança", "O farol"]
+    );
+
+    // A ficha na lixeira some da linha e volta com ela.
+    fixture.sheets.delete_entity(&ines).await.unwrap();
+    let threads = fixture.plot.threads().await.unwrap();
+    assert!(threads[0].entity.is_none());
+    fixture.sheets.restore_entity(&ines).await.unwrap();
+    assert!(fixture.plot.threads().await.unwrap()[0].entity.is_some());
+
+    fixture.plot.delete_thread(&main.id).await.unwrap();
+    assert_eq!(
+        names(&fixture.plot.threads().await.unwrap()),
+        ["Inês volta a pintar", "O farol"]
+    );
+    let trash = fixture.plot.trash().await.unwrap();
+    assert_eq!(trash.len(), 1);
+    assert_eq!(trash[0].kind, PlotTrashKind::Thread);
+    assert_eq!(
+        code(fixture.plot.update_thread(&main.id, &fields("x", 0)).await),
+        ErrorCode::NotFound
+    );
+
+    let restored = fixture.plot.restore_thread(&main.id).await.unwrap();
+    assert_eq!(restored.position, 2);
+    assert_eq!(restored.description, "Quem fica com a casa.");
+    fixture.plot.delete_thread(&main.id).await.unwrap();
+    fixture.plot.purge_thread(&main.id).await.unwrap();
+    assert!(fixture.plot.trash().await.unwrap().is_empty());
+    assert_eq!(
+        code(fixture.plot.restore_thread(&main.id).await),
+        ErrorCode::NotFound
+    );
+}
+
+#[tokio::test]
+async fn a_scene_keeps_its_plan_and_its_threads() {
+    let fixture = Fixture::new().await;
+    let (_, chapter, scene) = fixture.scene().await;
+    let ines = fixture.character("Inês").await;
+    let heritage = fixture.thread("A herança").await;
+    let lighthouse = fixture.thread("O farol").await;
+
+    let empty = fixture.plot.scene_plan(&scene).await.unwrap();
+    assert_eq!(empty.status, None);
+    assert!(empty.goal.is_empty() && empty.threads.is_empty());
+
+    let plan = fixture
+        .plot
+        .set_scene_plan(
+            &scene,
+            &ScenePlanFields {
+                status: Some(PlanStatus::Draft),
+                pov_entity_id: Some(ines.clone()),
+                goal: String::from(" Chegar antes da maré "),
+                conflict: String::from("O barco atrasa."),
+                outcome: String::new(),
+            },
+        )
+        .await
+        .unwrap();
+    assert_eq!(plan.status, Some(PlanStatus::Draft));
+    assert_eq!(plan.goal, "Chegar antes da maré");
+    assert_eq!(plan.pov.as_ref().map(|pov| pov.name.as_str()), Some("Inês"));
+
+    let plan = fixture
+        .plot
+        .set_scene_threads(
+            &scene,
+            &[
+                lighthouse.id.clone(),
+                heritage.id.clone(),
+                lighthouse.id.clone(),
+            ],
+        )
+        .await
+        .unwrap();
+    let threads: Vec<&str> = plan
+        .threads
+        .iter()
+        .map(|thread| thread.name.as_str())
+        .collect();
+    assert_eq!(threads, ["O farol", "A herança"]);
+    assert_eq!(
+        fixture.plot.threads().await.unwrap()[0].scene_count,
+        1,
+        "a herança conta a cena"
+    );
+
+    // Uma linha na lixeira some da cena e volta com tudo.
+    fixture.plot.delete_thread(&lighthouse.id).await.unwrap();
+    let plan = fixture.plot.scene_plan(&scene).await.unwrap();
+    assert_eq!(plan.threads.len(), 1);
+    // Trocar as linhas não apaga a marca da que está na lixeira.
+    fixture.plot.set_scene_threads(&scene, &[]).await.unwrap();
+    fixture.plot.restore_thread(&lighthouse.id).await.unwrap();
+    let plan = fixture.plot.scene_plan(&scene).await.unwrap();
+    let threads: Vec<&str> = plan
+        .threads
+        .iter()
+        .map(|thread| thread.name.as_str())
+        .collect();
+    assert_eq!(threads, ["O farol"]);
+
+    // Só cenas fora da lixeira têm planejamento.
+    assert_eq!(
+        code(fixture.plot.scene_plan(&chapter).await),
+        ErrorCode::NotFound
+    );
+    fixture.manuscript.delete_node(&scene).await.unwrap();
+    assert_eq!(
+        code(fixture.plot.scene_plan(&scene).await),
+        ErrorCode::NotFound
+    );
+}
+
+#[tokio::test]
+async fn text_changes_are_kept_merged_and_can_be_restored() {
+    let fixture = Fixture::new().await;
+    let (_, _, scene) = fixture.scene().await;
+    let thread = fixture.thread("A herança").await;
+    let mut edited = fields("A herança da casa", 0);
+    fixture
+        .plot
+        .update_thread(&thread.id, &edited)
+        .await
+        .unwrap();
+    edited.name = String::from("A herança da avó");
+    fixture
+        .plot
+        .update_thread(&thread.id, &edited)
+        .await
+        .unwrap();
+    let changes = fixture
+        .plot
+        .changes(PlotTarget::Thread, &thread.id)
+        .await
+        .unwrap();
+    assert_eq!(changes.len(), 1, "edições seguidas viram um registro");
+    assert_eq!(changes[0].old_value, Some(Value::from("A herança")));
+    assert_eq!(changes[0].new_value, Some(Value::from("A herança da avó")));
+
+    // Voltar ao valor de antes apaga o registro.
+    fixture
+        .plot
+        .update_thread(&thread.id, &fields("A herança", 0))
+        .await
+        .unwrap();
+    assert!(
+        fixture
+            .plot
+            .changes(PlotTarget::Thread, &thread.id)
+            .await
+            .unwrap()
+            .is_empty()
+    );
+
+    fixture
+        .plot
+        .update_thread(&thread.id, &edited)
+        .await
+        .unwrap();
+    fixture.age_changes().await;
+    let restore = fixture
+        .plot
+        .changes(PlotTarget::Thread, &thread.id)
+        .await
+        .unwrap()[0]
+        .id
+        .clone();
+    fixture.plot.restore_change(&restore).await.unwrap();
+    assert_eq!(fixture.plot.threads().await.unwrap()[0].name, "A herança");
+    assert_eq!(
+        fixture
+            .plot
+            .changes(PlotTarget::Thread, &thread.id)
+            .await
+            .unwrap()
+            .len(),
+        2
+    );
+
+    let plan = |goal: &str| ScenePlanFields {
+        status: None,
+        pov_entity_id: None,
+        goal: goal.to_owned(),
+        conflict: String::new(),
+        outcome: String::new(),
+    };
+    fixture
+        .plot
+        .set_scene_plan(&scene, &plan("Fugir"))
+        .await
+        .unwrap();
+    fixture.age_changes().await;
+    fixture
+        .plot
+        .set_scene_plan(&scene, &plan(""))
+        .await
+        .unwrap();
+    let changes = fixture
+        .plot
+        .changes(PlotTarget::Scene, &scene)
+        .await
+        .unwrap();
+    assert_eq!(changes.len(), 2);
+    assert_eq!(changes[0].new_value, None);
+    fixture.plot.restore_change(&changes[0].id).await.unwrap();
+    assert_eq!(fixture.plot.scene_plan(&scene).await.unwrap().goal, "Fugir");
+}
+
+#[tokio::test]
+async fn boards_start_from_a_structure_or_from_the_chapters() {
+    let fixture = Fixture::new().await;
+    let acts = fixture.board(BoardStarter::ThreeActs).await;
+    let columns: Vec<&str> = acts
+        .columns
+        .iter()
+        .map(|column| column.name.as_str())
+        .collect();
+    assert_eq!(columns, ["Ato I", "Ato II", "Ato III"]);
+    assert!(acts.lanes.is_empty() && acts.cards.is_empty());
+    assert_eq!(fixture.board(BoardStarter::Blank).await.columns.len(), 1);
+
+    let book = fixture.book("Livro").await;
+    let part = fixture.node(&book, None, NodeKind::Part, "Parte um").await;
+    fixture
+        .node(&book, Some(&part), NodeKind::Chapter, "Um")
+        .await;
+    fixture
+        .node(&book, Some(&part), NodeKind::Chapter, "")
+        .await;
+    fixture.node(&book, None, NodeKind::Chapter, "Três").await;
+    let chapters = fixture
+        .plot
+        .create_board(&NewBoard {
+            name: String::from("Capítulos"),
+            description: String::new(),
+            starter: BoardStarter::Chapters,
+            book_id: Some(book.clone()),
+        })
+        .await
+        .unwrap();
+    let columns: Vec<&str> = chapters
+        .columns
+        .iter()
+        .map(|column| column.name.as_str())
+        .collect();
+    assert_eq!(columns, ["Um", "Capítulo 2", "Três"]);
+
+    let without_book = NewBoard {
+        name: String::from("x"),
+        description: String::new(),
+        starter: BoardStarter::Chapters,
+        book_id: None,
+    };
+    assert_eq!(
+        code(fixture.plot.create_board(&without_book).await),
+        ErrorCode::Validation
+    );
+
+    let boards = fixture.plot.boards().await.unwrap();
+    assert_eq!(boards.len(), 3);
+    let moved = fixture
+        .plot
+        .move_board(&chapters.summary.id, 0)
+        .await
+        .unwrap();
+    assert_eq!(moved[0].name, "Capítulos");
+
+    fixture.plot.delete_board(&acts.summary.id).await.unwrap();
+    assert_eq!(fixture.plot.boards().await.unwrap().len(), 2);
+    assert_eq!(
+        code(fixture.plot.board(&acts.summary.id).await),
+        ErrorCode::NotFound
+    );
+    let back = fixture.plot.restore_board(&acts.summary.id).await.unwrap();
+    assert_eq!(back.summary.position, 2);
+    fixture.plot.delete_board(&acts.summary.id).await.unwrap();
+    fixture.plot.purge_board(&acts.summary.id).await.unwrap();
+    assert!(fixture.plot.trash().await.unwrap().is_empty());
+}
+
+#[tokio::test]
+async fn columns_and_lanes_are_the_authors_own() {
+    let fixture = Fixture::new().await;
+    let heritage = fixture.thread("A herança").await;
+    let lighthouse = fixture.thread("O farol").await;
+    let board = fixture.board(BoardStarter::ThreeActs).await;
+    let id = board.summary.id.clone();
+
+    let board = fixture.plot.add_column(&id, "Epílogo").await.unwrap();
+    assert_eq!(board.columns.len(), 4);
+    let epilogue = board.columns[3].id.clone();
+    let board = fixture.plot.rename_column(&epilogue, "Coda").await.unwrap();
+    assert_eq!(board.columns[3].name, "Coda");
+    let board = fixture.plot.move_column(&epilogue, 0).await.unwrap();
+    let columns: Vec<&str> = board
+        .columns
+        .iter()
+        .map(|column| column.name.as_str())
+        .collect();
+    assert_eq!(columns, ["Coda", "Ato I", "Ato II", "Ato III"]);
+
+    let board = fixture.plot.add_lane(&id, &heritage.id).await.unwrap();
+    let board_lane = board.lanes[0].id.clone();
+    let board = fixture.plot.add_lane(&id, &lighthouse.id).await.unwrap();
+    assert_eq!(board.lanes.len(), 2);
+    assert_eq!(
+        code(fixture.plot.add_lane(&id, &heritage.id).await),
+        ErrorCode::Validation,
+        "uma faixa por linha"
+    );
+    let board = fixture.plot.move_lane(&board.lanes[1].id, 0).await.unwrap();
+    assert_eq!(board.lanes[0].thread.name, "O farol");
+
+    // Cartões na faixa e em "sem linha"; tirar a faixa leva os dela para o fim de "sem linha".
+    fixture.card(&board, 1, None, "Solto").await;
+    fixture
+        .card(&board, 1, Some(&board_lane), "Testamento")
+        .await;
+    fixture.card(&board, 1, Some(&board_lane), "Cartório").await;
+    let board = fixture.plot.remove_lane(&board_lane).await.unwrap();
+    assert_eq!(board.lanes.len(), 1);
+    assert_eq!(cell(&board, 1, None), ["Solto", "Testamento", "Cartório"]);
+
+    // Tirar uma coluna leva os cartões dela para outra do mesmo quadro.
+    let other = fixture.board(BoardStarter::Blank).await;
+    let first = board.columns[1].id.clone();
+    let target = board.columns[2].id.clone();
+    fixture.card(&board, 2, None, "Já estava").await;
+    assert_eq!(
+        code(
+            fixture
+                .plot
+                .delete_column(&first, &other.columns[0].id)
+                .await
+        ),
+        ErrorCode::NotFound
+    );
+    assert_eq!(
+        code(fixture.plot.delete_column(&first, &first).await),
+        ErrorCode::Validation
+    );
+    let board = fixture.plot.delete_column(&first, &target).await.unwrap();
+    assert_eq!(board.columns.len(), 3);
+    assert_eq!(
+        cell(&board, 1, None),
+        ["Já estava", "Solto", "Testamento", "Cartório"]
+    );
+    assert!(
+        board
+            .columns
+            .iter()
+            .enumerate()
+            .all(|(index, column)| column.position as usize == index)
+    );
+}
+
+#[tokio::test]
+async fn cards_move_between_cells_and_cite_scenes_sheets_and_threads() {
+    let fixture = Fixture::new().await;
+    let (_, _, scene) = fixture.scene().await;
+    let ines = fixture.character("Inês").await;
+    let tomas = fixture.character("Tomás").await;
+    let heritage = fixture.thread("A herança").await;
+    let board = fixture.board(BoardStarter::ThreeActs).await;
+    let board = fixture
+        .plot
+        .add_lane(&board.summary.id, &heritage.id)
+        .await
+        .unwrap();
+    let lane = board.lanes[0].id.clone();
+
+    let a = fixture.card(&board, 0, None, "A").await;
+    let b = fixture.card(&board, 0, None, "B").await;
+    fixture.card(&board, 0, None, "C").await;
+    assert_eq!((a.position, b.position), (0, 1));
+    assert_eq!(
+        code(
+            fixture
+                .plot
+                .create_card(
+                    &board.summary.id,
+                    &board.columns[0].id,
+                    None,
+                    &card_fields(" ")
+                )
+                .await
+        ),
+        ErrorCode::Validation
+    );
+
+    // Mover para outra casa fecha o buraco na de origem.
+    let moved = fixture
+        .plot
+        .move_card(
+            &a.id,
+            &CardPlace {
+                column_id: board.columns[1].id.clone(),
+                lane_id: Some(lane.clone()),
+                index: 0,
+            },
+        )
+        .await
+        .unwrap();
+    assert_eq!(cell(&moved, 0, None), ["B", "C"]);
+    assert_eq!(cell(&moved, 1, Some(&lane)), ["A"]);
+    let moved = fixture
+        .plot
+        .move_card(
+            &b.id,
+            &CardPlace {
+                column_id: board.columns[0].id.clone(),
+                lane_id: None,
+                index: 9,
+            },
+        )
+        .await
+        .unwrap();
+    assert_eq!(cell(&moved, 0, None), ["C", "B"]);
+    let positions: Vec<u32> = moved
+        .cards
+        .iter()
+        .filter(|card| card.column_id == board.columns[0].id)
+        .map(|card| card.position)
+        .collect();
+    assert_eq!(positions, [0, 1]);
+
+    // A situação de um cartão com cena é a da cena.
+    let card = fixture
+        .plot
+        .set_card_scene(&a.id, Some(&scene))
+        .await
+        .unwrap();
+    assert_eq!(
+        card.scene.as_ref().map(|scene| scene.title.as_str()),
+        Some("No cais")
+    );
+    assert_eq!(card.status, None);
+    fixture
+        .plot
+        .set_scene_plan(
+            &scene,
+            &ScenePlanFields {
+                status: Some(PlanStatus::Revision),
+                pov_entity_id: None,
+                goal: String::new(),
+                conflict: String::new(),
+                outcome: String::new(),
+            },
+        )
+        .await
+        .unwrap();
+    let card = fixture
+        .plot
+        .update_card(
+            &a.id,
+            &CardFields {
+                summary: String::from("Ela chega."),
+                kind: CardKind::Twist,
+                status: Some(PlanStatus::Done),
+                ..card_fields("A chegada")
+            },
+        )
+        .await
+        .unwrap();
+    assert_eq!(card.status, Some(PlanStatus::Revision));
+    assert_eq!(card.kind, CardKind::Twist);
+    let card = fixture.plot.set_card_scene(&a.id, None).await.unwrap();
+    assert_eq!(
+        card.status,
+        Some(PlanStatus::Idea),
+        "volta a situação do cartão"
+    );
+
+    let card = fixture
+        .plot
+        .set_card_entities(&a.id, &[tomas.clone(), ines.clone()])
+        .await
+        .unwrap();
+    let cited: Vec<&str> = card
+        .entities
+        .iter()
+        .map(|entity| entity.name.as_str())
+        .collect();
+    assert_eq!(cited, ["Tomás", "Inês"]);
+    let card = fixture
+        .plot
+        .set_card_threads(&a.id, std::slice::from_ref(&heritage.id))
+        .await
+        .unwrap();
+    assert_eq!(card.threads.len(), 1);
+    assert_eq!(fixture.plot.threads().await.unwrap()[0].card_count, 1);
+    assert_eq!(
+        code(
+            fixture
+                .plot
+                .set_card_entities(&a.id, &[String::from("nada")])
+                .await
+        ),
+        ErrorCode::NotFound
+    );
+
+    // Ficha e cena na lixeira somem do cartão e voltam com ele.
+    fixture.sheets.delete_entity(&tomas).await.unwrap();
+    fixture
+        .plot
+        .set_card_scene(&a.id, Some(&scene))
+        .await
+        .unwrap();
+    fixture.manuscript.delete_node(&scene).await.unwrap();
+    let card = fixture.plot.card(&a.id).await.unwrap();
+    assert_eq!(card.entities.len(), 1);
+    assert!(card.scene.is_none());
+    fixture.sheets.restore_entity(&tomas).await.unwrap();
+    assert_eq!(fixture.plot.card(&a.id).await.unwrap().entities.len(), 2);
+
+    // Lixeira dos cartões: volta para o fim da casa onde estava.
+    fixture.plot.delete_card(&b.id).await.unwrap();
+    let board_now = fixture.plot.board(&board.summary.id).await.unwrap();
+    assert_eq!(cell(&board_now, 0, None), ["C"]);
+    assert_eq!(board_now.summary.card_count, 2);
+    let trash = fixture.plot.trash().await.unwrap();
+    assert_eq!(trash[0].board_name.as_deref(), Some("Estrutura"));
+    fixture.card(&board, 0, None, "D").await;
+    fixture.plot.restore_card(&b.id).await.unwrap();
+    let board_now = fixture.plot.board(&board.summary.id).await.unwrap();
+    assert_eq!(cell(&board_now, 0, None), ["C", "D", "B"]);
+    fixture.plot.delete_card(&b.id).await.unwrap();
+    fixture.plot.purge_card(&b.id).await.unwrap();
+    assert_eq!(code(fixture.plot.card(&b.id).await), ErrorCode::NotFound);
+
+    // Uma faixa de outro quadro não serve.
+    let other = fixture.board(BoardStarter::Blank).await;
+    let other = fixture
+        .plot
+        .add_lane(&other.summary.id, &heritage.id)
+        .await
+        .unwrap();
+    assert_eq!(
+        code(
+            fixture
+                .plot
+                .move_card(
+                    &a.id,
+                    &CardPlace {
+                        column_id: board.columns[0].id.clone(),
+                        lane_id: Some(other.lanes[0].id.clone()),
+                        index: 0,
+                    },
+                )
+                .await
+        ),
+        ErrorCode::NotFound
+    );
+}
+
+#[tokio::test]
+async fn a_purged_thread_leaves_its_cards_in_no_lane() {
+    let fixture = Fixture::new().await;
+    let heritage = fixture.thread("A herança").await;
+    let board = fixture.board(BoardStarter::Blank).await;
+    let board = fixture
+        .plot
+        .add_lane(&board.summary.id, &heritage.id)
+        .await
+        .unwrap();
+    let lane = board.lanes[0].id.clone();
+    fixture.card(&board, 0, None, "Solto").await;
+    fixture.card(&board, 0, Some(&lane), "Na faixa").await;
+
+    // Na lixeira, a faixa some e o cartão aparece sem linha.
+    fixture.plot.delete_thread(&heritage.id).await.unwrap();
+    let hidden = fixture.plot.board(&board.summary.id).await.unwrap();
+    assert!(hidden.lanes.is_empty());
+    assert_eq!(
+        hidden
+            .cards
+            .iter()
+            .filter(|card| card.lane_id.is_none())
+            .count(),
+        2
+    );
+    fixture.plot.restore_thread(&heritage.id).await.unwrap();
+    let back = fixture.plot.board(&board.summary.id).await.unwrap();
+    assert_eq!(cell(&back, 0, Some(&lane)), ["Na faixa"]);
+
+    fixture.plot.delete_thread(&heritage.id).await.unwrap();
+    fixture.plot.purge_thread(&heritage.id).await.unwrap();
+    let purged = fixture.plot.board(&board.summary.id).await.unwrap();
+    assert!(purged.lanes.is_empty());
+    assert_eq!(cell(&purged, 0, None), ["Solto", "Na faixa"]);
+}
+
+#[tokio::test]
+async fn a_board_in_the_trash_takes_its_cards_along() {
+    let fixture = Fixture::new().await;
+    let board = fixture.board(BoardStarter::Blank).await;
+    let card = fixture.card(&board, 0, None, "A").await;
+    fixture.plot.delete_board(&board.summary.id).await.unwrap();
+    assert_eq!(
+        code(fixture.plot.update_card(&card.id, &card_fields("B")).await),
+        ErrorCode::NotFound
+    );
+    let trash = fixture.plot.trash().await.unwrap();
+    assert_eq!(trash.len(), 1, "só o quadro aparece na lixeira");
+    fixture.plot.restore_board(&board.summary.id).await.unwrap();
+    assert_eq!(fixture.plot.card(&card.id).await.unwrap().title, "A");
+}
+
+#[tokio::test]
+async fn planning_counts_as_a_change_to_the_project() {
+    let fixture = Fixture::new().await;
+    let pending = async || -> i64 {
+        sqlx::query_scalar("SELECT counter FROM project_changes")
+            .fetch_one(fixture.database.pool())
+            .await
+            .unwrap()
+    };
+    let before = pending().await;
+    fixture.thread("A herança").await;
+    assert!(pending().await > before);
+}

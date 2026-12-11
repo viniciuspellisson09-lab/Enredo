@@ -410,6 +410,36 @@ nem sai, e os valores gravados ficam onde estão. O contador de alterações vol
   gatilho). A migração anota tudo o que já existe; o índice é montado na primeira busca.
 - Nenhuma destas tabelas tem gatilho de `project_changes`: montar o índice não pede backup.
 
+### Linhas de enredo e planejamento da cena (migração `project/0016_plot_threads`, etapa 3.1)
+
+- `plot_threads`: nome (1 a 120), descrição (até 4.000), `kind` (`main`, `subplot`,
+  `character`), `status` (`open`, `resolved`, `dropped`), `tone` (0 a 7, um dos oito tons),
+  `entity_id` opcional (personagem da linha; `ON DELETE SET NULL`), `position`, `deleted_at`.
+- `scene_plans (node_id PK)`: planejamento de um capítulo ou cena (`status` opcional `idea`,
+  `draft`, `revision`, `done`; `pov_entity_id`; `goal`, `conflict`, `outcome` até 2.000). Sai
+  junto com o nó (`ON DELETE CASCADE`).
+- `scene_threads (node_id, thread_id)`: por onde a cena passa, com `position`. Marcas de linha na
+  lixeira continuam guardadas e voltam com ela.
+- `plot_changes`: histórico por campo de linhas, cartões e planejamento de cena (`target_kind`
+  `thread`, `card`, `scene`; valores antigo e novo em JSON). Mesmas regras do histórico das
+  fichas: alterações seguidas em 10 minutos viram uma, guarda 12 meses ou os 50 últimos. Gatilhos
+  apagam o histórico de linha e de nó apagados de vez.
+
+### Quadros e cartões (migração `project/0017_plot_boards`, etapa 3.1)
+
+- `boards`: nome (1 a 120), descrição (até 2.000), `position`, `deleted_at`.
+- `board_columns`: colunas do quadro (nome 1 a 80, `position`); `board_lanes`: faixas, uma por
+  linha de enredo (`UNIQUE(board_id, thread_id)`), saem com a linha apagada de vez.
+- `plot_cards`: quadro, coluna, faixa opcional (`NULL` = "sem linha"), `position` dentro da casa,
+  título (1 a 200), resumo (até 4.000), `kind` (`scene`, `conflict`, `twist`, `goal`, `reveal`,
+  `other`), `status` opcional, `node_id` opcional (cena apontada; `ON DELETE SET NULL`),
+  `deleted_at`. Com cena apontada, a situação que vale é a da cena.
+- `card_entities` e `card_threads`: fichas e linhas citadas no cartão, com `position`.
+- Antes de apagar uma coluna, o núcleo leva os cartões para outra; apagar um quadro de vez leva
+  colunas, faixas e cartões junto.
+- Todas as tabelas das duas migrações contam alterações em `project_changes` (backup
+  automático).
+
 Um zip comum, com exatamente estas entradas:
 
 | Entrada         | Conteúdo                                                               |

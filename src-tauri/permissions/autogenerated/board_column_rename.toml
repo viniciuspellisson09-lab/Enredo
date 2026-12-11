@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-board-column-rename"
+description = "Enables the board_column_rename command without any pre-configured scope."
+commands.allow = ["board_column_rename"]
+
+[[permission]]
+identifier = "deny-board-column-rename"
+description = "Denies the board_column_rename command without any pre-configured scope."
+commands.deny = ["board_column_rename"]
