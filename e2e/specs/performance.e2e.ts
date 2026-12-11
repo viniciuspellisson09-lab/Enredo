@@ -152,17 +152,19 @@ async function measure(name: string, goal: number, act: () => Promise<number>): 
 const pad = (number: number) => String(number).padStart(4, '0');
 
 describe('desempenho na tela: mundo grande', () => {
-  it('prepara 1.000 personagens e 2.000 acontecimentos datados', async function () {
-    // No Windows do CI, criar 3.000 fichas pelos comandos passou de 60 s.
-    this.timeout(300_000);
+  // No Windows do CI, criar 3.000 fichas num só teste passou de 60 s (o limite
+  // de cada teste); a preparação vai em partes, cada uma bem abaixo disso.
+  let projectId = '';
+  let eventIds: string[] = [];
+
+  it('prepara 1.000 personagens', async () => {
     await $('a=Biblioteca').click();
     await $('main').$('button*=Novo projeto').click();
     await submitDialog({ name: 'Mundo sintético' });
     await $('//li[@data-project-id][.//a[normalize-space()="Mundo sintético"]]//h3//a').click();
     await $('button=Criar o primeiro livro').waitForDisplayed();
-    const projectId = (await browser.getUrl()).split('/projects/')[1]?.split(/[/?#]/)[0] ?? '';
+    projectId = (await browser.getUrl()).split('/projects/')[1]?.split(/[/?#]/)[0] ?? '';
     expect(projectId).not.toBe('');
-
     await seed(
       projectId,
       Array.from({ length: 1_000 }, (_, index) => ({
@@ -170,15 +172,25 @@ describe('desempenho na tela: mundo grande', () => {
         args: { categoryId: 'category-character', name: `Pessoa ${pad(index)}` },
       })),
     );
-    const events: { command: string; args: object }[] = [];
-    for (let index = 0; index < 2_000; index += 1) {
-      events.push({
-        command: 'entity_create',
-        args: { categoryId: 'category-event', name: `Acontecimento ${pad(index)}` },
-      });
-    }
-    await seed(projectId, events);
-    const ids = await browser.execute(async (id) => {
+  });
+
+  for (const half of [0, 1]) {
+    it(`prepara 1.000 acontecimentos (${String(half + 1)} de 2)`, async () => {
+      await seed(
+        projectId,
+        Array.from({ length: 1_000 }, (_, index) => ({
+          command: 'entity_create',
+          args: {
+            categoryId: 'category-event',
+            name: `Acontecimento ${pad(half * 1_000 + index)}`,
+          },
+        })),
+      );
+    });
+  }
+
+  it('data os 2.000 acontecimentos', async () => {
+    eventIds = await browser.execute(async (id) => {
       const invoke = (
         window as unknown as {
           __TAURI_INTERNALS__: { invoke: (command: string, args: object) => Promise<unknown> };
@@ -190,10 +202,10 @@ describe('desempenho na tela: mundo grande', () => {
       })) as { id: string }[];
       return all.map((event) => event.id);
     }, projectId);
-    expect(ids).toHaveLength(2_000);
+    expect(eventIds).toHaveLength(2_000);
     await seed(
       projectId,
-      ids.map((entityId, index) => ({
+      eventIds.map((entityId, index) => ({
         command: 'event_set_dates',
         args: {
           entityId,
@@ -204,6 +216,9 @@ describe('desempenho na tela: mundo grande', () => {
         },
       })),
     );
+  });
+
+  it('monta o índice da busca e abre a lista de personagens', async () => {
     // A primeira busca monta o índice das fichas novas; as medidas vêm depois.
     await browser.execute(async (id) => {
       const invoke = (

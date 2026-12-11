@@ -1091,3 +1091,7 @@ Planejamento no painel "Nesta cena"; Enredo na Lixeira. Oito tons novos em `glob
 
 **Problemas conhecidos.** O Storyboard mostra um livro por vez. Capítulos sem cenas aparecem como
 faixa com o texto próprio, sem ficha de cena (o planejamento é das cenas).
+
+**Correção no CI da 3.1.** No Windows, preparar o mundo sintético do teste de desempenho passou de
+60 s (o limite de cada teste; `this.timeout` não vale nos testes do WebdriverIO). A preparação foi
+dividida em cinco testes menores. As metas não mudaram.
