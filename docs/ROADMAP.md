@@ -8,7 +8,7 @@ da nova fase é aprovado.
 | ---- | ------------------------------------------------------------------------------------ | -------------------------------- |
 | 0    | Fundação: repositório, núcleo, banco, casca Tauri, interface base, testes, CI        | Concluída e aceita em 2026-12-10 |
 | 1    | Núcleo de escrita: biblioteca, livros, árvore do manuscrito, editor, versões, backup | Concluída                        |
-| 2    | Mundo: entidades, fichas, relações, notas e pesquisa, acervo de arquivos             | Em andamento: etapa 2.3          |
+| 2    | Mundo: entidades, fichas, relações, notas e pesquisa, acervo de arquivos             | Em andamento: etapa 2.4          |
 | 3    | Organização: linhas do tempo, quadros, estrutura narrativa                           | Não iniciada                     |
 | 4    | IA: adaptadores de provedores, contexto do projeto, cânone                           | Não iniciada                     |
 | 5    | Publicação: revisão, exportação e formatos de saída                                  | Não iniciada                     |
@@ -224,7 +224,7 @@ no branch `fase-2/mundo`.
 | 2.1   | Motor de fichas no núcleo: categorias, modelos, fichas, valores, histórico, lixeira | Concluída    |
 | 2.2   | Telas de Personagens e Mundo, navegação do projeto                                  | Concluída    |
 | 2.3   | Personalização de categorias e modelos. Instalador para teste                       | Concluída    |
-| 2.4   | Relações entre fichas, com tipos do autor e pontos de evolução                      | Não iniciada |
+| 2.4   | Relações entre fichas, com tipos do autor e pontos de evolução                      | Concluída    |
 | 2.5   | Linha do tempo e calendários                                                        | Não iniciada |
 | 2.6   | Notas e acervo de arquivos. Instalador para teste                                   | Não iniciada |
 | 2.7   | Participação nas cenas e busca do projeto (Ctrl+K)                                  | Não iniciada |
@@ -269,3 +269,17 @@ no branch `fase-2/mundo`.
 | Mais de uma categoria de personagens; aviso quando todas estão ocultas             | Testes de interface                         | Passou (Linux)           |
 | Ajustes e editor de modelo sem violações WCAG 2.1 A e AA nos dois temas            | Auditoria axe-core                          | Passou (Linux)           |
 | CI em Linux e Windows; instalador                                                  | GitHub Actions                              | Passou (run 48698245560) |
+
+### Etapa 2.4: verificação
+
+| Item                                                                           | Verificação                          | Resultado                |
+| ------------------------------------------------------------------------------ | ------------------------------------ | ------------------------ |
+| 14 tipos prontos; projeto da etapa 2.3 atualizado sem contar como alteração    | Testes do núcleo; teste de migração  | Passou                   |
+| Relação lida de cada lado conforme a direção do tipo                           | Testes do núcleo e de interface; E2E | Passou (Linux)           |
+| Estado, intensidade, descrição e história gravados; voltam depois de reabrir   | Testes de interface; E2E             | Passou (Linux)           |
+| Evolução: acrescentar, ancorar em acontecimento, reordenar e tirar momentos    | Testes do núcleo e de interface; E2E | Passou (Linux)           |
+| Filtro por tipo e link para a outra ficha                                      | Testes de interface; E2E             | Passou (Linux)           |
+| Lixeira esconde e devolve; apagar de vez apaga as relações; duplicar não copia | Testes do núcleo                     | Passou                   |
+| Tipos do autor: criar, editar, ocultar e excluir (só sem relações)             | Testes do núcleo e de interface      | Passou                   |
+| Ficha com relações e diálogo de nova relação sem violações WCAG 2.1 A e AA     | Auditoria axe-core                   | Passou (Linux)           |
+| CI em Linux e Windows                                                          | GitHub Actions                       | Passou (run 48765523295) |

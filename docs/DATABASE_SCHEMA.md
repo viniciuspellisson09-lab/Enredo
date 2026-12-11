@@ -331,6 +331,24 @@ alteração para o backup automático. Gatilhos somam 1 a `project_changes.count
 alteração das tabelas acima, menos `entity_changes`. `remove_unused_assets` passa a considerar
 imagens de fichas, também as que o histórico pode restaurar.
 
+### Relações (migração `project/0011_relationships`, etapa 2.4)
+
+Relações ligam fichas pelo `id`, nunca pelo nome.
+
+| Tabela                | Conteúdo                                                                                                                                                                                                                           |
+| --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `relationship_types`  | `name` (1 a 80), `built_in_key` (`UNIQUE`, nulo nos do autor), `directed` (0/1), `forward_label` e `reverse_label` (1 a 120; `reverse_label` só existe quando `directed = 1`, por `CHECK`), `position`, `hidden_at`, datas.        |
+| `relationships`       | `type_id`, `source_id` e `target_id` (→ `entities`, `CASCADE`, diferentes entre si), `description` (até 2.000), `history` (até 20.000), `intensity` (1 a 5 ou nulo), `state` (até 200), datas. Índices por origem, destino e tipo. |
+| `relationship_points` | Evolução: `relationship_id` (`CASCADE`), `position`, marco opcional em `event_id` (→ `entities`) ou `node_id` (→ `manuscript_nodes`), nunca os dois, ambos `SET NULL`; `state`, `intensity`, `note` (até 2.000), datas.            |
+
+A migração insere 14 tipos prontos (`relationship-type-<chave>`): `family`, `friendship`,
+`romance`, `rivalry`, `enmity`, `professional`, `alliance` (iguais dos dois lados) e
+`mentorship`, `belongs_to`, `born_in`, `owns`, `controls`, `located_in`, `modifies` (com leitura
+de volta, como "orienta" / "aprende com"). Eles entram antes dos gatilhos, então atualizar um
+projeto não conta como alteração. Gatilhos somam 1 a `project_changes.counter` em toda alteração
+das três tabelas. Uma relação com um lado na lixeira não é mostrada nem contada; apagar a ficha de
+vez apaga as relações dela (`CASCADE`).
+
 ## Arquivo de backup `.enredo` (etapa 1.5)
 
 Um zip comum, com exatamente estas entradas:

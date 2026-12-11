@@ -832,3 +832,31 @@ link quando todas as categorias estão ocultas. O fake de testes ganhou as mesma
 mover para outra seção), sem arrastar. A 1ª rodada do CI (48695440488) falhou só no Windows: o
 roteiro guardava o id do campo antes de a ficha ser montada de novo depois de gravar; o roteiro
 agora acha o campo a cada tentativa. Instalador do CI: artefato de 5.700.301 bytes.
+
+## FASE 2, etapa 2.4: relações entre fichas (2026-12-11)
+
+**Feito.** Migração `project/0011_relationships` (tipos, relações e evolução; 14 tipos prontos).
+Núcleo: tipos do autor, relações com descrição, história, intensidade e estado, momentos da
+evolução com marco em acontecimento ou capítulo/cena. 14 comandos na casca
+(`commands/relationships.rs`) com tipos gerados. Na ficha, seção "Relações": cada relação lida a
+partir da ficha ("orienta Bento", do outro lado "aprende com Inês"), estado e intensidade na
+linha, filtro por tipo quando há mais de um, link para a outra ficha e detalhes que abrem no
+lugar. Nos Ajustes, "Tipos de relação" com criar, editar, ocultar e excluir. O fake de testes
+ganhou as mesmas regras. Seletores silenciosos ganharam espaço para a seta (o texto encostava
+nela).
+
+| Verificação                                                         | Onde   | Resultado                                            |
+| ------------------------------------------------------------------- | ------ | ---------------------------------------------------- |
+| `cargo test --workspace`                                            | Linux  | Passaram (212 do núcleo)                             |
+| clippy (workspace e `x86_64-pc-windows-gnu`)                        | Linux  | Sem avisos                                           |
+| `cargo fmt`, `cargo deny check`                                     | Linux  | Passaram                                             |
+| `pnpm format:check`, `lint`, `typecheck`                            | Linux  | Passaram                                             |
+| `pnpm test`                                                         | Linux  | 310 passaram (10 novos)                              |
+| E2E (relação criada, lida dos dois lados, reaberta; acessibilidade) | Linux  | Passaram (11 roteiros)                               |
+| CI em Linux e Windows                                               | GitHub | Passou (run 48765523295; 11 roteiros E2E no Windows) |
+
+**Problemas conhecidos.** Os momentos da evolução se ordenam por botões, sem arrastar. O
+estado na linha é truncado, e o WebDriver do WebKit não devolve esse texto: o E2E confere o
+campo aberto. O grafo visual das relações fica para a FASE 3. A 1ª rodada do CI (48761145417) falhou só no
+Linux: o axe mediu o diálogo "Nova relação" no meio do fade de entrada; a auditoria agora
+desliga também as animações (cd4795c).

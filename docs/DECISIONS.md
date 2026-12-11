@@ -93,6 +93,9 @@ Plano da FASE 2 aprovado pelo autor do projeto em 2026-12-10, com as cinco recom
 | 2.2 | Campos de data mostram dia, mês e ano do calendário comum; eras e calendários próprios entram na etapa 2.5. Campos de imagem mostram um aviso até a etapa 2.6. |
 | 2.3 | Categorias e modelos ficam numa seção própria do projeto, "Ajustes", na barra lateral, e não dentro de Personagens ou do Mundo: as duas partes usam os mesmos modelos, e um lugar só evita duas telas iguais. Personagens e Mundo têm um link discreto para lá. |
 | 2.3 | Trocar o modelo de uma ficha leva todos os valores antigos para "Fora do modelo" (os campos de outro modelo têm outros ids), e eles voltam se a ficha voltar ao modelo de antes. O diálogo explica isso antes da troca. |
+| 2.4 | A "história" da relação é um texto narrativo livre; a evolução é uma lista de momentos ordenada à mão, cada um com marco opcional (uma ficha de Acontecimento ou um capítulo/cena), estado, intensidade e nota. Ligar momentos a datas da linha do tempo fica para a etapa 2.5. |
+| 2.4 | A direção de um tipo é escolhida ao criar e não muda depois, para não inverter o sentido das relações já gravadas. As leituras prontas são frases neutras ("tem amizade com", "orienta" / "aprende com"), que o autor pode trocar. |
+| 2.4 | Relação com um lado na lixeira fica escondida e volta com a restauração; apagar a ficha de vez apaga as relações dela. Duplicar uma ficha não copia as relações. Tipos de relação ficam em Ajustes, ao lado de categorias e modelos. |
 | 2.3 | Revisão com a taste-skill (pedido do autor): só as regras de sistema valem para um aplicativo de escrita (uma escala de cantos, botões com resposta ao clique, um só visual de link, sem ícones na navegação). As regras de sites de empresa (heróis, fotos, uma seção por tela) não se aplicam. |
 
 ## Premissas adotadas (ambiguidades da especificação)

@@ -474,7 +474,7 @@ apaga valores de fichas: campos e seções removidos guardam os valores em "Fora
 | `category_set_hidden({ projectId, id, hidden })`        | `Category`          | Oculta ou mostra a categoria em Personagens e no Mundo; as fichas ficam guardadas.                                                 |
 | `category_set_template({ projectId, id, templateId })`  | `Category`          | Modelo das fichas novas da categoria; as que já existem continuam no modelo delas.                                                 |
 | `category_move({ projectId, id, index })`               | `Category[]`        | Muda a posição dentro do grupo e devolve o grupo na ordem nova.                                                                    |
-| `category_delete({ projectId, id })`                    | `null`              | Exclui categoria criada pelo autor e sem fichas, lixeira inclusive; senão `CONFLICT`.                                              |
+| `category_delete({ projectId, id })`                    | `null`              | Exclui categoria criada pelo autor e sem fichas, lixeira inclusive; senão `VALIDATION`.                                            |
 | `templates_list({ projectId })`                         | `TemplateSummary[]` | Modelos, com a contagem de fichas vivas que usam cada um.                                                                          |
 | `template_get({ projectId, id })`                       | `Template`          | O modelo com seções e campos, na ordem.                                                                                            |
 | `template_create({ projectId, name, copyFrom })`        | `Template`          | Modelo novo, vazio ou cópia das seções e campos de `copyFrom` (sem valores).                                                       |
@@ -484,7 +484,34 @@ apaga valores de fichas: campos e seções removidos guardam os valores em "Fora
 | `section_move({ projectId, id, index })`                | `Template`          | Muda a posição da seção.                                                                                                           |
 | `section_remove({ projectId, id })`                     | `Template`          | Tira a seção e os campos dela do modelo.                                                                                           |
 | `field_add({ projectId, sectionId, field: NewField })`  | `Template`          | Campo novo no fim da seção. Opções novas vêm com `id` vazio e o núcleo cria o id.                                                  |
-| `field_update({ projectId, id, label, options })`       | `Template`          | Troca rótulo e opções; o tipo não muda. Tirar opção em uso em alguma ficha: `CONFLICT`.                                            |
+| `field_update({ projectId, id, label, options })`       | `Template`          | Troca rótulo e opções; o tipo não muda. Tirar opção em uso em alguma ficha: `VALIDATION`.                                          |
 | `field_move({ projectId, id, sectionId, index })`       | `Template`          | Muda a posição, também para outra seção do mesmo modelo.                                                                           |
 | `field_remove({ projectId, id })`                       | `Template`          | Tira o campo do modelo.                                                                                                            |
 | `entity_change_template({ projectId, id, templateId })` | `EntitySheet`       | Troca o modelo de uma ficha. Os valores antigos vão para "Fora do modelo" e voltam se a ficha voltar ao modelo de antes.           |
+
+### Relações (FASE 2, etapa 2.4)
+
+Tipos novos: `RelationshipType`, `NewRelationshipType`, `RelationshipTypeLabels`,
+`RelationshipDirection` (`outgoing`/`incoming`), `RelatedEntity`, `AnchorKind` (`event`/`node`),
+`RelationshipAnchor`, `RelationshipPoint`, `EntityRelationship`, `NewRelationship`,
+`RelationshipDetails`, `PointDetails`. Os comandos de relação recebem `entityId`, a ficha aberta:
+ela precisa ser um dos lados, e os dois lados precisam estar fora da lixeira (senão `NOT_FOUND`).
+Eles devolvem a lista de relações dessa ficha, lida a partir dela. Textos longos demais,
+intensidade fora de 1 a 5, a mesma ficha nos dois lados ou marco que não existe: `VALIDATION`.
+
+| Comando                                                                  | Devolve                | Efeito                                                                                            |
+| ------------------------------------------------------------------------ | ---------------------- | ------------------------------------------------------------------------------------------------- |
+| `relationship_types_list({ projectId })`                                 | `RelationshipType[]`   | Tipos na ordem, com a contagem de relações entre fichas vivas.                                    |
+| `relationship_type_create({ projectId, relationshipType })`              | `RelationshipType`     | Tipo do autor no fim da lista. Sem direção, a leitura de volta é ignorada.                        |
+| `relationship_type_update({ projectId, id, labels })`                    | `RelationshipType`     | Troca nome e leituras (prontos inclusive). A direção não muda.                                    |
+| `relationship_type_set_hidden({ projectId, id, hidden })`                | `RelationshipType`     | Oculta o tipo na criação de relações; as que existem continuam.                                   |
+| `relationship_type_delete({ projectId, id })`                            | `null`                 | Exclui tipo do autor sem nenhuma relação, lixeira inclusive; senão `VALIDATION`.                  |
+| `entity_relationships({ projectId, entityId })`                          | `EntityRelationship[]` | Relações da ficha nos dois sentidos, por ordem do tipo e nome da outra ficha, com a evolução.     |
+| `relationship_create({ projectId, entityId, relationship })`             | `EntityRelationship[]` | Cria a relação entre `sourceId` e `targetId` (um deles é `entityId`).                             |
+| `relationship_update({ projectId, entityId, id, details })`              | `EntityRelationship[]` | Grava descrição, história, intensidade e estado.                                                  |
+| `relationship_delete({ projectId, entityId, id })`                       | `EntityRelationship[]` | Apaga a relação e a evolução; as fichas continuam.                                                |
+| `relationship_point_add({ projectId, entityId, relationshipId, point })` | `EntityRelationship[]` | Momento novo no fim da evolução.                                                                  |
+| `relationship_point_update({ projectId, entityId, id, point })`          | `EntityRelationship[]` | Grava marco, estado, intensidade e nota do momento.                                               |
+| `relationship_point_move({ projectId, entityId, id, index })`            | `EntityRelationship[]` | Muda a posição do momento.                                                                        |
+| `relationship_point_remove({ projectId, entityId, id })`                 | `EntityRelationship[]` | Tira o momento.                                                                                   |
+| `relationship_anchors({ projectId })`                                    | `RelationshipAnchor[]` | Marcos possíveis: fichas de Acontecimento e capítulos e cenas dos livros, na ordem do manuscrito. |

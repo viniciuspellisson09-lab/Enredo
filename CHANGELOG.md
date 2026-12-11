@@ -101,6 +101,10 @@ Mudanças visíveis de cada versão. O formato segue o
   do modelo fica em "Fora do modelo" na ficha.
 - Na ficha: editar o modelo, trocar de modelo e criar um modelo a partir dela.
 - Personagens aceita mais de uma categoria (por exemplo, "Deuses" ao lado de "Personagem").
+- Relações entre fichas: família, amizade, romance, mentoria, onde nasceu, a que pertence e
+  outros tipos, ou tipos criados pelo autor. Cada relação se lê de cada lado ("orienta" /
+  "aprende com"), com estado atual, intensidade de 1 a 5, descrição, história e uma evolução em
+  momentos ligados a acontecimentos ou a capítulos e cenas. Filtro por tipo na ficha.
 
 ### Alterado
 

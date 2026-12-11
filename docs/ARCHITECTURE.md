@@ -90,6 +90,10 @@ própria.** Toda leitura e escrita passa por um comando declarado, que delega ao
   modelos (seções e campos tipados) e fichas usam o mesmo motor; o histórico por alvo é gravado
   na mesma transação da alteração, juntando edições de menos de 10 minutos e apagando o que
   passou do prazo.
+- Relações (etapa 2.4): `application/sheets/relationships.rs` (mais métodos de `Sheets`),
+  `domain/relationship.rs` e `infrastructure/relationship_store.rs`. Cada relação é gravada uma
+  vez (origem → destino) e o núcleo a devolve lida a partir da ficha pedida (`outgoing` ou
+  `incoming`), só quando os dois lados estão fora da lixeira.
 - A interface não informa caminhos. O núcleo deriva a pasta do projeto pelo `id` e recusa nomes de
   pasta fora do padrão, mesmo que venham de um catálogo adulterado.
 - `SettingsService<R: SettingsRepository>` lê e grava preferências. Um valor salvo ilegível nunca
@@ -177,6 +181,10 @@ O crate não depende do Tauri, então compila e é testado em qualquer sistema, 
   (`setup-queries.ts`): o modelo devolvido entra direto no cache e o resto das consultas de fichas
   do projeto é relido. Personagens mostra abas quando há mais de uma categoria visível
   (`?category=`); sem categorias visíveis, Personagens e Mundo levam aos ajustes.
+- Relações (etapa 2.4, `modules/sheets`): `RelationshipsSection` na ficha (lista lida a partir da
+  ficha, filtro por tipo, detalhes com evolução, diálogo de nova relação) e
+  `RelationshipTypesSection` nos Ajustes. `useRelationshipMutation` (`relationship-queries.ts`)
+  põe a resposta no cache da ficha aberta e relê as relações das outras fichas.
 - Rotas do projeto: `/projects/$projectId` (projeto), `.../books/$bookId` (estrutura do livro),
   `.../books/$bookId/write/$nodeId` (escrita), `.../characters`, `.../world`, `.../trash`
   (lixeira), `.../setup` e `.../setup/templates/$templateId` (ajustes). Todas ficam sob uma
