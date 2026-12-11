@@ -3,6 +3,8 @@ import { BookMarked, BookText, FileText, Layers, type LucideIcon } from 'lucide-
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { AssetTrashSection } from '@/modules/files';
+import { NoteTrashSection } from '@/modules/notes';
 import { EntityTrashSection } from '@/modules/sheets';
 import type { TrashItem, TrashKind } from '@/shared/api';
 import { formatDate } from '@/shared/lib/format';
@@ -216,6 +218,8 @@ export function TrashPage() {
         }}
       />
       <EntityTrashSection projectId={projectId} />
+      <NoteTrashSection projectId={projectId} />
+      <AssetTrashSection projectId={projectId} />
     </Page>
   );
 }

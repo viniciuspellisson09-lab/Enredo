@@ -146,3 +146,15 @@ export function useChangeTemplate(projectId: string) {
     commands.entityChangeTemplate(projectId, id, templateId),
   );
 }
+
+export function useSetTags(projectId: string) {
+  return useSheetMutation(projectId, ({ id, tags }: { id: string; tags: string[] }) =>
+    commands.entitySetTags(projectId, id, tags),
+  );
+}
+
+export function useSetImage(projectId: string) {
+  return useSheetMutation(projectId, ({ id, assetId }: { id: string; assetId: string | null }) =>
+    commands.entitySetImage(projectId, id, assetId),
+  );
+}

@@ -8,7 +8,7 @@ da nova fase é aprovado.
 | ---- | ------------------------------------------------------------------------------------ | -------------------------------- |
 | 0    | Fundação: repositório, núcleo, banco, casca Tauri, interface base, testes, CI        | Concluída e aceita em 2026-12-10 |
 | 1    | Núcleo de escrita: biblioteca, livros, árvore do manuscrito, editor, versões, backup | Concluída                        |
-| 2    | Mundo: entidades, fichas, relações, notas e pesquisa, acervo de arquivos             | Em andamento: etapa 2.5          |
+| 2    | Mundo: entidades, fichas, relações, notas e pesquisa, acervo de arquivos             | Em andamento: etapa 2.6          |
 | 3    | Organização: linhas do tempo, quadros, estrutura narrativa                           | Não iniciada                     |
 | 4    | IA: adaptadores de provedores, contexto do projeto, cânone                           | Não iniciada                     |
 | 5    | Publicação: revisão, exportação e formatos de saída                                  | Não iniciada                     |
@@ -226,7 +226,7 @@ no branch `fase-2/mundo`.
 | 2.3   | Personalização de categorias e modelos. Instalador para teste                       | Concluída    |
 | 2.4   | Relações entre fichas, com tipos do autor e pontos de evolução                      | Concluída    |
 | 2.5   | Linha do tempo e calendários                                                        | Concluída    |
-| 2.6   | Notas e acervo de arquivos. Instalador para teste                                   | Não iniciada |
+| 2.6   | Notas e acervo de arquivos. Instalador para teste                                   | Concluída    |
 | 2.7   | Participação nas cenas e busca do projeto (Ctrl+K)                                  | Não iniciada |
 | 2.8   | Fechamento: desempenho, acessibilidade, segurança, documentação e relatório         | Não iniciada |
 
@@ -298,3 +298,18 @@ no branch `fase-2/mundo`.
 | Calendário do autor em Ajustes; mudar e excluir com as regras; conversão na tela     | Testes do núcleo e de interface; E2E    | Passou (Linux)           |
 | Acontecimento, Cronologia e editor de calendário sem violações WCAG 2.1 A e AA       | Auditoria axe-core                      | Passou (Linux)           |
 | CI em Linux e Windows                                                                | GitHub Actions                          | Passou (run 48777027749) |
+
+### Etapa 2.6: verificação
+
+| Item                                                                                       | Verificação                          | Resultado      |
+| ------------------------------------------------------------------------------------------ | ------------------------------------ | -------------- |
+| Importação confere o conteúdo (assinatura), recusa executáveis e tipos trocados, até 50 MB | Testes do núcleo; E2E                | Passou (Linux) |
+| O mesmo conteúdo não é copiado duas vezes; lote com falha não deixa arquivos soltos        | Testes do núcleo; E2E                | Passou (Linux) |
+| Projeto da etapa 2.5 atualizado: capas e imagens continuam, sem contar como alteração      | Teste de migração                    | Passou         |
+| Pastas, dados, tags, filtro por tipo e busca no acervo                                     | Testes do núcleo e de interface; E2E | Passou (Linux) |
+| Arquivo em uso (capa ou imagem de ficha) não vai para a lixeira; lixeira e restauração     | Testes do núcleo e de interface; E2E | Passou (Linux) |
+| Notas: criar, categoria, texto, tags, ligar a fichas e capítulos, anexos, lixeira          | Testes do núcleo e de interface; E2E | Passou (Linux) |
+| Links externos só http/https e abertos no navegador depois de confirmar                    | Testes do núcleo e de interface      | Passou         |
+| Imagem principal e tags na ficha; notas e arquivos ligados a partir da ficha               | Testes de interface; E2E             | Passou (Linux) |
+| Notas e Arquivos sem violações WCAG 2.1 A e AA                                             | Auditoria axe-core                   | Passou (Linux) |
+| CI em Linux e Windows                                                                      | GitHub Actions                       | A conferir     |

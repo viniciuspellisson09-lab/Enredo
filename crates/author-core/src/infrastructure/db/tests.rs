@@ -992,3 +992,95 @@ async fn project_database_from_step_2_4_gains_calendars_and_dates_keep_their_mea
     assert_eq!(pending, 0);
     assert!(upgraded.integrity_check().await.unwrap().is_ok());
 }
+
+const PROJECT_STEP_2_5: [(&str, &str); 12] = [
+    PROJECT_STEP_2_4[0],
+    PROJECT_STEP_2_4[1],
+    PROJECT_STEP_2_4[2],
+    PROJECT_STEP_2_4[3],
+    PROJECT_STEP_2_4[4],
+    PROJECT_STEP_2_4[5],
+    PROJECT_STEP_2_4[6],
+    PROJECT_STEP_2_4[7],
+    PROJECT_STEP_2_4[8],
+    PROJECT_STEP_2_4[9],
+    PROJECT_STEP_2_4[10],
+    (
+        "0012_timeline.sql",
+        include_str!("../../../migrations/project/0012_timeline.sql"),
+    ),
+];
+
+#[tokio::test]
+async fn project_database_from_step_2_5_keeps_covers_and_images_when_assets_is_rebuilt() {
+    let dir = TempDir::new().unwrap();
+    let path = dir.path().join("project.db");
+
+    let step_2_5 = migrator_from(&dir.path().join("step-2-5"), &PROJECT_STEP_2_5).await;
+    let old = Database::open_with_migrator(&path, &step_2_5)
+        .await
+        .unwrap();
+    let sha = "b".repeat(64);
+    sqlx::query(
+        "INSERT INTO assets (id, kind, file_name, mime, sha256, byte_size, width, height, \
+         created_at) VALUES ('a-1', 'cover', ?1 || '.png', 'image/png', ?1, 10, 300, 450, \
+         '2026-12-01T10:00:00.000Z')",
+    )
+    .bind(&sha)
+    .execute(old.pool())
+    .await
+    .unwrap();
+    sqlx::query(
+        "INSERT INTO entities (id, category_id, template_id, name, image_asset_id, created_at, \
+         updated_at) VALUES ('e-1', 'category-character', 'template-character', 'Inês', 'a-1', \
+         'x', 'x')",
+    )
+    .execute(old.pool())
+    .await
+    .unwrap();
+    sqlx::query("UPDATE project_changes SET backed_up = counter")
+        .execute(old.pool())
+        .await
+        .unwrap();
+    old.close().await;
+
+    let upgraded = Database::open(&path, DatabaseKind::Project).await.unwrap();
+    assert_eq!(
+        upgraded.schema_version().await.unwrap(),
+        upgraded.latest_known_version()
+    );
+    let asset: (String, String, String, Option<String>, Option<i64>) = sqlx::query_as(
+        "SELECT kind, name, updated_at, deleted_at, width FROM assets WHERE id = 'a-1'",
+    )
+    .fetch_one(upgraded.pool())
+    .await
+    .unwrap();
+    assert_eq!(
+        asset,
+        (
+            String::from("cover"),
+            String::new(),
+            String::from("2026-12-01T10:00:00.000Z"),
+            None,
+            Some(300)
+        )
+    );
+    let image: Option<String> =
+        sqlx::query_scalar("SELECT image_asset_id FROM entities WHERE id = 'e-1'")
+            .fetch_one(upgraded.pool())
+            .await
+            .unwrap();
+    assert_eq!(image.as_deref(), Some("a-1"));
+    let broken: Vec<(String,)> = sqlx::query_as("SELECT \"table\" FROM pragma_foreign_key_check")
+        .fetch_all(upgraded.pool())
+        .await
+        .unwrap();
+    assert!(broken.is_empty());
+    // A troca da tabela não conta como alteração do autor.
+    let pending: i64 = sqlx::query_scalar("SELECT counter - backed_up FROM project_changes")
+        .fetch_one(upgraded.pool())
+        .await
+        .unwrap();
+    assert_eq!(pending, 0);
+    assert!(upgraded.integrity_check().await.unwrap().is_ok());
+}

@@ -17,7 +17,9 @@ use serde_json::Value;
 use sqlx::{Sqlite, SqliteConnection, Transaction};
 use time::{Duration, OffsetDateTime};
 
+use crate::domain::asset::AssetGroup;
 use crate::domain::id::new_id;
+use crate::domain::note::validated_tags;
 use crate::domain::sheet::{
     CATEGORY_NAME_MAX_CHARS, Category, ChangeTarget, EntityChange, EntitySheet, EntitySummary,
     FieldOptions, FieldType, FieldValue, LABEL_MAX_CHARS, NewCategory, NewField, OutsideValue,
@@ -28,10 +30,12 @@ use crate::domain::text::validated_text;
 use crate::domain::timestamp::{parse_iso_utc, to_iso_utc};
 use crate::error::{CoreError, CoreResult};
 use crate::infrastructure::db::Database;
+use crate::infrastructure::file_store;
 use crate::infrastructure::sheet_store::{
     self as store, CategoryWrite, ChangeWrite, EntityRecord, EntityWrite, FieldRecord, FieldWrite,
     SectionWrite,
 };
+use crate::infrastructure::tag_store::{self, TagTarget};
 
 /// Edições do mesmo alvo dentro deste intervalo viram um registro só.
 pub const HISTORY_MERGE_WINDOW: Duration = Duration::minutes(10);
@@ -663,6 +667,8 @@ impl Sheets {
         )
         .await?;
         store::copy_entity_contents(&mut tx, id, &copy, &now).await?;
+        store::set_entity_image(&mut tx, &copy, entity.image_asset_id.as_deref(), &now).await?;
+        tag_store::copy_tags(&mut tx, TagTarget::Entity, id, &copy).await?;
         crate::infrastructure::timeline_store::copy_event_dates(&mut tx, id, &copy, &now).await?;
         let sheet = sheet(&mut tx, &copy).await?;
         tx.commit().await?;
@@ -699,9 +705,38 @@ impl Sheets {
         let mut tx = self.write().await?;
         trashed_entity(&mut tx, id).await?;
         store::clear_references_to(&mut tx, id).await?;
+        tag_store::remove_target(&mut tx, TagTarget::Entity, id).await?;
         store::delete_entity(&mut tx, id).await?;
         tx.commit().await?;
         Ok(())
+    }
+
+    /// Troca as tags da ficha. Tags não entram no histórico.
+    pub async fn set_tags(&self, id: &str, tags: &[String]) -> CoreResult<EntitySheet> {
+        let tags = validated_tags(tags)?;
+        self.change_entity(id, OffsetDateTime::now_utc(), async |tx, entity, at| {
+            if entity.tags != tags {
+                tag_store::set_tags(tx, TagTarget::Entity, id, &tags, at).await?;
+                store::update_entity(tx, id, None, None, None, at).await?;
+            }
+            Ok(())
+        })
+        .await
+    }
+
+    /// Escolhe (ou tira, com `None`) a imagem principal da ficha: uma imagem
+    /// do acervo fora da lixeira. A imagem principal não entra no histórico.
+    pub async fn set_image(&self, id: &str, asset_id: Option<&str>) -> CoreResult<EntitySheet> {
+        self.change_entity(id, OffsetDateTime::now_utc(), async |tx, entity, at| {
+            if entity.image_asset_id.as_deref() == asset_id {
+                return Ok(());
+            }
+            if let Some(asset_id) = asset_id {
+                live_image(tx, asset_id).await?;
+            }
+            store::set_entity_image(tx, id, asset_id, at).await
+        })
+        .await
     }
 
     // --------------------------------------------------------- histórico
@@ -897,12 +932,18 @@ async fn checked_value(
                 });
             }
         }
-        FieldType::Image if !store::asset_exists(conn, id).await? => {
-            return Err(CoreError::not_found("asset", id));
-        }
+        FieldType::Image => live_image(conn, id).await?,
         _ => {}
     }
     Ok(value)
+}
+
+/// Uma imagem do acervo fora da lixeira.
+async fn live_image(conn: &mut SqliteConnection, id: &str) -> CoreResult<()> {
+    match file_store::find_asset(conn, id).await? {
+        Some(asset) if asset.is_live_file() && asset.summary.group == AssetGroup::Image => Ok(()),
+        _ => Err(CoreError::not_found("asset", id)),
+    }
 }
 
 /// Guarda a alteração no histórico, juntando-a à anterior do mesmo alvo se
@@ -987,6 +1028,8 @@ async fn sheet(conn: &mut SqliteConnection, id: &str) -> CoreResult<EntitySheet>
         name: entity.name,
         summary: entity.summary,
         aliases: entity.aliases,
+        image_asset_id: entity.image_asset_id,
+        tags: entity.tags,
         template,
         values,
         hidden_sections,

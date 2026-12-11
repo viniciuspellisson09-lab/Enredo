@@ -553,7 +553,10 @@ macro_rules! entity_columns {
         concat!(
             "e.id, e.category_id, e.template_id, e.name, e.summary, e.created_at, ",
             "e.updated_at, e.deleted_at, (SELECT json_group_array(alias) FROM (SELECT alias ",
-            "FROM entity_aliases a WHERE a.entity_id = e.id ORDER BY a.position)) AS aliases"
+            "FROM entity_aliases a WHERE a.entity_id = e.id ORDER BY a.position)) AS aliases, ",
+            "e.image_asset_id, ",
+            $crate::tags_json!("entity", "e.id"),
+            " AS tags"
         )
     };
 }
@@ -566,6 +569,8 @@ pub struct EntityRecord {
     pub name: String,
     pub summary: String,
     pub aliases: Vec<String>,
+    pub image_asset_id: Option<String>,
+    pub tags: Vec<String>,
     pub created_at: String,
     pub updated_at: String,
     pub deleted_at: Option<String>,
@@ -579,6 +584,8 @@ impl EntityRecord {
             name: self.name,
             summary: self.summary,
             aliases: self.aliases,
+            image_asset_id: self.image_asset_id,
+            tags: self.tags,
             updated_at: self.updated_at,
         }
     }
@@ -592,6 +599,8 @@ fn entity_from_row(row: &SqliteRow) -> CoreResult<EntityRecord> {
         name: row.try_get("name")?,
         summary: row.try_get("summary")?,
         aliases: string_list(row, "aliases")?,
+        image_asset_id: row.try_get("image_asset_id")?,
+        tags: string_list(row, "tags")?,
         created_at: row.try_get("created_at")?,
         updated_at: row.try_get("updated_at")?,
         deleted_at: row.try_get("deleted_at")?,
@@ -891,12 +900,19 @@ pub async fn copy_entity_contents(
     Ok(())
 }
 
-pub async fn asset_exists(conn: &mut SqliteConnection, id: &str) -> CoreResult<bool> {
-    let found: Option<i64> = sqlx::query_scalar("SELECT 1 FROM assets WHERE id = ?1")
+pub async fn set_entity_image(
+    conn: &mut SqliteConnection,
+    id: &str,
+    asset_id: Option<&str>,
+    now: &str,
+) -> CoreResult<()> {
+    sqlx::query("UPDATE entities SET image_asset_id = ?2, updated_at = ?3 WHERE id = ?1")
         .bind(id)
-        .fetch_optional(conn)
+        .bind(asset_id)
+        .bind(now)
+        .execute(conn)
         .await?;
-    Ok(found.is_some())
+    Ok(())
 }
 
 // -------------------------------------------------------------- histórico

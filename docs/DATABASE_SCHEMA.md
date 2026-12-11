@@ -369,6 +369,27 @@ nas datas que as fichas e o histórico já tinham, restaurando o contador de alt
 o projeto não conta como alteração do autor. Gatilhos somam 1 a `project_changes.counter` em
 toda alteração das sete tabelas.
 
+### Notas e acervo (migração `project/0013_notes_files`, etapa 2.6)
+
+| Tabela          | Conteúdo                                                                                                                                                                                                                                                                                                                  |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `assets`        | Refeita. `kind` `cover` ou `file`; 12 tipos (`mime`) de imagem, documento e áudio; `byte_size` até 52.428.800 (50 MB); `width`/`height` juntos ou nulos (capa exige); `name` (até 255), `folder_id` (→ `asset_folders`, `SET NULL`), `source` (até 500), `description` (até 2.000), `updated_at`, `deleted_at` (lixeira). |
+| `asset_folders` | `name` (1 a 80), `position`, datas.                                                                                                                                                                                                                                                                                       |
+| `tags`          | `name` (1 a 40, `UNIQUE` sem diferença de maiúsculas).                                                                                                                                                                                                                                                                    |
+| `taggings`      | `tag_id` (`CASCADE`), `target_kind` (`entity`, `note`, `asset`), `target_id`. Chave tripla.                                                                                                                                                                                                                               |
+| `notes`         | `title` (1 a 200), `category` (até 80), `content` (JSON do editor), `word_count`, datas, `deleted_at`.                                                                                                                                                                                                                    |
+| `note_links`    | `note_id` (`CASCADE`) e exatamente um de `entity_id` ou `node_id` (ambos `CASCADE`).                                                                                                                                                                                                                                      |
+| `note_urls`     | `note_id` (`CASCADE`), `position`, `title` (até 200), `url` (8 a 2.000, `http://` ou `https://`).                                                                                                                                                                                                                         |
+| `asset_links`   | `asset_id` (`CASCADE`) e exatamente um de `entity_id` ou `note_id` (ambos `CASCADE`).                                                                                                                                                                                                                                     |
+
+Refazer `assets` com chaves estrangeiras ligadas faria o SQLite acusar violação no fim da
+transação, porque `project_meta`, `books` e `entities` apontam para ela. A migração guarda essas
+referências numa tabela auxiliar, esvazia, troca a tabela e devolve, e restaura o contador de
+alterações: atualizar o projeto não conta como alteração do autor. As capas antigas ganham
+`updated_at = created_at`. Gatilhos somam 1 a `project_changes.counter` em toda alteração das
+tabelas novas. A limpeza de capas sem uso só apaga linhas `cover`; arquivos do acervo saem só
+pela lixeira.
+
 ## Arquivo de backup `.enredo` (etapa 1.5)
 
 Um zip comum, com exatamente estas entradas:

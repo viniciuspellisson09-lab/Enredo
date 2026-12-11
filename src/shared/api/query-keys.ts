@@ -45,4 +45,18 @@ export const queryKeys = {
   timelines: (projectId: string) => ['sheets', projectId, 'timeline'] as const,
   timeline: (projectId: string, calendarId: string | null) =>
     ['sheets', projectId, 'timeline', calendarId] as const,
+  // Notas e acervo ficam sob `sheets`: uma mudança neles aparece nas fichas.
+  notes: (projectId: string) => ['sheets', projectId, 'notes'] as const,
+  note: (projectId: string, id: string) => ['sheets', projectId, 'note', id] as const,
+  noteTrash: (projectId: string) => ['sheets', projectId, 'note-trash'] as const,
+  tags: (projectId: string) => ['sheets', projectId, 'tags'] as const,
+  assets: (projectId: string) => ['sheets', projectId, 'assets'] as const,
+  assetFolders: (projectId: string) => ['sheets', projectId, 'asset-folders'] as const,
+  assetDetails: (projectId: string, id: string) =>
+    ['sheets', projectId, 'asset-details', id] as const,
+  assetTrash: (projectId: string) => ['sheets', projectId, 'asset-trash'] as const,
+  entityAttachments: (projectId: string, entityId: string) =>
+    ['sheets', projectId, 'attachments', entityId] as const,
+  // O conteúdo de um arquivo nunca muda (o id é do conteúdo): fica fora de `sheets`.
+  assetBytes: (projectId: string, id: string) => ['asset-bytes', projectId, id] as const,
 } as const;

@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-asset-open"
+description = "Enables the asset_open command without any pre-configured scope."
+commands.allow = ["asset_open"]
+
+[[permission]]
+identifier = "deny-asset-open"
+description = "Denies the asset_open command without any pre-configured scope."
+commands.deny = ["asset_open"]

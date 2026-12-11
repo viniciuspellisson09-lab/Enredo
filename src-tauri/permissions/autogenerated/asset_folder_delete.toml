@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-asset-folder-delete"
+description = "Enables the asset_folder_delete command without any pre-configured scope."
+commands.allow = ["asset_folder_delete"]
+
+[[permission]]
+identifier = "deny-asset-folder-delete"
+description = "Denies the asset_folder_delete command without any pre-configured scope."
+commands.deny = ["asset_folder_delete"]

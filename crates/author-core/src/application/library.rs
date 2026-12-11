@@ -15,7 +15,9 @@ use std::sync::Arc;
 use time::{OffsetDateTime, UtcOffset};
 use tokio::sync::Mutex;
 
+use crate::application::files::Files;
 use crate::application::manuscript::Manuscript;
+use crate::application::notes::Notes;
 use crate::application::sheets::Sheets;
 use crate::domain::id::new_id;
 use crate::domain::project::{
@@ -296,6 +298,19 @@ impl Library {
     pub async fn sheets(&self, id: &str) -> CoreResult<Sheets> {
         let entry = self.entry(id).await?;
         Ok(Sheets::new(self.ensure_open(&entry).await?))
+    }
+
+    /// Notas do projeto `id` (abre o projeto se preciso).
+    pub async fn notes(&self, id: &str) -> CoreResult<Notes> {
+        let entry = self.entry(id).await?;
+        Ok(Notes::new(self.ensure_open(&entry).await?))
+    }
+
+    /// Acervo de arquivos do projeto `id` (abre o projeto se preciso).
+    pub async fn files(&self, id: &str) -> CoreResult<Files> {
+        let entry = self.entry(id).await?;
+        let assets_dir = self.project_dir(&entry)?.join(ASSETS_DIR);
+        Ok(Files::new(self.ensure_open(&entry).await?, assets_dir))
     }
 
     /// Devolve o banco do projeto, abrindo-o se preciso. Só um projeto fica

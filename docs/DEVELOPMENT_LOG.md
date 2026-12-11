@@ -888,3 +888,32 @@ em maiúsculas; o E2E compara sem diferença de caixa. Na coluna estreita da fic
 da data descem para a segunda linha. Os acontecimentos sem data se ordenam por botões, sem
 arrastar. A régua da Cronologia não tem escala proporcional ao tempo (fica para o grafo visual
 da FASE 3).
+
+## FASE 2, etapa 2.6: notas e acervo de arquivos (2026-12-11)
+
+**Feito.** Migração `project/0013_notes_files` (refaz `assets` para capas e arquivos do acervo,
+guardando e devolvendo as referências das capas e imagens e o contador de alterações; pastas,
+tags, notas, ligações de notas, links externos e ligações de arquivos). Núcleo: serviços `Notes` e
+`Files` (`application/notes.rs`, `application/files.rs`), conferência do conteúdo dos arquivos
+(`domain/asset.rs`), tags comuns (`infrastructure/tag_store.rs`), imagem principal e tags nas
+fichas. 39 comandos na casca (`commands/notes.rs`, `commands/files.rs` e dois em
+`commands/sheets.rs`); seletor nativo de vários arquivos e `media-src blob:` na CSP. Interface:
+módulos `modules/notes` (tela Notas: lista por categoria, texto, margem com tags, ligações, links
+e anexos) e `modules/files` (tela Arquivos: pastas, lista, painel de dados; escolha do acervo nas
+fichas e notas), seção "Notas e arquivos" na ficha, notas e arquivos na Lixeira.
+
+| Verificação                                                         | Onde   | Resultado                |
+| ------------------------------------------------------------------- | ------ | ------------------------ |
+| `cargo test --workspace`                                            | Linux  | Passaram (245 do núcleo) |
+| clippy (workspace e `x86_64-pc-windows-gnu`)                        | Linux  | Sem avisos               |
+| `cargo fmt`, `cargo deny check`                                     | Linux  | Passaram                 |
+| `pnpm format:check`, `lint`, `typecheck`                            | Linux  | Passaram                 |
+| `pnpm test`                                                         | Linux  | 331 passaram (13 novos)  |
+| E2E (`notes-files.e2e.ts` novo; acessibilidade de Notas e Arquivos) | Linux  | E2E_RESULT               |
+| CI em Linux e Windows                                               | GitHub | A conferir               |
+
+**Problemas conhecidos.** O E2E não usa o seletor nativo de arquivos (usa a pasta de
+`ENREDO_E2E_IMPORT_DIR`); escolher arquivos no seletor do Windows fica para a conferência manual,
+como o seletor de capa. Não há miniaturas reduzidas: a lista carrega a imagem inteira de cada
+arquivo. Arrastar arquivos para a janela fica para depois. O WebDriver do WebKit não lê texto de
+elementos com `display: contents` (lista de tags); o E2E confere os botões.

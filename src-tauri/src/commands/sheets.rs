@@ -191,3 +191,27 @@ pub async fn entity_change_restore(
     let sheets = state.core()?.library().sheets(&project_id).await?;
     Ok(sheets.restore_change(&change_id).await?)
 }
+
+/// Troca as tags da ficha.
+#[tauri::command]
+pub async fn entity_set_tags(
+    state: State<'_, AppState>,
+    project_id: String,
+    id: String,
+    tags: Vec<String>,
+) -> CommandResult<EntitySheet> {
+    let sheets = state.core()?.library().sheets(&project_id).await?;
+    Ok(sheets.set_tags(&id, &tags).await?)
+}
+
+/// Escolhe (ou tira, com `None`) a imagem principal: uma imagem do acervo.
+#[tauri::command]
+pub async fn entity_set_image(
+    state: State<'_, AppState>,
+    project_id: String,
+    id: String,
+    asset_id: Option<String>,
+) -> CommandResult<EntitySheet> {
+    let sheets = state.core()?.library().sheets(&project_id).await?;
+    Ok(sheets.set_image(&id, asset_id.as_deref()).await?)
+}

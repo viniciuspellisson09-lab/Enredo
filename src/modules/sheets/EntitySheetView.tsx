@@ -1,8 +1,9 @@
 import { Link, useNavigate } from '@tanstack/react-router';
-import { Copy, EyeOff, History, MoreHorizontal, Trash2 } from 'lucide-react';
+import { Copy, EyeOff, History, ImageMinus, ImagePlus, MoreHorizontal, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { AssetImage, AssetPickerDialog, useTags } from '@/modules/files';
 import { EventSection } from '@/modules/timeline/EventSection';
 import { useCalendars } from '@/modules/timeline/queries';
 import type { Category, EntitySheet, EntitySummary, TemplateSection } from '@/shared/api';
@@ -17,6 +18,7 @@ import {
   DropdownMenuTrigger,
 } from '@/shared/ui/dropdown-menu';
 import { ErrorState } from '@/shared/ui/states';
+import { TagInput } from '@/shared/ui/tag-input';
 
 import { EntityHistoryDialog } from './EntityHistoryDialog';
 import { NameDialog } from './NameDialog';
@@ -26,10 +28,13 @@ import {
   useDuplicateEntity,
   useRenameEntity,
   useSetAliases,
+  useSetImage,
   useSetSectionHidden,
   useSetSummary,
+  useSetTags,
   useSetValue,
 } from './queries';
+import { AttachmentsSection } from './AttachmentsSection';
 import { quietControl } from './controls';
 import { RelationshipsSection } from './RelationshipsSection';
 import { useSetupMutation, useTemplates } from './setup-queries';
@@ -161,6 +166,114 @@ function SummaryInput({ sheet, projectId }: { sheet: EntitySheet; projectId: str
   );
 }
 
+/** Imagem principal da ficha (retrato, mapa, brasão), escolhida no acervo. */
+function SheetImage({ sheet, projectId }: { sheet: EntitySheet; projectId: string }) {
+  const { t } = useTranslation();
+  const [picking, setPicking] = useState(false);
+  const setImage = useSetImage(projectId);
+  const errorText = useErrorText();
+  return (
+    <figure className="flex w-32 shrink-0 flex-col items-center gap-1">
+      {sheet.imageAssetId !== null ? (
+        <AssetImage
+          projectId={projectId}
+          assetId={sheet.imageAssetId}
+          mime="image/*"
+          alt={t('sheets.image.alt', { name: sheet.name })}
+          className="aspect-[3/4] w-32"
+        />
+      ) : (
+        <button
+          type="button"
+          className="flex aspect-[3/4] w-32 flex-col items-center justify-center gap-1 rounded-sm border border-dashed border-border text-[0.75rem] text-muted-foreground outline-none hover:border-foreground/40 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+          onClick={() => {
+            setPicking(true);
+          }}
+        >
+          <ImagePlus aria-hidden="true" className="size-4" />
+          {t('sheets.image.choose')}
+        </button>
+      )}
+      {sheet.imageAssetId !== null ? (
+        <figcaption className="flex items-center gap-0.5">
+          <Button
+            variant="ghost"
+            size="icon"
+            className="size-7 text-muted-foreground"
+            aria-label={t('sheets.image.change')}
+            title={t('sheets.image.change')}
+            onClick={() => {
+              setPicking(true);
+            }}
+          >
+            <ImagePlus aria-hidden="true" />
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon"
+            className="size-7 text-muted-foreground"
+            aria-label={t('sheets.image.remove')}
+            title={t('sheets.image.remove')}
+            onClick={() => {
+              setImage.mutate({ id: sheet.id, assetId: null });
+            }}
+          >
+            <ImageMinus aria-hidden="true" />
+          </Button>
+        </figcaption>
+      ) : null}
+      {setImage.isError ? (
+        <p role="alert" className="text-[0.75rem] text-destructive">
+          {errorText(setImage.error)}
+        </p>
+      ) : null}
+      <AssetPickerDialog
+        open={picking}
+        projectId={projectId}
+        title={t('files.picker.imageTitle')}
+        only="image"
+        onPick={(asset) => {
+          setPicking(false);
+          setImage.mutate({ id: sheet.id, assetId: asset.id });
+        }}
+        onClose={() => {
+          setPicking(false);
+        }}
+      />
+    </figure>
+  );
+}
+
+function SheetTags({ sheet, projectId }: { sheet: EntitySheet; projectId: string }) {
+  const { t } = useTranslation();
+  const suggestions = useTags(projectId).data ?? [];
+  const setTags = useSetTags(projectId);
+  const errorText = useErrorText();
+  return (
+    <div className="flex items-baseline gap-2">
+      <span className="shrink-0 text-[0.6875rem] font-medium tracking-[0.12em] text-muted-foreground uppercase">
+        {t('tags.label')}
+      </span>
+      <div className="min-w-0 flex-1">
+        <TagInput
+          label={t('sheets.tagsOf', { name: sheet.name })}
+          tags={sheet.tags}
+          suggestions={suggestions}
+          disabled={setTags.isPending}
+          onChange={(tags) => {
+            setTags.mutate({ id: sheet.id, tags });
+          }}
+        />
+        {setTags.isError ? (
+          <p role="alert" className="text-[0.8125rem] text-destructive">
+            {errorText(setTags.error)}
+          </p>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
 function SectionBlock({
   section,
   sheet,
@@ -254,7 +367,13 @@ export function EntitySheetView({
   const calendars = useCalendars(projectId).data ?? [];
   const valueText = useValueText(calendars);
   const category = categories.find((candidate) => candidate.id === sheet.categoryId);
-  const context: SheetContext = { selfId: sheet.id, entities, categories, calendars };
+  const context: SheetContext = {
+    projectId,
+    selfId: sheet.id,
+    entities,
+    categories,
+    calendars,
+  };
   const visible = sheet.template.sections.filter(
     (section) => !section.hidden && !sheet.hiddenSections.includes(section.id),
   );
@@ -347,13 +466,19 @@ export function EntitySheetView({
             </DropdownMenu>
           </div>
         </div>
-        <NameInput key={`name:${sheet.name}`} sheet={sheet} projectId={projectId} />
-        <AliasesInput
-          key={`aliases:${sheet.aliases.join('|')}`}
-          sheet={sheet}
-          projectId={projectId}
-        />
-        <SummaryInput key={`summary:${sheet.summary}`} sheet={sheet} projectId={projectId} />
+        <div className="flex items-start gap-6">
+          <div className="flex min-w-0 flex-1 flex-col gap-3">
+            <NameInput key={`name:${sheet.name}`} sheet={sheet} projectId={projectId} />
+            <AliasesInput
+              key={`aliases:${sheet.aliases.join('|')}`}
+              sheet={sheet}
+              projectId={projectId}
+            />
+            <SheetTags sheet={sheet} projectId={projectId} />
+            <SummaryInput key={`summary:${sheet.summary}`} sheet={sheet} projectId={projectId} />
+          </div>
+          <SheetImage sheet={sheet} projectId={projectId} />
+        </div>
         {actionError ? <ErrorState error={actionError} title={t('sheets.saveError')} /> : null}
       </header>
 
@@ -405,6 +530,8 @@ export function EntitySheetView({
         categories={categories}
         entities={entities}
       />
+
+      <AttachmentsSection sheet={sheet} projectId={projectId} />
 
       {sheet.outsideValues.length > 0 ? (
         <section aria-labelledby="fora-do-modelo" className="flex flex-col gap-2">

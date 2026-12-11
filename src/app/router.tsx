@@ -12,6 +12,8 @@ import { BookStructurePage, TrashPage } from '@/modules/manuscript';
 import { ProjectPage } from '@/modules/project';
 import { SettingsPage } from '@/modules/settings';
 import { CharactersPage, ProjectSetupPage, TemplateEditorPage, WorldPage } from '@/modules/sheets';
+import { FilesPage } from '@/modules/files';
+import { NotesPage } from '@/modules/notes';
 import { TimelinePage } from '@/modules/timeline';
 import { WritingPage } from '@/modules/writing';
 import { closeProject } from '@/shared/api';
@@ -91,6 +93,22 @@ const timelineRoute = createRoute({
   component: TimelinePage,
 });
 
+const notesRoute = createRoute({
+  getParentRoute: () => projectRoute,
+  path: 'notes',
+  component: NotesPage,
+  validateSearch: (search: Record<string, unknown>): { note?: string } =>
+    typeof search.note === 'string' ? { note: search.note } : {},
+});
+
+const filesRoute = createRoute({
+  getParentRoute: () => projectRoute,
+  path: 'files',
+  component: FilesPage,
+  validateSearch: (search: Record<string, unknown>): { asset?: string } =>
+    typeof search.asset === 'string' ? { asset: search.asset } : {},
+});
+
 const setupRoute = createRoute({
   getParentRoute: () => projectRoute,
   path: 'setup',
@@ -122,6 +140,8 @@ const routeTree = rootRoute.addChildren([
     charactersRoute,
     worldRoute,
     timelineRoute,
+    notesRoute,
+    filesRoute,
     setupRoute,
     templateEditorRoute,
   ]),

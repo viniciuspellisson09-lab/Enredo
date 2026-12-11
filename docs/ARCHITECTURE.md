@@ -99,6 +99,11 @@ própria.** Toda leitura e escrita passa por um comando declarado, que delega ao
   linha do tempo e avisos), `application/sheets/timeline.rs` (mais métodos de `Sheets`) e
   `infrastructure/timeline_store.rs`. A posição de uma data é calculada ao ler, nunca gravada:
   cada calendário tem `epoch_day`, o dia da linha comum em que começa o ano base dele.
+- Notas e acervo (etapa 2.6): `domain/asset.rs` (tipos de arquivo aceitos e conferência pela
+  assinatura do conteúdo), `domain/note.rs`, `application/notes.rs` (`Notes`) e
+  `application/files.rs` (`Files`, que lê, confere e grava um arquivo de cada vez numa tarefa
+  bloqueante e apaga o que gravou se o banco falhar), `infrastructure/note_store.rs`,
+  `file_store.rs` e `tag_store.rs` (tags comuns a fichas, notas e arquivos).
 - A interface não informa caminhos. O núcleo deriva a pasta do projeto pelo `id` e recusa nomes de
   pasta fora do padrão, mesmo que venham de um catálogo adulterado.
 - `SettingsService<R: SettingsRepository>` lê e grava preferências. Um valor salvo ilegível nunca
@@ -195,8 +200,12 @@ O crate não depende do Tauri, então compila e é testado em qualquer sistema, 
   e `DateInput`, usado também pelos campos de data das fichas. `dates.ts` só monta e escreve as
   partes; conferir a data e ordenar é do núcleo. Os controles discretos das fichas passaram para
   `shared/ui/quiet-controls.ts`.
+- Notas e acervo (etapa 2.6): `modules/notes` (`NotesPage`, `NoteEditor` com gravação adiada,
+  `NoteMargin`) e `modules/files` (`FilesPage`, `AssetDetailsPane`, `AssetPickerDialog`, usado
+  pelas fichas e notas, e `media.tsx`, que transforma os bytes em endereços `blob:`). Na ficha,
+  `AttachmentsSection`, imagem principal e tags (`shared/ui/tag-input.tsx`).
 - Rotas do projeto: `/projects/$projectId` (projeto), `.../books/$bookId` (estrutura do livro),
-  `.../books/$bookId/write/$nodeId` (escrita), `.../characters`, `.../world`, `.../timeline`, `.../trash`
+  `.../books/$bookId/write/$nodeId` (escrita), `.../characters`, `.../world`, `.../timeline`, `.../notes`, `.../files`, `.../trash`
   (lixeira), `.../setup` e `.../setup/templates/$templateId` (ajustes). Todas ficam sob uma
   rota-mãe; `project_close` só é chamado ao sair
   dela, não ao trocar de tela dentro do projeto.

@@ -342,13 +342,21 @@ templateId: string | null, };
 
 export type NewField = { label: string, fieldType: FieldType, options: FieldOptions, };
 
-export type EntitySummary = { id: string, categoryId: string, name: string, summary: string, aliases: Array<string>, updatedAt: string, };
+export type EntitySummary = { id: string, categoryId: string, name: string, summary: string, aliases: Array<string>, 
+/**
+ * Imagem principal (um arquivo do acervo).
+ */
+imageAssetId: string | null, tags: Array<string>, updatedAt: string, };
 
 export type FieldValue = { fieldId: string, value: unknown, };
 
 export type OutsideValue = { fieldId: string, label: string, fieldType: FieldType, value: unknown, };
 
-export type EntitySheet = { id: string, categoryId: string, name: string, summary: string, aliases: Array<string>, template: Template, values: Array<FieldValue>, 
+export type EntitySheet = { id: string, categoryId: string, name: string, summary: string, aliases: Array<string>, 
+/**
+ * Imagem principal (um arquivo do acervo).
+ */
+imageAssetId: string | null, tags: Array<string>, template: Template, values: Array<FieldValue>, 
 /**
  * Seções ocultas só nesta ficha.
  */
@@ -581,3 +589,103 @@ undated: Array<TimelineEvent>,
  * Períodos, pelo começo.
  */
 periods: Array<Period>, warnings: Array<TimelineWarning>, };
+
+export type AssetGroup = "image" | "document" | "audio";
+
+export type AssetSummary = { id: string, name: string, mime: string, group: AssetGroup, 
+/**
+ * Extensão do arquivo guardado (`png`, `pdf`…).
+ */
+extension: string, byteSize: number, width: number | null, height: number | null, folderId: string | null, tags: Array<string>, 
+/**
+ * De onde veio (um endereço, "foto minha"…), como o autor escreveu.
+ */
+source: string, description: string, createdAt: string, updatedAt: string, };
+
+export type AssetFields = { name: string, source: string, description: string, folderId: string | null, };
+
+export type NoteRef = { id: string, title: string, };
+
+export type AssetDetails = { asset: AssetSummary, 
+/**
+ * Fichas a que o arquivo está ligado.
+ */
+entities: Array<RelatedEntity>, 
+/**
+ * Notas em que ele está anexado.
+ */
+notes: Array<NoteRef>, 
+/**
+ * Fichas que usam a imagem como imagem principal ou num campo de imagem.
+ */
+imageOf: Array<RelatedEntity>, 
+/**
+ * A imagem é a capa do projeto ou de um livro.
+ */
+usedAsCover: boolean, };
+
+export type AssetFolder = { id: string, name: string, position: number, 
+/**
+ * Arquivos fora da lixeira nesta pasta.
+ */
+assetCount: number, };
+
+export type RejectReason = "unsupported" | "tooLarge" | "mismatch" | "unreadable";
+
+export type RejectedFile = { name: string, reason: RejectReason, };
+
+export type ImportReport = { imported: Array<AssetSummary>, 
+/**
+ * Arquivos que já estavam no acervo (o mesmo conteúdo): nada foi copiado.
+ */
+duplicates: Array<AssetSummary>, rejected: Array<RejectedFile>, };
+
+export type AssetTrashItem = { id: string, name: string, group: AssetGroup, deletedAt: string, };
+
+export type EntityAttachments = { entityId: string, notes: Array<NoteRef>, assets: Array<AssetSummary>, };
+
+export type NoteSummary = { id: string, title: string, 
+/**
+ * Vazia quando a nota não tem categoria.
+ */
+category: string, tags: Array<string>, wordCount: number, createdAt: string, updatedAt: string, };
+
+export type LinkedKind = "entity" | "node";
+
+export type LinkedItem = { kind: LinkedKind, id: string, 
+/**
+ * Nome da ficha ou título do capítulo/cena (pode ser vazio).
+ */
+label: string, 
+/**
+ * Categoria da ficha ou título do livro.
+ */
+group: string, 
+/**
+ * Só nas fichas: a categoria, para abrir no lugar certo.
+ */
+categoryId: string | null, 
+/**
+ * Só nos capítulos e cenas.
+ */
+nodeKind: NodeKind | null, };
+
+export type NoteUrl = { id: string, title: string, url: string, };
+
+export type NoteUrlInput = { title: string, url: string, };
+
+export type Note = { 
+/**
+ * Texto no formato do editor (o mesmo do manuscrito).
+ */
+content: unknown, links: Array<LinkedItem>, urls: Array<NoteUrl>, attachments: Array<AssetSummary>, id: string, title: string, 
+/**
+ * Vazia quando a nota não tem categoria.
+ */
+category: string, tags: Array<string>, wordCount: number, createdAt: string, updatedAt: string, };
+
+export type NoteFields = { title: string, category: string, };
+
+export type LinkTarget = { entityId: string | null, nodeId: string | null, };
+
+export type NoteTrashItem = { id: string, title: string, deletedAt: string, };

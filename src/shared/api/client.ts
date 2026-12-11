@@ -7,6 +7,19 @@
 import { invoke } from '@tauri-apps/api/core';
 
 import type {
+  AssetDetails,
+  AssetFields,
+  AssetFolder,
+  AssetSummary,
+  AssetTrashItem,
+  EntityAttachments,
+  ImportReport,
+  LinkTarget,
+  Note,
+  NoteFields,
+  NoteSummary,
+  NoteTrashItem,
+  NoteUrlInput,
   AppearanceSettings,
   BackupCheck,
   BackupEntry,
@@ -384,4 +397,74 @@ export const commands = {
   periodUpdate: (projectId: string, id: string, period: PeriodInput) =>
     call<Period>('period_update', { projectId, id, period }),
   periodDelete: (projectId: string, id: string) => call<null>('period_delete', { projectId, id }),
+
+  // Notas, acervo de arquivos e tags (FASE 2, etapa 2.6).
+  notesList: (projectId: string) => call<NoteSummary[]>('notes_list', { projectId }),
+  noteGet: (projectId: string, id: string) => call<Note>('note_get', { projectId, id }),
+  noteCreate: (projectId: string, fields: NoteFields, link: LinkTarget | null) =>
+    call<Note>('note_create', { projectId, fields, link }),
+  noteUpdate: (projectId: string, id: string, fields: NoteFields) =>
+    call<Note>('note_update', { projectId, id, fields }),
+  noteSetContent: (projectId: string, id: string, content: unknown) =>
+    call<NoteSummary>('note_set_content', { projectId, id, content }),
+  noteSetTags: (projectId: string, id: string, tags: string[]) =>
+    call<Note>('note_set_tags', { projectId, id, tags }),
+  noteLinkAdd: (projectId: string, id: string, target: LinkTarget) =>
+    call<Note>('note_link_add', { projectId, id, target }),
+  noteLinkRemove: (projectId: string, id: string, target: LinkTarget) =>
+    call<Note>('note_link_remove', { projectId, id, target }),
+  noteUrlAdd: (projectId: string, id: string, url: NoteUrlInput) =>
+    call<Note>('note_url_add', { projectId, id, url }),
+  noteUrlUpdate: (projectId: string, urlId: string, url: NoteUrlInput) =>
+    call<Note>('note_url_update', { projectId, urlId, url }),
+  noteUrlRemove: (projectId: string, urlId: string) =>
+    call<Note>('note_url_remove', { projectId, urlId }),
+  noteUrlOpen: (projectId: string, urlId: string) =>
+    call<null>('note_url_open', { projectId, urlId }),
+  noteAttach: (projectId: string, id: string, assetId: string) =>
+    call<Note>('note_attach', { projectId, id, assetId }),
+  noteDetach: (projectId: string, id: string, assetId: string) =>
+    call<Note>('note_detach', { projectId, id, assetId }),
+  noteDelete: (projectId: string, id: string) => call<null>('note_delete', { projectId, id }),
+  notesTrash: (projectId: string) => call<NoteTrashItem[]>('notes_trash', { projectId }),
+  noteRestore: (projectId: string, id: string) => call<Note>('note_restore', { projectId, id }),
+  notePurge: (projectId: string, id: string) => call<null>('note_purge', { projectId, id }),
+  tagsList: (projectId: string) => call<string[]>('tags_list', { projectId }),
+  assetsList: (projectId: string) => call<AssetSummary[]>('assets_list', { projectId }),
+  assetFoldersList: (projectId: string) => call<AssetFolder[]>('asset_folders_list', { projectId }),
+  assetFolderCreate: (projectId: string, name: string) =>
+    call<AssetFolder>('asset_folder_create', { projectId, name }),
+  assetFolderRename: (projectId: string, id: string, name: string) =>
+    call<AssetFolder>('asset_folder_rename', { projectId, id, name }),
+  assetFolderDelete: (projectId: string, id: string) =>
+    call<null>('asset_folder_delete', { projectId, id }),
+  /** Abre o seletor do sistema; `null` quando o autor cancela. */
+  assetImport: (projectId: string, folderId: string | null) =>
+    call<ImportReport | null>('asset_import', { projectId, folderId }),
+  assetUpdate: (projectId: string, id: string, fields: AssetFields) =>
+    call<AssetSummary>('asset_update', { projectId, id, fields }),
+  assetSetTags: (projectId: string, id: string, tags: string[]) =>
+    call<AssetSummary>('asset_set_tags', { projectId, id, tags }),
+  assetDetails: (projectId: string, id: string) =>
+    call<AssetDetails>('asset_details', { projectId, id }),
+  /** Os bytes de uma imagem ou áudio, como binário. */
+  assetBytes: (projectId: string, id: string) =>
+    call<ArrayBuffer>('asset_bytes', { projectId, id }),
+  /** Abre um documento no programa padrão do sistema. */
+  assetOpen: (projectId: string, id: string) => call<null>('asset_open', { projectId, id }),
+  assetDelete: (projectId: string, id: string) => call<null>('asset_delete', { projectId, id }),
+  assetsTrash: (projectId: string) => call<AssetTrashItem[]>('assets_trash', { projectId }),
+  assetRestore: (projectId: string, id: string) =>
+    call<AssetSummary>('asset_restore', { projectId, id }),
+  assetPurge: (projectId: string, id: string) => call<null>('asset_purge', { projectId, id }),
+  entityAttachments: (projectId: string, entityId: string) =>
+    call<EntityAttachments>('entity_attachments', { projectId, entityId }),
+  entityAssetLink: (projectId: string, entityId: string, assetId: string) =>
+    call<EntityAttachments>('entity_asset_link', { projectId, entityId, assetId }),
+  entityAssetUnlink: (projectId: string, entityId: string, assetId: string) =>
+    call<EntityAttachments>('entity_asset_unlink', { projectId, entityId, assetId }),
+  entitySetTags: (projectId: string, id: string, tags: string[]) =>
+    call<EntitySheet>('entity_set_tags', { projectId, id, tags }),
+  entitySetImage: (projectId: string, id: string, assetId: string | null) =>
+    call<EntitySheet>('entity_set_image', { projectId, id, assetId }),
 } as const;

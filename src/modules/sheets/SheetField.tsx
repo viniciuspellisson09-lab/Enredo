@@ -1,9 +1,10 @@
 import { Link } from '@tanstack/react-router';
 import { EditorContent, useEditor, type JSONContent } from '@tiptap/react';
-import { ArrowUpRight } from 'lucide-react';
+import { ArrowUpRight, ImageMinus, ImagePlus } from 'lucide-react';
 import { useId, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { AssetImage, AssetPickerDialog } from '@/modules/files';
 import { fieldExtensions, plainText } from '@/modules/writing';
 import { DateInput } from '@/modules/timeline/DateInput';
 import { isDateParts } from '@/modules/timeline/dates';
@@ -452,16 +453,71 @@ function LongTextEditor({
   );
 }
 
-function ImageField({ field }: FieldProps) {
+function ImageField({ field, value, commit, context }: FieldProps) {
   const { t } = useTranslation();
+  const { error, run } = useCommitter(commit);
+  const [picking, setPicking] = useState(false);
+  const assetId = typeof value === 'string' ? value : null;
   return (
-    <FieldRow label={field.label}>
-      <p className="py-1 text-[0.8125rem] text-muted-foreground">{t('sheets.imagePending')}</p>
+    <FieldRow label={field.label} error={error}>
+      <div className="flex items-center gap-3 py-1">
+        {assetId !== null ? (
+          <AssetImage
+            projectId={context.projectId}
+            assetId={assetId}
+            mime="image/*"
+            alt={t('sheets.image.fieldAlt', { label: field.label })}
+            className="h-20 w-20"
+          />
+        ) : null}
+        <Button
+          variant="ghost"
+          size="sm"
+          aria-label={
+            assetId === null
+              ? t('sheets.image.chooseFor', { label: field.label })
+              : t('sheets.image.changeFor', { label: field.label })
+          }
+          onClick={() => {
+            setPicking(true);
+          }}
+        >
+          <ImagePlus aria-hidden="true" />
+          {assetId === null ? t('sheets.image.choose') : t('sheets.image.change')}
+        </Button>
+        {assetId !== null ? (
+          <Button
+            variant="ghost"
+            size="sm"
+            aria-label={t('sheets.image.removeFor', { label: field.label })}
+            onClick={() => {
+              void run(null);
+            }}
+          >
+            <ImageMinus aria-hidden="true" />
+            {t('sheets.image.remove')}
+          </Button>
+        ) : null}
+      </div>
+      <AssetPickerDialog
+        open={picking}
+        projectId={context.projectId}
+        title={t('files.picker.imageTitle')}
+        only="image"
+        onPick={(asset) => {
+          setPicking(false);
+          void run(asset.id);
+        }}
+        onClose={() => {
+          setPicking(false);
+        }}
+      />
     </FieldRow>
   );
 }
 
 export interface SheetContext {
+  projectId: string;
   selfId: string;
   entities: EntitySummary[];
   categories: Category[];

@@ -113,6 +113,16 @@ Mudanças visíveis de cada versão. O formato segue o
 - Calendários do mundo nos Ajustes: meses, eras, semana, horas do dia, ano bissexto e onde o
   calendário começa em relação ao gregoriano. A Cronologia mostra as datas em qualquer um deles.
 - Datas nas fichas com nome do mês, era e hora opcional, no calendário escolhido.
+- Notas do projeto: pesquisa, ideias e referências, com categoria, texto formatado, tags, ligações
+  com fichas, capítulos e cenas, links externos (abertos no navegador depois de confirmar) e
+  arquivos anexados.
+- Acervo de arquivos: imagens (PNG, JPEG, WebP), documentos (PDF, TXT, MD, DOCX, ODT) e áudio (MP3,
+  OGG, WAV, M4A), até 50 MB cada, em pastas, com nome, origem, descrição e tags. O conteúdo é
+  conferido na importação; o mesmo arquivo não é copiado duas vezes. Imagens e áudio aparecem no
+  Enredo; documentos abrem no programa padrão.
+- Na ficha: imagem principal escolhida do acervo, tags e uma seção com as notas e os arquivos
+  ligados. Campos de imagem dos modelos passaram a funcionar.
+- Notas e arquivos excluídos vão para a Lixeira do projeto.
 
 ### Alterado
 

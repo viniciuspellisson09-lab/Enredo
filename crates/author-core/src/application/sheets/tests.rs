@@ -713,8 +713,40 @@ async fn history_keeps_a_year_or_the_latest_fifty_per_field() {
     assert_eq!(hair_changes, 1);
 }
 
+/// Grava um registro em `assets` direto no banco (o acervo tem testes
+/// próprios; aqui só importa o tipo e a lixeira).
+async fn insert_asset(fixture: &Fixture, id: &str, kind: &str, mime: &str, deleted: bool) {
+    let mut conn = fixture.database.pool().acquire().await.unwrap();
+    let sha = format!("{:0>64}", id.replace('-', ""));
+    let (width, height) = if mime.starts_with("image/") {
+        (Some(1_i64), Some(1_i64))
+    } else {
+        (None, None)
+    };
+    sqlx::query(
+        "INSERT INTO assets (id, kind, file_name, mime, sha256, byte_size, width, height, \
+         name, created_at, updated_at, deleted_at) VALUES (?1, ?2, ?3 || '.' || ?4, ?5, ?3, \
+         10, ?6, ?7, 'x', '2026-12-10T00:00:00.000Z', '2026-12-10T00:00:00.000Z', ?8)",
+    )
+    .bind(id)
+    .bind(kind)
+    .bind(&sha)
+    .bind(if mime == "application/pdf" {
+        "pdf"
+    } else {
+        "png"
+    })
+    .bind(mime)
+    .bind(width)
+    .bind(height)
+    .bind(deleted.then_some("2026-12-10T00:00:00.000Z"))
+    .execute(&mut *conn)
+    .await
+    .unwrap();
+}
+
 #[tokio::test]
-async fn sheet_images_keep_their_files() {
+async fn sheet_images_come_from_the_library_and_are_never_removed_alone() {
     let fixture = Fixture::new().await;
     let category = fixture.custom_category("Mapas").await;
     let template = fixture
@@ -735,68 +767,115 @@ async fn sheet_images_keep_their_files() {
         .await
         .unwrap();
     let field = template.sections[0].fields[1].id.clone();
-    let mut conn = fixture.database.pool().acquire().await.unwrap();
-    let sha = "a".repeat(64);
-    sqlx::query(
-        "INSERT INTO assets (id, kind, file_name, mime, sha256, byte_size, width, height, \
-         created_at) VALUES ('a-1', 'cover', ?1 || '.png', 'image/png', ?1, 10, 1, 1, \
-         '2026-12-10T00:00:00.000Z')",
-    )
-    .bind(&sha)
-    .execute(&mut *conn)
-    .await
-    .unwrap();
-    drop(conn);
+    insert_asset(&fixture, "a-1", "file", "image/png", false).await;
+    insert_asset(&fixture, "a-2", "cover", "image/png", false).await;
+    insert_asset(&fixture, "a-3", "file", "application/pdf", false).await;
+    insert_asset(&fixture, "a-4", "file", "image/png", true).await;
 
     let map = fixture
         .sheets
         .create_entity(&category.id, "Norte")
         .await
         .unwrap();
-    assert_eq!(
-        code(
-            fixture
-                .sheets
-                .set_value(&map.id, &field, &json!("a-2"))
-                .await
-        ),
-        ErrorCode::NotFound
-    );
+    // Só imagens do acervo fora da lixeira: nem capa, nem documento.
+    for wrong in ["a-0", "a-2", "a-3", "a-4"] {
+        assert_eq!(
+            code(
+                fixture
+                    .sheets
+                    .set_value(&map.id, &field, &json!(wrong))
+                    .await
+            ),
+            ErrorCode::NotFound,
+            "{wrong}"
+        );
+        assert_eq!(
+            code(fixture.sheets.set_image(&map.id, Some(wrong)).await),
+            ErrorCode::NotFound,
+            "{wrong}"
+        );
+    }
     fixture
         .sheets
-        .set_value_at(&map.id, &field, &json!("a-1"), at(0))
+        .set_value(&map.id, &field, &json!("a-1"))
         .await
         .unwrap();
-    let mut conn = fixture.database.pool().acquire().await.unwrap();
-    assert!(
-        asset_store::remove_unused_assets(&mut conn)
-            .await
-            .unwrap()
-            .is_empty()
-    );
-    drop(conn);
-
-    // Sem a imagem na ficha, o histórico ainda pode trazê-la de volta.
-    fixture
+    let sheet = fixture
         .sheets
-        .set_value_at(&map.id, &field, &Value::Null, at(30))
+        .set_image(&map.id, Some("a-1"))
         .await
         .unwrap();
-    let mut conn = fixture.database.pool().acquire().await.unwrap();
-    assert!(
-        asset_store::remove_unused_assets(&mut conn)
-            .await
-            .unwrap()
-            .is_empty()
-    );
-    drop(conn);
+    assert_eq!(sheet.image_asset_id.as_deref(), Some("a-1"));
 
+    // A imagem principal não entra no histórico.
+    let history = fixture.sheets.history(&map.id).await.unwrap();
+    assert_eq!(history.len(), 1);
+
+    // Capas sem uso saem; arquivos do acervo nunca saem sozinhos.
+    fixture.sheets.set_image(&map.id, None).await.unwrap();
     fixture.sheets.delete_entity(&map.id).await.unwrap();
     fixture.sheets.purge_entity(&map.id).await.unwrap();
     let mut conn = fixture.database.pool().acquire().await.unwrap();
+    let removed = asset_store::remove_unused_assets(&mut conn).await.unwrap();
+    assert_eq!(removed.len(), 1);
+    assert!(removed[0].ends_with(".png"));
+    let left: Vec<String> = sqlx::query_scalar("SELECT id FROM assets ORDER BY id")
+        .fetch_all(&mut *conn)
+        .await
+        .unwrap();
+    assert_eq!(left, ["a-1", "a-3", "a-4"]);
+}
+
+#[tokio::test]
+async fn tags_are_shared_copied_with_the_sheet_and_cleaned_up() {
+    let fixture = Fixture::new().await;
+    let ana = fixture.character("Ana").await;
+    let sheet = fixture
+        .sheets
+        .set_tags(
+            &ana.id,
+            &[
+                String::from(" Família Souza "),
+                String::from("família souza"),
+                String::from("Ato 1"),
+            ],
+        )
+        .await
+        .unwrap();
+    assert_eq!(sheet.tags, ["Ato 1", "Família Souza"]);
+    // Tags não entram no histórico.
+    assert!(fixture.sheets.history(&ana.id).await.unwrap().is_empty());
+
+    insert_asset(&fixture, "a-1", "file", "image/png", false).await;
+    fixture
+        .sheets
+        .set_image(&ana.id, Some("a-1"))
+        .await
+        .unwrap();
+    let copy = fixture.sheets.duplicate_entity(&ana.id).await.unwrap();
+    assert_eq!(copy.tags, ["Ato 1", "Família Souza"]);
+    assert_eq!(copy.image_asset_id.as_deref(), Some("a-1"));
+    let listed = fixture.sheets.all_entities().await.unwrap();
+    assert!(listed.iter().all(|entity| entity.tags.len() == 2));
+
+    // Uma tag sem uso some; apagar a ficha de vez tira as tags dela.
+    fixture
+        .sheets
+        .set_tags(&copy.id, &[String::from("Ato 1")])
+        .await
+        .unwrap();
+    fixture.sheets.delete_entity(&ana.id).await.unwrap();
+    fixture.sheets.purge_entity(&ana.id).await.unwrap();
+    let mut conn = fixture.database.pool().acquire().await.unwrap();
     assert_eq!(
-        asset_store::remove_unused_assets(&mut conn).await.unwrap(),
-        [format!("{sha}.png")]
+        tag_store::all_tags(&mut conn).await.unwrap(),
+        [String::from("Ato 1")]
+    );
+
+    let too_long = String::from("x").repeat(41);
+    assert_eq!(
+        code(fixture.sheets.set_tags(&copy.id, &[too_long]).await),
+        ErrorCode::Validation
     );
 }
 

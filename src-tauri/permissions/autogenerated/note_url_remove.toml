@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-note-url-remove"
+description = "Enables the note_url_remove command without any pre-configured scope."
+commands.allow = ["note_url_remove"]
+
+[[permission]]
+identifier = "deny-note-url-remove"
+description = "Denies the note_url_remove command without any pre-configured scope."
+commands.deny = ["note_url_remove"]

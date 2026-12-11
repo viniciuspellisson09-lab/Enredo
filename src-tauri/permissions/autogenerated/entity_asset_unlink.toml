@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-entity-asset-unlink"
+description = "Enables the entity_asset_unlink command without any pre-configured scope."
+commands.allow = ["entity_asset_unlink"]
+
+[[permission]]
+identifier = "deny-entity-asset-unlink"
+description = "Denies the entity_asset_unlink command without any pre-configured scope."
+commands.deny = ["entity_asset_unlink"]

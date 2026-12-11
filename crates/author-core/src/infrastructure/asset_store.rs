@@ -41,7 +41,7 @@ pub async fn cover_asset_id(
     }
     sqlx::query(concat!(
         "INSERT INTO assets (id, kind, file_name, mime, sha256, byte_size, width, height, ",
-        "created_at) VALUES (?1, 'cover', ?2, ?3, ?4, ?5, ?6, ?7, ?8)"
+        "created_at, updated_at) VALUES (?1, 'cover', ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?8)"
     ))
     .bind(new_id)
     .bind(cover.file_name())
@@ -88,13 +88,13 @@ pub async fn set_book_cover(
     Ok(done.rows_affected() > 0)
 }
 
-/// Apaga os registros de arquivos que nada mais usa e devolve os nomes, para
+/// Apaga os registros de capas que nada mais usa e devolve os nomes, para
 /// tirá-los da pasta depois do commit. Contam como uso: capas (também de
 /// livros na lixeira), imagens de fichas (também na lixeira) e imagens que o
 /// histórico de uma ficha pode trazer de volta.
 pub async fn remove_unused_assets(conn: &mut SqliteConnection) -> CoreResult<Vec<String>> {
     let rows = sqlx::query(concat!(
-        "DELETE FROM assets WHERE id NOT IN (",
+        "DELETE FROM assets WHERE kind = 'cover' AND id NOT IN (",
         "SELECT cover_asset_id FROM project_meta WHERE cover_asset_id IS NOT NULL ",
         "UNION SELECT cover_asset_id FROM books WHERE cover_asset_id IS NOT NULL ",
         "UNION SELECT image_asset_id FROM entities WHERE image_asset_id IS NOT NULL ",

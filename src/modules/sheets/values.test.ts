@@ -66,11 +66,14 @@ describe('índices', () => {
       name: 'Inês',
       summary: '',
       aliases: ['Nena'],
+      imageAssetId: null,
+      tags: ['Família Souza'],
       updatedAt: '',
     };
     expect(matchesFilter(ines, 'ines')).toBe(true);
     expect(matchesFilter(ines, 'NEN')).toBe(true);
     expect(matchesFilter(ines, 'bento')).toBe(false);
     expect(matchesFilter(ines, '  ')).toBe(true);
+    expect(matchesFilter(ines, 'souza')).toBe(true);
   });
 });

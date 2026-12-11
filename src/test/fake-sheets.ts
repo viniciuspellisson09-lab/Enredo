@@ -26,6 +26,7 @@ import type {
   TemplateSummary,
 } from '@/shared/api';
 
+import { FakeNotesFiles } from './fake-notes-files';
 import { FakeTimeline } from './fake-timeline';
 
 function fail(code: CommandError['code'], message: string): never {
@@ -194,6 +195,8 @@ export interface EntitySeed {
   aliases?: string[];
   values?: Record<string, unknown>;
   deleted?: boolean;
+  imageAssetId?: string | null;
+  tags?: string[];
 }
 
 interface StoredEntity {
@@ -238,6 +241,28 @@ export class FakeSheets {
         .map((stored) => stored.sheet.id),
     nodeAnchors: () => this.nodeAnchors,
   });
+  /** Notas, acervo de arquivos e tags (etapa 2.6). */
+  library = new FakeNotesFiles(
+    {
+      related: (id) => {
+        const stored = this.entities.get(id);
+        if (stored?.deletedAt !== null) return null;
+        return { id, name: stored.sheet.name, categoryId: stored.sheet.categoryId };
+      },
+      categoryName: (id) => this.category(id).name,
+      imageOf: (assetId) =>
+        [...this.entities.values()]
+          .filter(
+            ({ sheet }) =>
+              sheet.imageAssetId === assetId ||
+              sheet.values.some((value) => value.value === assetId),
+          )
+          .map(({ sheet }) => ({ id: sheet.id, name: sheet.name, categoryId: sheet.categoryId })),
+      nodeAnchors: () => this.nodeAnchors,
+      entityTags: () => [...this.entities.values()].flatMap(({ sheet }) => sheet.tags),
+    },
+    '2026-12-11T12:00:00.000Z',
+  );
   private created = 0;
   private readonly now: string;
 
@@ -273,6 +298,8 @@ export class FakeSheets {
       name: seed.name.trim(),
       summary: seed.summary ?? '',
       aliases: seed.aliases ?? [],
+      imageAssetId: seed.imageAssetId ?? null,
+      tags: seed.tags ?? [],
       template: structuredClone(this.template(category.templateId)),
       values: Object.entries(seed.values ?? {}).map(([fieldId, value]) => ({ fieldId, value })),
       hiddenSections: [],
@@ -785,8 +812,10 @@ export class FakeSheets {
       }
       case 'relationship_anchors':
         return [...this.eventAnchors(), ...this.nodeAnchors];
-      default:
-        return this.timeline.handle(command, args);
+      default: {
+        const fromTimeline = this.timeline.handle(command, args);
+        return fromTimeline === undefined ? this.library.handle(command, args) : fromTimeline;
+      }
     }
   }
 
@@ -811,6 +840,8 @@ export class FakeSheets {
       name: sheet.name,
       summary: sheet.summary,
       aliases: [...sheet.aliases],
+      imageAssetId: sheet.imageAssetId,
+      tags: [...sheet.tags],
       updatedAt: sheet.updatedAt,
     };
   }
@@ -909,6 +940,26 @@ export class FakeSheets {
         sheet.summary = text('summary').trim();
         return this.view(sheet);
       }
+      case 'entity_set_tags': {
+        const { sheet } = this.live(text('id'));
+        const seen = new Set<string>();
+        sheet.tags = (args.tags as string[])
+          .map((tag) => tag.trim())
+          .filter((tag) => {
+            const key = tag.toLocaleLowerCase('pt-BR');
+            if (tag === '' || seen.has(key)) return false;
+            seen.add(key);
+            return true;
+          });
+        return this.view(sheet);
+      }
+      case 'entity_set_image': {
+        const { sheet } = this.live(text('id'));
+        const assetId = (args.assetId as string | null) ?? null;
+        if (assetId !== null && !this.library.isLiveImage(assetId)) fail('NOT_FOUND', assetId);
+        sheet.imageAssetId = assetId;
+        return this.view(sheet);
+      }
       case 'entity_set_aliases': {
         const { sheet } = this.live(text('id'));
         sheet.aliases = (args.aliases as string[]).map((alias) => alias.trim()).filter(Boolean);
@@ -930,6 +981,8 @@ export class FakeSheets {
           name: `${sheet.name} (cópia)`,
           summary: sheet.summary,
           aliases: sheet.aliases,
+          tags: sheet.tags,
+          imageAssetId: sheet.imageAssetId,
         });
         const stored = this.live(copy.id);
         stored.sheet.values = structuredClone(sheet.values);

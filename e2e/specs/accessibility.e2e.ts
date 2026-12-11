@@ -173,6 +173,20 @@ describe('acessibilidade', () => {
     await $('ol[aria-label="Acontecimentos em ordem"]').waitForDisplayed();
     await auditBothThemes('Cronologia');
 
+    await sections.$('a=Notas').click();
+    await $('main').$('button*=Nova nota').click();
+    await submitDialog({ name: 'Pesquisa sobre faróis' });
+    await $('article[aria-label="Pesquisa sobre faróis"]').waitForDisplayed();
+    await auditBothThemes('Notas');
+
+    await sections.$('a=Arquivos').click();
+    await expect($('main')).toHaveText(expect.stringContaining('O acervo ainda está vazio.'));
+    await auditBothThemes('Arquivos');
+    await $('main').$('button[aria-label="Nova pasta"]').click();
+    await submitDialog({ name: 'Mapas' });
+    await $('ul[aria-label="Pastas"]').$('button[aria-current="true"]').waitForDisplayed();
+    await auditBothThemes('Arquivos (pasta)');
+
     await sections.$('a=Lixeira').click();
     await expect($('h1')).toHaveText('Lixeira');
     await auditBothThemes('Lixeira');

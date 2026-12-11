@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-entity-asset-link"
+description = "Enables the entity_asset_link command without any pre-configured scope."
+commands.allow = ["entity_asset_link"]
+
+[[permission]]
+identifier = "deny-entity-asset-link"
+description = "Denies the entity_asset_link command without any pre-configured scope."
+commands.deny = ["entity_asset_link"]

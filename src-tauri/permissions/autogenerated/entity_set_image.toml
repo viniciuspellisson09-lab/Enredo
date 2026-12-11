@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-entity-set-image"
+description = "Enables the entity_set_image command without any pre-configured scope."
+commands.allow = ["entity_set_image"]
+
+[[permission]]
+identifier = "deny-entity-set-image"
+description = "Denies the entity_set_image command without any pre-configured scope."
+commands.deny = ["entity_set_image"]

@@ -227,6 +227,9 @@ pub struct EntitySummary {
     pub name: String,
     pub summary: String,
     pub aliases: Vec<String>,
+    /// Imagem principal (um arquivo do acervo).
+    pub image_asset_id: Option<String>,
+    pub tags: Vec<String>,
     pub updated_at: String,
 }
 
@@ -262,6 +265,9 @@ pub struct EntitySheet {
     pub name: String,
     pub summary: String,
     pub aliases: Vec<String>,
+    /// Imagem principal (um arquivo do acervo).
+    pub image_asset_id: Option<String>,
+    pub tags: Vec<String>,
     pub template: Template,
     pub values: Vec<FieldValue>,
     /// Seções ocultas só nesta ficha.

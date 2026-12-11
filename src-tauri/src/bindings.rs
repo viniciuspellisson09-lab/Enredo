@@ -8,6 +8,10 @@ use std::path::{Path, PathBuf};
 
 use author_core::ErrorCode;
 use author_core::application::diagnostics::DatabaseDiagnostics;
+use author_core::domain::asset::{
+    AssetDetails, AssetFields, AssetFolder, AssetGroup, AssetSummary, AssetTrashItem,
+    EntityAttachments, ImportReport, NoteRef, RejectReason, RejectedFile,
+};
 use author_core::domain::backup::{BackupCheck, BackupEntry, BackupKind, BackupProblem};
 use author_core::domain::calendar::{
     Calendar, CalendarDraft, CalendarEra, CalendarMonth, DateParts, DatePrecision, LeapRule,
@@ -17,6 +21,10 @@ use author_core::domain::document::{DocumentSaved, TextDocument};
 use author_core::domain::manuscript::{
     Book, BookDetails, BookOutline, ManuscriptNode, NewNode, NodeDetails, NodeKind,
     StructureProblem, StructureProblemKind, TrashItem, TrashKind, WritingProgress,
+};
+use author_core::domain::note::{
+    LinkTarget, LinkedItem, LinkedKind, Note, NoteFields, NoteSummary, NoteTrashItem, NoteUrl,
+    NoteUrlInput,
 };
 use author_core::domain::project::{ProjectDetails, ProjectSummary};
 use author_core::domain::relationship::{
@@ -148,6 +156,26 @@ fn generate() -> String {
         WarningKind::decl(&config),
         TimelineWarning::decl(&config),
         Timeline::decl(&config),
+        AssetGroup::decl(&config),
+        AssetSummary::decl(&config),
+        AssetFields::decl(&config),
+        NoteRef::decl(&config),
+        AssetDetails::decl(&config),
+        AssetFolder::decl(&config),
+        RejectReason::decl(&config),
+        RejectedFile::decl(&config),
+        ImportReport::decl(&config),
+        AssetTrashItem::decl(&config),
+        EntityAttachments::decl(&config),
+        NoteSummary::decl(&config),
+        LinkedKind::decl(&config),
+        LinkedItem::decl(&config),
+        NoteUrl::decl(&config),
+        NoteUrlInput::decl(&config),
+        Note::decl(&config),
+        NoteFields::decl(&config),
+        LinkTarget::decl(&config),
+        NoteTrashItem::decl(&config),
     ];
 
     let mut output = String::from(HEADER);

@@ -552,3 +552,35 @@ Avisos (`WarningKind`), que nunca bloqueiam: `endBeforeStart` (acontecimento ou 
 mais, em lugares diferentes que não ficam um dentro do outro por relações "Fica em"),
 `beforeBirth` / `afterDeath` (pelos campos `birth_date` e `death_date` da ficha) e
 `outsideCalendar` (data gravada que deixou de caber no calendário).
+
+### Notas e acervo (FASE 2, etapa 2.6)
+
+Tipos novos: `NoteSummary`, `Note`, `NoteFields`, `NoteUrl`, `NoteUrlInput`, `LinkTarget`,
+`LinkedItem`, `LinkedKind`, `NoteTrashItem`, `AssetSummary`, `AssetDetails`, `AssetFields`,
+`AssetFolder`, `AssetGroup`, `ImportReport`, `RejectedFile`, `RejectReason`, `AssetTrashItem`,
+`EntityAttachments`, `NoteRef`. `EntitySummary` e `EntitySheet` ganham `imageAssetId` e `tags`.
+Nenhum comando recebe caminho de arquivo: a casca abre o seletor e o núcleo deriva o caminho
+pelo id.
+
+| Comando                                                                                      | Devolve                | Efeito                                                                                                                        |
+| -------------------------------------------------------------------------------------------- | ---------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `notes_list` / `note_get({ projectId, id })`                                                 | `NoteSummary[]`/`Note` | Notas fora da lixeira; a nota com texto, ligações, links e anexos.                                                            |
+| `note_create({ projectId, fields, link })`                                                   | `Note`                 | Título (1 a 200), categoria (até 80); `link` opcional já liga a uma ficha ou capítulo/cena.                                   |
+| `note_update` / `note_set_content` / `note_set_tags`                                         | `Note`/`NoteSummary`   | Título e categoria; texto (JSON do editor, mesma validação do manuscrito, conta palavras); tags.                              |
+| `note_link_add` / `note_link_remove({ projectId, id, target })`                              | `Note`                 | Liga ou desliga uma ficha ou um capítulo/cena (`LinkTarget`: um dos dois ids).                                                |
+| `note_url_add` / `note_url_update` / `note_url_remove`                                       | `Note`/`null`          | Links só `http`/`https` (senão `VALIDATION`).                                                                                 |
+| `note_url_open({ projectId, urlId })`                                                        | `null`                 | Abre no navegador padrão, depois de conferir de novo o endereço. A interface confirma antes.                                  |
+| `note_attach` / `note_detach({ projectId, id, assetId })`                                    | `Note`                 | Anexa ou tira um arquivo vivo do acervo.                                                                                      |
+| `note_delete` / `notes_trash` / `note_restore` / `note_purge`                                | vários                 | Lixeira de notas; apagar de vez tira ligações e tags (os arquivos ficam).                                                     |
+| `tags_list({ projectId })`                                                                   | `string[]`             | Todas as tags em uso, para sugestão.                                                                                          |
+| `assets_list` / `asset_details({ projectId, id })`                                           | `AssetSummary[]`/...   | Arquivos do acervo; detalhes com fichas, notas, uso como imagem e `usedAsCover`.                                              |
+| `asset_import({ projectId, folderId })`                                                      | `ImportReport` ou nulo | Seletor nativo (vários). Até 100; confere conteúdo; relatório com importados, repetidos e recusados (motivo). Nulo: cancelou. |
+| `asset_update` / `asset_set_tags`                                                            | `AssetSummary`         | Nome, pasta, origem, descrição; tags.                                                                                         |
+| `asset_bytes({ projectId, id })`                                                             | binário                | Bytes de imagem ou áudio, para virar `blob:` na tela.                                                                         |
+| `asset_open({ projectId, id })`                                                              | `null`                 | Abre um documento no programa padrão (só documentos; nunca executáveis).                                                      |
+| `asset_folders_list` / `asset_folder_create` / `asset_folder_rename` / `asset_folder_delete` | `AssetFolder[]`/...    | Pastas com contagem; excluir uma pasta deixa os arquivos sem pasta.                                                           |
+| `asset_delete` / `assets_trash` / `asset_restore` / `asset_purge`                            | vários                 | Lixeira de arquivos; arquivo em uso como capa ou imagem: `VALIDATION`. Apagar de vez remove o arquivo do disco.               |
+| `entity_attachments({ projectId, id })`                                                      | `EntityAttachments`    | Notas e arquivos ligados à ficha.                                                                                             |
+| `entity_asset_link` / `entity_asset_unlink({ projectId, id, assetId })`                      | `EntityAttachments`    | Liga ou desliga um arquivo da ficha.                                                                                          |
+| `entity_set_image({ projectId, id, assetId })`                                               | `EntitySheet`          | Imagem principal (só imagem viva do acervo); nulo tira. Não entra no histórico.                                               |
+| `entity_set_tags({ projectId, id, tags })`                                                   | `EntitySheet`          | Tags da ficha. Não entram no histórico; duplicar copia.                                                                       |

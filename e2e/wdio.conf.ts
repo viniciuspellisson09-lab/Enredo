@@ -96,6 +96,20 @@ export const config: WebdriverIO.Config = {
       fs.writeFileSync(path.join(dataDir, 'app.db'), CORRUPTED_DATABASE_BYTES);
     }
 
+    // Acervo: a importação lê esta pasta no lugar do seletor nativo (só em
+    // build de depuração; ver `asset_import` em src-tauri).
+    if (specs.some((spec) => spec.includes('notes-files'))) {
+      const importDir = path.join(dataDir, 'para-importar');
+      fs.mkdirSync(importDir);
+      fs.writeFileSync(path.join(importDir, 'farol.png'), Buffer.from(TINY_PNG, 'base64'));
+      fs.writeFileSync(path.join(importDir, 'diario.txt'), 'Diário do faroleiro, 1898.\n');
+      fs.writeFileSync(path.join(importDir, 'falso.png'), 'isto nao e uma imagem');
+      fs.writeFileSync(path.join(importDir, 'programa.exe'), 'MZ');
+      process.env.ENREDO_E2E_IMPORT_DIR = importDir;
+    } else {
+      delete process.env.ENREDO_E2E_IMPORT_DIR;
+    }
+
     stopping = false;
     tauriDriver = spawn(tauriDriverBinary, [], { stdio: [null, process.stdout, process.stderr] });
     tauriDriver.on('error', (error) => {
@@ -119,6 +133,10 @@ export const config: WebdriverIO.Config = {
     }
   },
 };
+
+/** PNG de 12 × 16 pixels, para a importação do acervo no E2E. */
+const TINY_PNG =
+  'iVBORw0KGgoAAAANSUhEUgAAAAwAAAAQCAIAAACtAwlQAAAAFUlEQVR4nGPQsIkiiBhGFY0qIk4RAKpsjoHRv4chAAAAAElFTkSuQmCC';
 
 export const CORRUPTED_DATABASE_BYTES = Buffer.from(
   'isto nao e um banco SQLite; e um arquivo qualquer, com mais de cem bytes, ' +

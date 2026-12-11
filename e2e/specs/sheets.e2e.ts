@@ -99,6 +99,8 @@ describe('personagens e mundo', () => {
       'Personagens',
       'Mundo',
       'Cronologia',
+      'Notas',
+      'Arquivos',
       'Lixeira',
       'Ajustes',
     ]);

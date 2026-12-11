@@ -122,3 +122,21 @@ export function fieldExtensions(placeholder: string) {
     Placeholder.configure({ placeholder }),
   ];
 }
+
+/**
+ * Recursos do texto de uma nota: os dos campos longos, com títulos de nível
+ * 2 e 3 para organizar a pesquisa. Também é um subconjunto do manuscrito.
+ */
+export function noteExtensions(placeholder: string) {
+  return [
+    StarterKit.configure({
+      heading: { levels: [2, 3] },
+      code: false,
+      codeBlock: false,
+      strike: false,
+      horizontalRule: false,
+      link: false,
+    }),
+    Placeholder.configure({ placeholder }),
+  ];
+}
