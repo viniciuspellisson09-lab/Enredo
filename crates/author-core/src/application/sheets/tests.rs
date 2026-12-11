@@ -37,6 +37,7 @@ impl Fixture {
                 name: name.to_owned(),
                 group: CategoryGroup::World,
                 template_id: None,
+                copy_template: false,
             })
             .await
             .unwrap()
@@ -912,4 +913,67 @@ async fn names_and_aliases_are_validated() {
     assert_eq!(sheet.name, "Inês");
     // Nada mudou: nada entra no histórico.
     assert!(fixture.sheets.history(&ines.id).await.unwrap().is_empty());
+}
+
+#[tokio::test]
+async fn world_categories_come_with_their_own_sections_and_fields() {
+    let fixture = Fixture::new().await;
+    for (template, expected) in [
+        ("template-place", "Geografia"),
+        ("template-creature", "Perigo"),
+        ("template-power_system", "Regras"),
+    ] {
+        let template = fixture.sheets.template(template).await.unwrap();
+        assert!(template.sections.len() >= 4, "{}", template.name);
+        assert!(
+            template
+                .sections
+                .iter()
+                .any(|section| section.title == expected),
+            "{} sem {expected}",
+            template.name
+        );
+    }
+}
+
+#[tokio::test]
+async fn a_new_category_can_start_from_its_own_copy_of_a_template() {
+    let fixture = Fixture::new().await;
+    let gods = fixture
+        .sheets
+        .create_category(NewCategory {
+            name: String::from("Deuses"),
+            group: CategoryGroup::Characters,
+            template_id: Some(String::from("template-character")),
+            copy_template: true,
+        })
+        .await
+        .unwrap();
+    assert_ne!(gods.template_id, "template-character");
+    let copy = fixture.sheets.template(&gods.template_id).await.unwrap();
+    let original = fixture.sheets.template("template-character").await.unwrap();
+    assert_eq!(copy.name, "Deuses");
+    assert_eq!(copy.sections.len(), original.sections.len());
+
+    // Mudar a cópia não mexe no modelo de Personagem.
+    fixture
+        .sheets
+        .add_section(&gods.template_id, "Domínios")
+        .await
+        .unwrap();
+    let original_after = fixture.sheets.template("template-character").await.unwrap();
+    assert_eq!(original_after.sections.len(), original.sections.len());
+
+    // Sem cópia, as duas categorias dividem o mesmo modelo.
+    let heroes = fixture
+        .sheets
+        .create_category(NewCategory {
+            name: String::from("Heróis"),
+            group: CategoryGroup::Characters,
+            template_id: Some(String::from("template-character")),
+            copy_template: false,
+        })
+        .await
+        .unwrap();
+    assert_eq!(heroes.template_id, "template-character");
 }

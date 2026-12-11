@@ -390,6 +390,13 @@ alterações: atualizar o projeto não conta como alteração do autor. As capas
 tabelas novas. A limpeza de capas sem uso só apaga linhas `cover`; arquivos do acervo saem só
 pela lixeira.
 
+### Modelos próprios do Mundo (migração `project/0014_world_templates`, ajuste da etapa 2.6)
+
+Só acrescenta dados: 71 seções e 264 campos nos 18 modelos prontos do Mundo (ids fixos
+`section-<categoria>-<chave>` e `field-<categoria>-<chave>`), depois das seções que o modelo já
+tem, inclusive as que o autor criou. Cada inserção confere que o modelo ainda existe. Nada muda
+nem sai, e os valores gravados ficam onde estão. O contador de alterações volta ao valor de antes.
+
 ## Arquivo de backup `.enredo` (etapa 1.5)
 
 Um zip comum, com exatamente estas entradas:

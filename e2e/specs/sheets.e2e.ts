@@ -223,6 +223,9 @@ describe('personagens e mundo', () => {
     await dialog().$('[name="name"]').setValue('Navios');
     await dialog().$('button[type="submit"]').click();
     await dialog().waitForExist({ reverse: true });
+    // O modelo da categoria nova é só dela, e o editor abre logo.
+    await expect($('h1')).toHaveText('Navios');
+    await $('main').$('a*=Ajustes do projeto').click();
     await expect($('ul[aria-label="Mundo"]')).toHaveText(expect.stringContaining('Navios'));
 
     await projectNav().$('a=Mundo').click();

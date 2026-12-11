@@ -81,6 +81,10 @@ impl Sheets {
         let now = now();
         let mut tx = self.write().await?;
         let template_id = match new.template_id {
+            Some(id) if new.copy_template => {
+                let source = existing_template(&mut tx, &id).await?;
+                copy_template(&mut tx, &source, &name, &now).await?
+            }
             Some(id) => {
                 existing_template(&mut tx, &id).await?;
                 id
@@ -236,38 +240,14 @@ impl Sheets {
             Some(source) => Some(existing_template(&mut tx, source).await?),
             None => None,
         };
-        let id = new_id();
-        store::insert_template(&mut tx, &id, &name, &now()).await?;
-        for section in source.iter().flat_map(|source| &source.sections) {
-            let section_id = new_id();
-            store::insert_section(
-                &mut tx,
-                &SectionWrite {
-                    id: &section_id,
-                    template_id: &id,
-                    key: section.key.as_deref(),
-                    title: &section.title,
-                    position: section.position,
-                    hidden: section.hidden,
-                },
-            )
-            .await?;
-            for field in &section.fields {
-                store::insert_field(
-                    &mut tx,
-                    &FieldWrite {
-                        id: &new_id(),
-                        section_id: &section_id,
-                        key: field.key.as_deref(),
-                        label: &field.label,
-                        field_type: field.field_type,
-                        options: &field.options,
-                        position: field.position,
-                    },
-                )
-                .await?;
+        let id = match &source {
+            Some(source) => copy_template(&mut tx, source, &name, &now()).await?,
+            None => {
+                let id = new_id();
+                store::insert_template(&mut tx, &id, &name, &now()).await?;
+                id
             }
-        }
+        };
         let template = existing_template(&mut tx, &id).await?;
         tx.commit().await?;
         Ok(template)
@@ -825,6 +805,49 @@ async fn existing_category(conn: &mut SqliteConnection, id: &str) -> CoreResult<
     store::find_category(conn, id)
         .await?
         .ok_or_else(|| CoreError::not_found("category", id))
+}
+
+/// Cópia de um modelo, com outro nome: as mesmas seções e campos (com as
+/// mesmas chaves), ids novos. Os valores das fichas não vão junto.
+async fn copy_template(
+    tx: &mut SqliteConnection,
+    source: &Template,
+    name: &str,
+    now: &str,
+) -> CoreResult<String> {
+    let id = new_id();
+    store::insert_template(tx, &id, name, now).await?;
+    for section in &source.sections {
+        let section_id = new_id();
+        store::insert_section(
+            tx,
+            &SectionWrite {
+                id: &section_id,
+                template_id: &id,
+                key: section.key.as_deref(),
+                title: &section.title,
+                position: section.position,
+                hidden: section.hidden,
+            },
+        )
+        .await?;
+        for field in &section.fields {
+            store::insert_field(
+                tx,
+                &FieldWrite {
+                    id: &new_id(),
+                    section_id: &section_id,
+                    key: field.key.as_deref(),
+                    label: &field.label,
+                    field_type: field.field_type,
+                    options: &field.options,
+                    position: field.position,
+                },
+            )
+            .await?;
+        }
+    }
+    Ok(id)
 }
 
 async fn existing_template(conn: &mut SqliteConnection, id: &str) -> CoreResult<Template> {

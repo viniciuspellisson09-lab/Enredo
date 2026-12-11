@@ -273,7 +273,7 @@ describe('Personagens', () => {
     );
     await app.user.selectOptions(
       within(dialog).getByRole('combobox', { name: 'Modelo das fichas' }),
-      'Personagem',
+      'O mesmo modelo de “Personagem”',
     );
     await app.user.click(within(dialog).getByRole('button', { name: 'Criar' }));
     await waitFor(() => {

@@ -135,6 +135,9 @@ pub struct NewCategory {
     pub group: CategoryGroup,
     /// Modelo a usar; sem modelo, a categoria ganha um modelo novo e curto.
     pub template_id: Option<String>,
+    /// Com `template_id`: a categoria ganha uma cópia própria desse modelo,
+    /// com o nome dela, em vez de dividir o mesmo modelo.
+    pub copy_template: bool,
 }
 
 /// Uma opção de um campo de escolha. O id não muda quando o rótulo muda.

@@ -52,12 +52,12 @@ describe('Ajustes do projeto', () => {
     await app.user.type(within(dialog).getByRole('textbox', { name: 'Nome' }), '  Navios ');
     await app.user.click(within(dialog).getByRole('button', { name: 'Criar' }));
 
-    await waitFor(() => {
-      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-    });
+    // O editor do modelo novo abre logo, para acrescentar seções e campos.
+    expect(await screen.findByRole('heading', { level: 1, name: 'Navios' })).toBeInTheDocument();
     expect(app.callsTo('category_create')[0]?.args).toMatchObject({
-      category: { name: '  Navios ', group: 'world', templateId: null },
+      category: { name: '  Navios ', group: 'world', templateId: null, copyTemplate: false },
     });
+    await app.user.click(screen.getByRole('link', { name: 'Ajustes do projeto' }));
     const row = await categoryRow('Mundo', 'Navios');
     expect(within(row).getByText('Modelo “Navios” · nenhuma ficha')).toBeInTheDocument();
     // O modelo novo também entra na lista de modelos.
@@ -67,6 +67,50 @@ describe('Ajustes do projeto', () => {
     await app.user.click(screen.getByRole('link', { name: 'Mundo' }));
     const index = await screen.findByRole('navigation', { name: 'Categorias do mundo' });
     expect(within(index).getByRole('button', { name: /Navios/ })).toBeInTheDocument();
+  });
+
+  it('cria uma categoria com uma cópia própria de outro modelo', async () => {
+    const app = start();
+
+    await app.user.click(await screen.findByRole('button', { name: 'Nova categoria' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Nova categoria' });
+    await app.user.type(within(dialog).getByRole('textbox', { name: 'Nome' }), 'Deuses');
+    await app.user.selectOptions(
+      within(dialog).getByRole('combobox', { name: 'Onde aparece' }),
+      'Personagens',
+    );
+    await app.user.selectOptions(
+      within(dialog).getByRole('combobox', { name: 'Modelo das fichas' }),
+      'Cópia de “Personagem”',
+    );
+    expect(dialog).toHaveTextContent('A categoria ganha um modelo só dela.');
+    await app.user.click(within(dialog).getByRole('button', { name: 'Criar' }));
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Deuses' })).toBeInTheDocument();
+    expect(app.callsTo('category_create')[0]?.args).toMatchObject({
+      category: { templateId: 'template-character', copyTemplate: true },
+    });
+    expect(screen.getByRole('textbox', { name: /Título da seção Identidade/ })).toBeInTheDocument();
+  });
+
+  it('cria uma categoria que divide o modelo, sem abrir o editor', async () => {
+    const app = start();
+
+    await app.user.click(await screen.findByRole('button', { name: 'Nova categoria' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Nova categoria' });
+    await app.user.type(within(dialog).getByRole('textbox', { name: 'Nome' }), 'Heróis');
+    await app.user.selectOptions(
+      within(dialog).getByRole('combobox', { name: 'Modelo das fichas' }),
+      'O mesmo modelo de “Personagem”',
+    );
+    expect(dialog).toHaveTextContent('As duas categorias dividem o modelo');
+    await app.user.click(within(dialog).getByRole('button', { name: 'Criar' }));
+
+    const row = await categoryRow('Mundo', 'Heróis');
+    expect(within(row).getByText('Modelo “Personagem” · nenhuma ficha')).toBeInTheDocument();
+    expect(app.callsTo('category_create')[0]?.args).toMatchObject({
+      category: { templateId: 'template-character', copyTemplate: false },
+    });
   });
 
   it('oculta a categoria de personagens e mostra o caminho de volta', async () => {
@@ -119,6 +163,8 @@ describe('Ajustes do projeto', () => {
     const dialog = await screen.findByRole('dialog', { name: 'Nova categoria' });
     await app.user.type(within(dialog).getByRole('textbox', { name: 'Nome' }), 'Navios');
     await app.user.click(within(dialog).getByRole('button', { name: 'Criar' }));
+    await screen.findByRole('heading', { level: 1, name: 'Navios' });
+    await app.user.click(screen.getByRole('link', { name: 'Ajustes do projeto' }));
     const row = await categoryRow('Mundo', 'Navios');
 
     const menu = await openMenu(app, row, 'Navios');

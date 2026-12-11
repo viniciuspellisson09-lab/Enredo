@@ -785,7 +785,15 @@ export const ptBR = {
       renameTitle: 'Renomear categoria',
       group: 'Onde aparece',
       template: 'Modelo das fichas',
-      templateNew: 'Um modelo novo e curto, com o nome da categoria',
+      templateNew: 'Um modelo novo, em branco',
+      templateCopy: 'Começar de uma cópia',
+      templateCopyOf: 'Cópia de “{{name}}”',
+      templateShare: 'Usar o mesmo modelo',
+      templateShareOf: 'O mesmo modelo de “{{name}}”',
+      templateOwnHint:
+        'A categoria ganha um modelo só dela. Depois de criar, o editor abre para você acrescentar seções e campos.',
+      templateShareHint:
+        'As duas categorias dividem o modelo: uma seção ou campo novo aparece nas fichas de ambas.',
       templateTitle: 'Modelo de “{{name}}”',
       templateDescription:
         'Vale para as fichas novas. As fichas que já existem continuam no modelo delas.',

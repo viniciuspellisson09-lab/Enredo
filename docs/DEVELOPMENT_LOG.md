@@ -917,3 +917,17 @@ fichas e notas), seção "Notas e arquivos" na ficha, notas e arquivos na Lixeir
 como o seletor de capa. Não há miniaturas reduzidas: a lista carrega a imagem inteira de cada
 arquivo. Arrastar arquivos para a janela fica para depois. O WebDriver do WebKit não lê texto de
 elementos com `display: contents` (lista de tags); o E2E confere os botões.
+
+### Etapa 2.6, ajuste: fichas próprias para cada categoria (2026-12-11)
+
+Pedido do autor depois de testar a 2.6. Migração `project/0014_world_templates` (seções e
+campos próprios nos 18 modelos prontos do Mundo, só acrescentando) e `NewCategory.copyTemplate`
+(categoria nova com cópia própria de outro modelo; o editor abre em seguida).
+
+| Verificação                              | Onde   | Resultado                              |
+| ---------------------------------------- | ------ | -------------------------------------- |
+| `cargo test -p author-core --lib`        | Linux  | 248 passaram (3 novos, um de migração) |
+| clippy (workspace)                       | Linux  | Sem avisos                             |
+| `pnpm lint`, `typecheck`, `test`         | Linux  | Passaram (335)                         |
+| E2E (fichas, acessibilidade, cronologia) | Linux  | Passaram (3 roteiros, 20 testes)       |
+| CI em Linux e Windows                    | GitHub | A conferir                             |

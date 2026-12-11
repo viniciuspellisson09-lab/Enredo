@@ -338,7 +338,12 @@ export type NewCategory = { name: string, group: CategoryGroup,
 /**
  * Modelo a usar; sem modelo, a categoria ganha um modelo novo e curto.
  */
-templateId: string | null, };
+templateId: string | null, 
+/**
+ * Com `template_id`: a categoria ganha uma cópia própria desse modelo,
+ * com o nome dela, em vez de dividir o mesmo modelo.
+ */
+copyTemplate: boolean, };
 
 export type NewField = { label: string, fieldType: FieldType, options: FieldOptions, };
 

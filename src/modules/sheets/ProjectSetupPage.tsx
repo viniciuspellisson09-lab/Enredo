@@ -1,4 +1,4 @@
-import { Link, useParams } from '@tanstack/react-router';
+import { Link, useNavigate, useParams } from '@tanstack/react-router';
 import {
   ChevronDown,
   ChevronUp,
@@ -110,6 +110,7 @@ function CategoriesSection({
   const [dialog, setDialog] = useState<CategoryDialog | null>(null);
   const [group, setGroup] = useState<CategoryGroup>('world');
   const [templateChoice, setTemplateChoice] = useState('');
+  const navigate = useNavigate();
   const create = useSetupMutation(projectId, (category: NewCategory) =>
     commands.categoryCreate(projectId, category),
   );
@@ -280,9 +281,22 @@ function CategoriesSection({
         error={create.error}
         errorTitle={t('setup.actionError')}
         onSubmit={(name) => {
+          const [mode, templateId] = templateChoice.split(':');
           create.mutate(
-            { name, group, templateId: templateChoice === '' ? null : templateChoice },
-            { onSuccess: close },
+            { name, group, templateId: templateId ?? null, copyTemplate: mode === 'copy' },
+            {
+              onSuccess: (category) => {
+                close();
+                // Modelo próprio (novo ou cópia): abre o editor para acrescentar
+                // as seções e os campos da categoria.
+                if (mode !== 'use') {
+                  void navigate({
+                    to: '/projects/$projectId/setup/templates/$templateId',
+                    params: { projectId, templateId: category.templateId },
+                  });
+                }
+              },
+            },
           );
         }}
         onClose={close}
@@ -316,14 +330,28 @@ function CategoriesSection({
               }}
             >
               <option value="">{t('setup.categories.templateNew')}</option>
-              {templates.map((template) => (
-                <option key={template.id} value={template.id}>
-                  {template.name}
-                </option>
-              ))}
+              <optgroup label={t('setup.categories.templateCopy')}>
+                {templates.map((template) => (
+                  <option key={template.id} value={`copy:${template.id}`}>
+                    {t('setup.categories.templateCopyOf', { name: template.name })}
+                  </option>
+                ))}
+              </optgroup>
+              <optgroup label={t('setup.categories.templateShare')}>
+                {templates.map((template) => (
+                  <option key={template.id} value={`use:${template.id}`}>
+                    {t('setup.categories.templateShareOf', { name: template.name })}
+                  </option>
+                ))}
+              </optgroup>
             </Select>
           )}
         </Field>
+        <p className="text-[0.8125rem] text-muted-foreground">
+          {templateChoice.startsWith('use:')
+            ? t('setup.categories.templateShareHint')
+            : t('setup.categories.templateOwnHint')}
+        </p>
       </NameDialog>
 
       <NameDialog

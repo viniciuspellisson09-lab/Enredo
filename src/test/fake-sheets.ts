@@ -441,6 +441,22 @@ export class FakeSheets {
               },
             ],
           });
+        } else if (input.copyTemplate) {
+          const source = this.template(templateId);
+          templateId = this.nextId('template');
+          this.putTemplate({
+            id: templateId,
+            name,
+            builtInKey: null,
+            sections: source.sections.map((section) => ({
+              ...structuredClone(section),
+              id: this.nextId('section'),
+              fields: section.fields.map((field) => ({
+                ...structuredClone(field),
+                id: this.nextId('field'),
+              })),
+            })),
+          });
         } else {
           this.template(templateId);
         }

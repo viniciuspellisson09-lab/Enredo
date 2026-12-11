@@ -123,6 +123,12 @@ Mudanças visíveis de cada versão. O formato segue o
 - Na ficha: imagem principal escolhida do acervo, tags e uma seção com as notas e os arquivos
   ligados. Campos de imagem dos modelos passaram a funcionar.
 - Notas e arquivos excluídos vão para a Lixeira do projeto.
+- Fichas do Mundo mais completas: cada categoria pronta (Lugar, Cidade, País, Continente, Planeta,
+  Organização, Facção, Cultura, Civilização, Religião, Espécie, Criatura, Objeto, Artefato,
+  Tecnologia, Sistema de poderes, Conceito e Acontecimento) tem seções e campos próprios. Projetos
+  existentes recebem os campos novos sem perder nada.
+- Categoria nova pode começar de uma cópia própria de outro modelo, e o editor do modelo abre logo
+  em seguida para acrescentar seções e campos.
 
 ### Alterado
 

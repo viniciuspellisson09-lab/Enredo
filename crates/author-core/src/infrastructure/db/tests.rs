@@ -811,7 +811,8 @@ async fn project_database_from_step_1_7_gains_the_sheets_without_counting_as_cha
     .fetch_one(upgraded.pool())
     .await
     .unwrap();
-    assert_eq!(counts, (19, 19, 112, 0));
+    // 112 campos da etapa 2.1 e 264 da 0014 (modelos próprios do Mundo).
+    assert_eq!(counts, (19, 19, 112 + 264, 0));
     // As categorias prontas não contam como alteração do autor.
     let pending: i64 = sqlx::query_scalar("SELECT counter - backed_up FROM project_changes")
         .fetch_one(upgraded.pool())
@@ -1077,6 +1078,112 @@ async fn project_database_from_step_2_5_keeps_covers_and_images_when_assets_is_r
         .unwrap();
     assert!(broken.is_empty());
     // A troca da tabela não conta como alteração do autor.
+    let pending: i64 = sqlx::query_scalar("SELECT counter - backed_up FROM project_changes")
+        .fetch_one(upgraded.pool())
+        .await
+        .unwrap();
+    assert_eq!(pending, 0);
+    assert!(upgraded.integrity_check().await.unwrap().is_ok());
+}
+
+const PROJECT_STEP_2_6: [(&str, &str); 13] = [
+    PROJECT_STEP_2_5[0],
+    PROJECT_STEP_2_5[1],
+    PROJECT_STEP_2_5[2],
+    PROJECT_STEP_2_5[3],
+    PROJECT_STEP_2_5[4],
+    PROJECT_STEP_2_5[5],
+    PROJECT_STEP_2_5[6],
+    PROJECT_STEP_2_5[7],
+    PROJECT_STEP_2_5[8],
+    PROJECT_STEP_2_5[9],
+    PROJECT_STEP_2_5[10],
+    PROJECT_STEP_2_5[11],
+    (
+        "0013_notes_files.sql",
+        include_str!("../../../migrations/project/0013_notes_files.sql"),
+    ),
+];
+
+#[tokio::test]
+async fn project_database_from_step_2_6_gets_richer_world_templates_and_keeps_values() {
+    let dir = TempDir::new().unwrap();
+    let path = dir.path().join("project.db");
+
+    let step_2_6 = migrator_from(&dir.path().join("step-2-6"), &PROJECT_STEP_2_6).await;
+    let old = Database::open_with_migrator(&path, &step_2_6)
+        .await
+        .unwrap();
+    // O autor já tinha mexido no modelo de Cidade (uma seção própria) e
+    // escrito na ficha de um lugar.
+    sqlx::query(
+        "INSERT INTO template_sections (id, template_id, key, title, position) \
+         VALUES ('s-own', 'template-city', NULL, 'Bairros', 1)",
+    )
+    .execute(old.pool())
+    .await
+    .unwrap();
+    sqlx::query(
+        "INSERT INTO entities (id, category_id, template_id, name, created_at, updated_at) \
+         VALUES ('e-1', 'category-place', 'template-place', 'Farol', 'x', 'x')",
+    )
+    .execute(old.pool())
+    .await
+    .unwrap();
+    sqlx::query(
+        "INSERT INTO entity_values (entity_id, field_id, value, updated_at) \
+         VALUES ('e-1', 'field-place-history', '\"antigo\"', 'x')",
+    )
+    .execute(old.pool())
+    .await
+    .unwrap();
+    sqlx::query("UPDATE project_changes SET backed_up = counter")
+        .execute(old.pool())
+        .await
+        .unwrap();
+    old.close().await;
+
+    let upgraded = Database::open(&path, DatabaseKind::Project).await.unwrap();
+    assert_eq!(
+        upgraded.schema_version().await.unwrap(),
+        upgraded.latest_known_version()
+    );
+    let place: Vec<(String, i64)> = sqlx::query_as(
+        "SELECT title, position FROM template_sections WHERE template_id = 'template-place' \
+         ORDER BY position",
+    )
+    .fetch_all(upgraded.pool())
+    .await
+    .unwrap();
+    let titles: Vec<&str> = place.iter().map(|(title, _)| title.as_str()).collect();
+    assert_eq!(titles, ["Geral", "Geografia", "Ocupação", "Na história"]);
+    // As seções novas vêm depois da que o autor criou.
+    let city: Vec<String> = sqlx::query_scalar(
+        "SELECT title FROM template_sections WHERE template_id = 'template-city' \
+         ORDER BY position",
+    )
+    .fetch_all(upgraded.pool())
+    .await
+    .unwrap();
+    assert_eq!(&city[..2], ["Geral", "Bairros"]);
+    assert_eq!(city.len(), 6);
+    let value: String = sqlx::query_scalar(
+        "SELECT value FROM entity_values WHERE entity_id = 'e-1' \
+         AND field_id = 'field-place-history'",
+    )
+    .fetch_one(upgraded.pool())
+    .await
+    .unwrap();
+    assert_eq!(value, "\"antigo\"");
+    let world_without_own_sections: i64 = sqlx::query_scalar(
+        "SELECT COUNT(*) FROM templates t WHERE t.built_in_key IS NOT NULL \
+         AND t.built_in_key <> 'character' \
+         AND (SELECT COUNT(*) FROM template_sections s WHERE s.template_id = t.id) < 3",
+    )
+    .fetch_one(upgraded.pool())
+    .await
+    .unwrap();
+    assert_eq!(world_without_own_sections, 0);
     let pending: i64 = sqlx::query_scalar("SELECT counter - backed_up FROM project_changes")
         .fetch_one(upgraded.pool())
         .await
