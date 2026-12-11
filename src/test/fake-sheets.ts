@@ -862,6 +862,19 @@ export class FakeSheets {
     };
   }
 
+  /** Fichas vivas com a categoria, para a busca e as cenas simuladas. */
+  searchable(): { summary: EntitySummary; category: Category; text: string }[] {
+    return this.liveEntities().map((stored) => ({
+      summary: this.summary(stored),
+      category: this.category(stored.sheet.categoryId),
+      text: [stored.sheet.summary, ...stored.sheet.tags]
+        .concat(
+          stored.sheet.values.map((value) => (typeof value.value === 'string' ? value.value : '')),
+        )
+        .join('\n'),
+    }));
+  }
+
   private liveEntities(): StoredEntity[] {
     return [...this.entities.values()]
       .filter((stored) => stored.deletedAt === null)

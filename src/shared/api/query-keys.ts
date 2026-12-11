@@ -57,6 +57,14 @@ export const queryKeys = {
   assetTrash: (projectId: string) => ['sheets', projectId, 'asset-trash'] as const,
   entityAttachments: (projectId: string, entityId: string) =>
     ['sheets', projectId, 'attachments', entityId] as const,
+  // Participação nas cenas: sob `sheets`, porque uma ficha nova muda as sugestões.
+  sceneCast: (projectId: string, nodeId: string) =>
+    ['sheets', projectId, 'scene-cast', nodeId] as const,
+  appearances: (projectId: string, entityId: string) =>
+    ['sheets', projectId, 'appearances', entityId] as const,
+  // A busca lê o índice na hora; a chave só evita repetir a mesma consulta.
+  projectSearch: (projectId: string, query: string) =>
+    ['project-search', projectId, query] as const,
   // O conteúdo de um arquivo nunca muda (o id é do conteúdo): fica fora de `sheets`.
   assetBytes: (projectId: string, id: string) => ['asset-bytes', projectId, id] as const,
 } as const;

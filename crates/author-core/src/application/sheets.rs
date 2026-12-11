@@ -1063,6 +1063,7 @@ async fn sheet(conn: &mut SqliteConnection, id: &str) -> CoreResult<EntitySheet>
 }
 
 mod relationships;
+mod scenes;
 mod timeline;
 
 #[cfg(test)]

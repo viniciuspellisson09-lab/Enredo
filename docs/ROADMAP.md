@@ -8,7 +8,7 @@ da nova fase é aprovado.
 | ---- | ------------------------------------------------------------------------------------ | -------------------------------- |
 | 0    | Fundação: repositório, núcleo, banco, casca Tauri, interface base, testes, CI        | Concluída e aceita em 2026-12-10 |
 | 1    | Núcleo de escrita: biblioteca, livros, árvore do manuscrito, editor, versões, backup | Concluída                        |
-| 2    | Mundo: entidades, fichas, relações, notas e pesquisa, acervo de arquivos             | Em andamento: etapa 2.6          |
+| 2    | Mundo: entidades, fichas, relações, notas e pesquisa, acervo de arquivos             | Em andamento: etapa 2.8          |
 | 3    | Organização: linhas do tempo, quadros, estrutura narrativa                           | Não iniciada                     |
 | 4    | IA: adaptadores de provedores, contexto do projeto, cânone                           | Não iniciada                     |
 | 5    | Publicação: revisão, exportação e formatos de saída                                  | Não iniciada                     |
@@ -227,7 +227,7 @@ no branch `fase-2/mundo`.
 | 2.4   | Relações entre fichas, com tipos do autor e pontos de evolução                      | Concluída    |
 | 2.5   | Linha do tempo e calendários                                                        | Concluída    |
 | 2.6   | Notas e acervo de arquivos. Instalador para teste                                   | Concluída    |
-| 2.7   | Participação nas cenas e busca do projeto (Ctrl+K)                                  | Não iniciada |
+| 2.7   | Participação nas cenas e busca do projeto (Ctrl+K)                                  | Concluída    |
 | 2.8   | Fechamento: desempenho, acessibilidade, segurança, documentação e relatório         | Não iniciada |
 
 ### Etapa 2.1: verificação
@@ -313,3 +313,17 @@ no branch `fase-2/mundo`.
 | Imagem principal e tags na ficha; notas e arquivos ligados a partir da ficha               | Testes de interface; E2E             | Passou (Linux)           |
 | Notas e Arquivos sem violações WCAG 2.1 A e AA                                             | Auditoria axe-core                   | Passou (Linux)           |
 | CI em Linux e Windows                                                                      | GitHub Actions                       | Passou (run 48807877395) |
+
+### Etapa 2.7: verificação
+
+| Item                                                                                    | Verificação                          | Resultado      |
+| --------------------------------------------------------------------------------------- | ------------------------------------ | -------------- |
+| Busca acha texto, títulos, sinopses, fichas (campos, apelidos, tags), relações e notas  | Testes do núcleo e de interface; E2E | Passou (Linux) |
+| Sem diferença de acentos nem de maiúsculas; nada da lixeira aparece                     | Testes do núcleo; E2E                | Passou (Linux) |
+| O índice acompanha edições, lixeira e restauração, e pode ser refeito do zero           | Testes do núcleo                     | Passou         |
+| Projeto da etapa 2.6 atualizado: tudo entra no índice na 1ª busca, sem contar alteração | Teste de migração                    | Passou         |
+| Ctrl+K de qualquer tela do projeto; teclado (setas, Enter, Esc) e leva ao item          | Testes de interface; E2E             | Passou (Linux) |
+| Fichas ligadas a capítulos e cenas; sugestões pelo nome e apelidos, nunca automáticas   | Testes do núcleo e de interface; E2E | Passou (Linux) |
+| "Aparece em" na ficha, na ordem do manuscrito, com link para o texto                    | Testes do núcleo e de interface; E2E | Passou (Linux) |
+| Busca e painel de fichas sem violações WCAG 2.1 A e AA                                  | Auditoria axe-core                   | Passou (Linux) |
+| CI em Linux e Windows                                                                   | GitHub Actions                       | A conferir     |

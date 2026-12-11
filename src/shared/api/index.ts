@@ -108,6 +108,12 @@ export type {
   TimelineEvent,
   TimelineWarning,
   WarningKind,
+  Appearance,
+  SceneCast,
+  SearchHit,
+  SearchKind,
+  SearchTarget,
+  SnippetPart,
 } from './bindings';
 export { useBootstrap } from './hooks';
 export { onCloseRequested } from './lifecycle';

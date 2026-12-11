@@ -694,3 +694,28 @@ export type NoteFields = { title: string, category: string, };
 export type LinkTarget = { entityId: string | null, nodeId: string | null, };
 
 export type NoteTrashItem = { id: string, title: string, deletedAt: string, };
+
+export type SearchKind = "node" | "entity" | "relationship" | "note";
+
+export type SnippetPart = { text: string, hit: boolean, };
+
+export type SearchTarget = { "kind": "node", bookId: string, nodeId: string, nodeKind: NodeKind, } | { "kind": "entity", entityId: string, categoryId: string, group: CategoryGroup, } | { "kind": "relationship", entityId: string, categoryId: string, group: CategoryGroup, } | { "kind": "note", noteId: string, };
+
+export type SearchHit = { kind: SearchKind, 
+/**
+ * Título do item (nome da ficha; numa relação, "Inês · Bento").
+ */
+title: string, 
+/**
+ * Onde fica: livro, categoria, tipo da relação, categoria da nota.
+ */
+context: string, snippet: Array<SnippetPart>, target: SearchTarget, };
+
+export type SceneCast = { nodeId: string, linked: Array<EntitySummary>, 
+/**
+ * Fichas cujo nome ou apelido aparece no texto salvo e que ainda não
+ * estão ligadas. Nada é ligado sozinho.
+ */
+suggested: Array<EntitySummary>, };
+
+export type Appearance = { nodeId: string, nodeKind: NodeKind, title: string, bookId: string, bookTitle: string, };

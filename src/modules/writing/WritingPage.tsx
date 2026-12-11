@@ -11,7 +11,7 @@ import {
   wordTotals,
   type NodeFormTarget,
 } from '@/modules/manuscript';
-import type { ManuscriptNode } from '@/shared/api';
+import type { ManuscriptNode, NodeKind } from '@/shared/api';
 import { isFocusMode, setFocusMode, useFocusMode } from '@/shared/focus-mode';
 import { formatNumber } from '@/shared/lib/format';
 import { cn } from '@/shared/lib/utils';
@@ -103,11 +103,13 @@ function DocumentPane({
   projectId,
   bookId,
   nodeId,
+  nodeKind,
   label,
 }: {
   projectId: string;
   bookId: string;
   nodeId: string;
+  nodeKind: NodeKind;
   label: string;
 }) {
   const { t } = useTranslation();
@@ -134,6 +136,7 @@ function DocumentPane({
       projectId={projectId}
       bookId={bookId}
       nodeId={nodeId}
+      nodeKind={nodeKind}
       document={document.data}
       label={label}
     />
@@ -337,6 +340,7 @@ export function WritingPage() {
             projectId={projectId}
             bookId={bookId}
             nodeId={node.id}
+            nodeKind={node.kind}
             label={t('writing.editorLabel', { title })}
           />
         ) : (

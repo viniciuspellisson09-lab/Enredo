@@ -25,6 +25,7 @@ import type {
 } from '@/shared/api';
 
 import { type BookSeed, FakeManuscript } from './fake-manuscript';
+import { FakeSearch } from './fake-search';
 import { type EntitySeed, FakeSheets } from './fake-sheets';
 
 export type { BookSeed, NodeSeed, VersionSeed } from './fake-manuscript';
@@ -173,6 +174,7 @@ export function renderApp({
   manuscript.structureProblems = core.structureProblems ?? [];
   manuscript.chosenImage = core.chosenImage === undefined ? coverFile() : core.chosenImage;
   const sheets = new FakeSheets(FAKE_NOW, core.entities ?? []);
+  const search = new FakeSearch(manuscript, sheets);
 
   // Biblioteca em memória com as mesmas regras visíveis do núcleo: textos
   // aparados, projeto inexistente devolve NOT_FOUND.
@@ -372,7 +374,9 @@ export function renderApp({
         return { ...state.backupSettings };
       default: {
         const input = (args ?? {}) as Record<string, unknown>;
-        const fromManuscript = manuscript.handle(command, input);
+        const fromSearch = search.handle(command, input);
+        const fromManuscript =
+          fromSearch === undefined ? manuscript.handle(command, input) : fromSearch;
         const result =
           fromManuscript === undefined ? sheets.handle(command, input) : fromManuscript;
         if (result === undefined) throw new Error(`comando inesperado: ${command}`);
@@ -393,6 +397,7 @@ export function renderApp({
     calls,
     manuscript,
     sheets,
+    search,
     callsTo: (command: string) => calls.filter((call) => call.command === command),
   };
 }

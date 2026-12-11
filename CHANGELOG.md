@@ -129,6 +129,11 @@ Mudanças visíveis de cada versão. O formato segue o
   existentes recebem os campos novos sem perder nada.
 - Categoria nova pode começar de uma cópia própria de outro modelo, e o editor do modelo abre logo
   em seguida para acrescentar seções e campos.
+- Busca no projeto inteiro (item "Buscar" na barra lateral ou Ctrl+K): texto dos capítulos e
+  cenas, fichas de todas as categorias, relações e notas, sem diferença de acentos nem de
+  maiúsculas, com o trecho encontrado em destaque.
+- Painel "Nesta cena" no editor: liga personagens, lugares e outras fichas ao capítulo ou cena, e
+  sugere as fichas citadas no texto. A ficha mostra "Aparece em", com link para cada texto.
 
 ### Alterado
 

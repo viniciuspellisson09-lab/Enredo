@@ -1,0 +1,163 @@
+//! Pesquisa interna de um projeto aberto (FASE 2, etapa 2.7).
+//!
+//! Encontra capítulos e cenas (título, sinopse e texto), fichas de todas as
+//! categorias (nome, apelidos, resumo, campos e tags), relações (estado,
+//! descrição, história e momentos) e notas (título, categoria, texto, links e
+//! tags), sem diferença de maiúsculas nem de acentos. O que está na lixeira
+//! não aparece.
+//!
+//! Antes de cada busca, os itens que os gatilhos marcaram como alterados são
+//! refeitos no índice ([`ProjectSearch::refresh`]). [`ProjectSearch::rebuild`]
+//! refaz o índice inteiro a partir dos dados.
+
+use std::sync::Arc;
+
+use sqlx::{Sqlite, SqliteConnection, Transaction};
+
+use crate::domain::project_search::{
+    RESULTS_MAX, SearchHit, SearchKind, SearchTarget, fts_query, snippet_parts,
+};
+use crate::error::CoreResult;
+use crate::infrastructure::db::Database;
+use crate::infrastructure::search_store as store;
+
+/// Itens refeitos por rodada ao atualizar o índice.
+const REFRESH_BATCH: i64 = 200;
+
+/// Candidatos lidos do índice antes de tirar o que está na lixeira.
+const CANDIDATES: i64 = 200;
+
+pub struct ProjectSearch {
+    database: Arc<Database>,
+}
+
+impl ProjectSearch {
+    pub fn new(database: Arc<Database>) -> Self {
+        Self { database }
+    }
+
+    async fn write(&self) -> CoreResult<Transaction<'static, Sqlite>> {
+        Ok(self.database.pool().begin_with("BEGIN IMMEDIATE").await?)
+    }
+
+    /// Refaz no índice o que mudou desde a última busca.
+    pub async fn refresh(&self) -> CoreResult<()> {
+        let mut tx = self.write().await?;
+        loop {
+            let dirty = store::dirty(&mut tx, REFRESH_BATCH).await?;
+            if dirty.is_empty() {
+                break;
+            }
+            for (kind, id) in dirty {
+                match store::source_text(&mut tx, kind, &id).await? {
+                    Some((title, body)) => store::put(&mut tx, kind, &id, &title, &body).await?,
+                    None => store::remove(&mut tx, kind, &id).await?,
+                }
+                store::clear_dirty(&mut tx, kind, &id).await?;
+            }
+        }
+        tx.commit().await?;
+        Ok(())
+    }
+
+    /// Refaz o índice inteiro a partir dos dados.
+    pub async fn rebuild(&self) -> CoreResult<()> {
+        let mut tx = self.write().await?;
+        store::reset(&mut tx).await?;
+        tx.commit().await?;
+        self.refresh().await
+    }
+
+    /// Até [`RESULTS_MAX`] resultados, do mais ao menos relevante. Sem
+    /// nenhuma palavra no que foi digitado, nenhum resultado.
+    pub async fn search(&self, input: &str) -> CoreResult<Vec<SearchHit>> {
+        let Some(query) = fts_query(input) else {
+            return Ok(Vec::new());
+        };
+        self.refresh().await?;
+        let mut tx = self.database.pool().begin().await?;
+        let mut hits = Vec::new();
+        for (kind, id, marked) in store::matches(&mut tx, &query, CANDIDATES).await? {
+            if let Some(mut hit) = describe(&mut tx, kind, &id).await? {
+                hit.snippet = snippet_parts(&marked);
+                hits.push(hit);
+                if hits.len() == RESULTS_MAX {
+                    break;
+                }
+            }
+        }
+        Ok(hits)
+    }
+}
+
+/// O resultado de um item, sem o trecho; `None` se ele está na lixeira.
+async fn describe(
+    conn: &mut SqliteConnection,
+    kind: SearchKind,
+    id: &str,
+) -> CoreResult<Option<SearchHit>> {
+    let hit = |title: String, context: String, target: SearchTarget| SearchHit {
+        kind,
+        title,
+        context,
+        snippet: Vec::new(),
+        target,
+    };
+    Ok(match kind {
+        SearchKind::Node => store::live_node(conn, id).await?.map(|node| {
+            hit(
+                node.title,
+                node.book_title,
+                SearchTarget::Node {
+                    book_id: node.book_id,
+                    node_id: id.to_owned(),
+                    node_kind: node.kind,
+                },
+            )
+        }),
+        SearchKind::Entity => store::live_entity(conn, id).await?.map(|entity| {
+            hit(
+                entity.name,
+                entity.category_name,
+                SearchTarget::Entity {
+                    entity_id: id.to_owned(),
+                    category_id: entity.category_id,
+                    group: entity.group,
+                },
+            )
+        }),
+        SearchKind::Relationship => {
+            let Some((source_id, target_id, type_name)) =
+                store::relationship_ends(conn, id).await?
+            else {
+                return Ok(None);
+            };
+            let source = store::live_entity(conn, &source_id).await?;
+            let target = store::live_entity(conn, &target_id).await?;
+            match (source, target) {
+                (Some(source), Some(target)) => Some(hit(
+                    format!("{} · {}", source.name, target.name),
+                    type_name,
+                    SearchTarget::Relationship {
+                        entity_id: source_id,
+                        category_id: source.category_id,
+                        group: source.group,
+                    },
+                )),
+                _ => None,
+            }
+        }
+        SearchKind::Note => store::live_note(conn, id).await?.map(|(title, category)| {
+            hit(
+                title,
+                category,
+                SearchTarget::Note {
+                    note_id: id.to_owned(),
+                },
+            )
+        }),
+    })
+}
+
+#[cfg(test)]
+mod tests;

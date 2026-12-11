@@ -104,6 +104,11 @@ própria.** Toda leitura e escrita passa por um comando declarado, que delega ao
   `application/files.rs` (`Files`, que lê, confere e grava um arquivo de cada vez numa tarefa
   bloqueante e apaga o que gravou se o banco falhar), `infrastructure/note_store.rs`,
   `file_store.rs` e `tag_store.rs` (tags comuns a fichas, notas e arquivos).
+- Busca e participação (etapa 2.7): `domain/project_search.rs` (texto simples do JSON do editor,
+  montagem da consulta FTS5, trechos, comparação sem acentos), `infrastructure/search_store.rs`
+  (texto de cada item e manutenção do índice), `application/project_search.rs` (`ProjectSearch`:
+  refaz o que os gatilhos anotaram antes de cada busca) e `application/sheets/scenes.rs` (fichas de
+  um capítulo ou cena, sugestões e "Aparece em").
 - A interface não informa caminhos. O núcleo deriva a pasta do projeto pelo `id` e recusa nomes de
   pasta fora do padrão, mesmo que venham de um catálogo adulterado.
 - `SettingsService<R: SettingsRepository>` lê e grava preferências. Um valor salvo ilegível nunca
@@ -204,6 +209,9 @@ O crate não depende do Tauri, então compila e é testado em qualquer sistema, 
   `NoteMargin`) e `modules/files` (`FilesPage`, `AssetDetailsPane`, `AssetPickerDialog`, usado
   pelas fichas e notas, e `media.tsx`, que transforma os bytes em endereços `blob:`). Na ficha,
   `AttachmentsSection`, imagem principal e tags (`shared/ui/tag-input.tsx`).
+- Busca e participação (etapa 2.7): `modules/search` (`ProjectSearch`: o item "Buscar" da barra
+  lateral, o atalho Ctrl+K e o diálogo em lista com teclado), `modules/writing/ScenePanel.tsx`
+  (painel "Nesta cena" do editor) e `modules/sheets/AppearancesSection.tsx` ("Aparece em").
 - Rotas do projeto: `/projects/$projectId` (projeto), `.../books/$bookId` (estrutura do livro),
   `.../books/$bookId/write/$nodeId` (escrita), `.../characters`, `.../world`, `.../timeline`, `.../notes`, `.../files`, `.../trash`
   (lixeira), `.../setup` e `.../setup/templates/$templateId` (ajustes). Todas ficam sob uma

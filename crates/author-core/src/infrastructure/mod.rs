@@ -10,6 +10,7 @@ pub mod note_store;
 pub mod project_catalog;
 pub mod project_store;
 pub mod relationship_store;
+pub mod search_store;
 pub mod settings_repository;
 pub mod sheet_store;
 pub mod tag_store;

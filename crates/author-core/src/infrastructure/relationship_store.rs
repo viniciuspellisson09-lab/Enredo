@@ -534,8 +534,18 @@ pub async fn is_live_event(conn: &mut SqliteConnection, id: &str) -> CoreResult<
     Ok(found.is_some())
 }
 
-/// Capítulos e cenas fora da lixeira, livro a livro, na ordem da estrutura.
-pub async fn node_anchors(conn: &mut SqliteConnection) -> CoreResult<Vec<RelationshipAnchor>> {
+/// Um capítulo ou cena fora da lixeira, com o livro.
+pub struct OutlineNode {
+    pub id: String,
+    pub kind: NodeKind,
+    pub title: String,
+    pub book_id: String,
+    pub book_title: String,
+}
+
+/// Capítulos e cenas fora da lixeira, livro a livro, na ordem da estrutura
+/// (as partes ficam de fora).
+pub async fn node_outline(conn: &mut SqliteConnection) -> CoreResult<Vec<OutlineNode>> {
     let rows = sqlx::query(concat!(
         "SELECT n.id, n.parent_id, n.kind, n.title, n.book_id, b.title AS book_title ",
         "FROM manuscript_nodes n JOIN books b ON b.id = n.book_id ",
@@ -544,14 +554,8 @@ pub async fn node_anchors(conn: &mut SqliteConnection) -> CoreResult<Vec<Relatio
     ))
     .fetch_all(conn)
     .await?;
-    struct Node {
-        id: String,
-        kind: NodeKind,
-        title: String,
-        book_title: String,
-    }
     let mut books: Vec<String> = Vec::new();
-    let mut children: HashMap<(String, Option<String>), Vec<Node>> = HashMap::new();
+    let mut children: HashMap<(String, Option<String>), Vec<OutlineNode>> = HashMap::new();
     for row in &rows {
         let book: String = row.try_get("book_id")?;
         let parent: Option<String> = row.try_get("parent_id")?;
@@ -559,16 +563,20 @@ pub async fn node_anchors(conn: &mut SqliteConnection) -> CoreResult<Vec<Relatio
         if !books.contains(&book) {
             books.push(book.clone());
         }
-        children.entry((book, parent)).or_default().push(Node {
-            id: row.try_get("id")?,
-            kind: node_kind(&kind)?,
-            title: row.try_get("title")?,
-            book_title: row.try_get("book_title")?,
-        });
+        children
+            .entry((book.clone(), parent))
+            .or_default()
+            .push(OutlineNode {
+                id: row.try_get("id")?,
+                kind: node_kind(&kind)?,
+                title: row.try_get("title")?,
+                book_id: book,
+                book_title: row.try_get("book_title")?,
+            });
     }
-    let mut anchors = Vec::new();
+    let mut outline = Vec::new();
     for book in books {
-        let mut stack: Vec<Node> = children
+        let mut stack: Vec<OutlineNode> = children
             .remove(&(book.clone(), None))
             .unwrap_or_default()
             .into_iter()
@@ -579,17 +587,26 @@ pub async fn node_anchors(conn: &mut SqliteConnection) -> CoreResult<Vec<Relatio
                 stack.extend(kids.into_iter().rev());
             }
             if node.kind != NodeKind::Part {
-                anchors.push(RelationshipAnchor {
-                    kind: AnchorKind::Node,
-                    id: node.id,
-                    label: node.title,
-                    group: node.book_title,
-                    node_kind: Some(node.kind),
-                });
+                outline.push(node);
             }
         }
     }
-    Ok(anchors)
+    Ok(outline)
+}
+
+/// Capítulos e cenas fora da lixeira, como marcos, na ordem da estrutura.
+pub async fn node_anchors(conn: &mut SqliteConnection) -> CoreResult<Vec<RelationshipAnchor>> {
+    Ok(node_outline(conn)
+        .await?
+        .into_iter()
+        .map(|node| RelationshipAnchor {
+            kind: AnchorKind::Node,
+            id: node.id,
+            label: node.title,
+            group: node.book_title,
+            node_kind: Some(node.kind),
+        })
+        .collect())
 }
 
 pub async fn is_live_node(conn: &mut SqliteConnection, id: &str) -> CoreResult<bool> {

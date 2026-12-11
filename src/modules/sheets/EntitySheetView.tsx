@@ -34,6 +34,7 @@ import {
   useSetTags,
   useSetValue,
 } from './queries';
+import { AppearancesSection } from './AppearancesSection';
 import { AttachmentsSection } from './AttachmentsSection';
 import { quietControl } from './controls';
 import { RelationshipsSection } from './RelationshipsSection';
@@ -530,6 +531,10 @@ export function EntitySheetView({
         categories={categories}
         entities={entities}
       />
+
+      {category?.builtInKey === 'event' ? null : (
+        <AppearancesSection sheet={sheet} projectId={projectId} />
+      )}
 
       <AttachmentsSection sheet={sheet} projectId={projectId} />
 

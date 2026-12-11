@@ -27,6 +27,9 @@ use author_core::domain::note::{
     NoteUrlInput,
 };
 use author_core::domain::project::{ProjectDetails, ProjectSummary};
+use author_core::domain::project_search::{
+    Appearance, SceneCast, SearchHit, SearchKind, SearchTarget, SnippetPart,
+};
 use author_core::domain::relationship::{
     AnchorKind, EntityRelationship, NewRelationship, NewRelationshipType, PointDetails,
     RelatedEntity, RelationshipAnchor, RelationshipDetails, RelationshipDirection,
@@ -176,6 +179,12 @@ fn generate() -> String {
         NoteFields::decl(&config),
         LinkTarget::decl(&config),
         NoteTrashItem::decl(&config),
+        SearchKind::decl(&config),
+        SnippetPart::decl(&config),
+        SearchTarget::decl(&config),
+        SearchHit::decl(&config),
+        SceneCast::decl(&config),
+        Appearance::decl(&config),
     ];
 
     let mut output = String::from(HEADER);

@@ -179,6 +179,23 @@ describe('acessibilidade', () => {
     await $('article[aria-label="Pesquisa sobre faróis"]').waitForDisplayed();
     await auditBothThemes('Notas');
 
+    // Busca no projeto (Ctrl+K) e o painel de fichas do capítulo.
+    await $('body').click();
+    await browser.keys(['Control', 'k']);
+    await $('[role="dialog"] input[aria-label="O que procurar"]').setValue('ines');
+    await $('[role="dialog"] [role="option"]').waitForDisplayed();
+    await auditBothThemes('Busca no projeto (diálogo)');
+    await $('[role="dialog"] [role="option"]').click();
+    await dialog().waitForExist({ reverse: true });
+    await $('[role="textbox"][aria-label="Texto de Um"]').waitForDisplayed();
+    await $('button=Fichas').click();
+    await $(
+      'aside[aria-labelledby="cena-titulo"] button[aria-label="Ligar Inês"]',
+    ).waitForDisplayed();
+    await auditBothThemes('Fichas do capítulo');
+    await $('aside[aria-labelledby="cena-titulo"] button[aria-label="Ligar Inês"]').click();
+    await $('aside[aria-labelledby="cena-titulo"] ul[aria-label="Ligadas"]').waitForDisplayed();
+
     await sections.$('a=Arquivos').click();
     await expect($('main')).toHaveText(expect.stringContaining('O acervo ainda está vazio.'));
     await auditBothThemes('Arquivos');

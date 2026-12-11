@@ -398,6 +398,17 @@ export class FakeManuscript {
     return null;
   }
 
+  /** Capítulos e cenas vivos, na ordem dos livros, com o texto salvo (busca e cenas). */
+  readable(): { node: ManuscriptNode; bookTitle: string; text: string }[] {
+    return this.liveBooks().flatMap((book) =>
+      this.outline(book.id).nodes.map((node) => ({
+        node,
+        bookTitle: book.title,
+        text: plainText(this.documents.get(node.id)?.content ?? EMPTY_CONTENT),
+      })),
+    );
+  }
+
   // --------------------------------------------------------------- estrutura
 
   outline(bookId: string): BookOutline {

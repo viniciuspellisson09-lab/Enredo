@@ -1191,3 +1191,75 @@ async fn project_database_from_step_2_6_gets_richer_world_templates_and_keeps_va
     assert_eq!(pending, 0);
     assert!(upgraded.integrity_check().await.unwrap().is_ok());
 }
+
+const PROJECT_STEP_2_7: [(&str, &str); 14] = [
+    PROJECT_STEP_2_6[0],
+    PROJECT_STEP_2_6[1],
+    PROJECT_STEP_2_6[2],
+    PROJECT_STEP_2_6[3],
+    PROJECT_STEP_2_6[4],
+    PROJECT_STEP_2_6[5],
+    PROJECT_STEP_2_6[6],
+    PROJECT_STEP_2_6[7],
+    PROJECT_STEP_2_6[8],
+    PROJECT_STEP_2_6[9],
+    PROJECT_STEP_2_6[10],
+    PROJECT_STEP_2_6[11],
+    PROJECT_STEP_2_6[12],
+    (
+        "0014_world_templates.sql",
+        include_str!("../../../migrations/project/0014_world_templates.sql"),
+    ),
+];
+
+#[tokio::test]
+async fn project_database_from_before_step_2_7_is_searchable_without_new_changes() {
+    let dir = TempDir::new().unwrap();
+    let path = dir.path().join("project.db");
+
+    let before = migrator_from(&dir.path().join("step-2-7"), &PROJECT_STEP_2_7).await;
+    let old = Database::open_with_migrator(&path, &before).await.unwrap();
+    sqlx::query(
+        "INSERT INTO entities (id, category_id, template_id, name, summary, created_at, \
+         updated_at) VALUES ('e-1', 'category-place', 'template-place', 'Farol da Ilha', \
+         'Luz apagada desde a tempestade.', 'x', 'x')",
+    )
+    .execute(old.pool())
+    .await
+    .unwrap();
+    sqlx::query("UPDATE project_changes SET backed_up = counter")
+        .execute(old.pool())
+        .await
+        .unwrap();
+    old.close().await;
+
+    let upgraded = std::sync::Arc::new(Database::open(&path, DatabaseKind::Project).await.unwrap());
+    assert_eq!(
+        upgraded.schema_version().await.unwrap(),
+        upgraded.latest_known_version()
+    );
+    // O que já existia fica marcado para entrar no índice na primeira busca.
+    let marked: i64 = sqlx::query_scalar(
+        "SELECT COUNT(*) FROM search_dirty WHERE kind = 'entity' AND target_id = 'e-1'",
+    )
+    .fetch_one(upgraded.pool())
+    .await
+    .unwrap();
+    assert_eq!(marked, 1);
+
+    let search = crate::application::project_search::ProjectSearch::new(upgraded.clone());
+    let hits = search.search("tempestade").await.unwrap();
+    assert_eq!(
+        hits.iter()
+            .map(|hit| hit.title.as_str())
+            .collect::<Vec<_>>(),
+        ["Farol da Ilha"]
+    );
+    // Montar o índice não conta como alteração do projeto (sem backup novo).
+    let pending: i64 = sqlx::query_scalar("SELECT counter - backed_up FROM project_changes")
+        .fetch_one(upgraded.pool())
+        .await
+        .unwrap();
+    assert_eq!(pending, 0);
+    assert!(upgraded.integrity_check().await.unwrap().is_ok());
+}

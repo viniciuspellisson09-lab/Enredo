@@ -977,3 +977,163 @@ async fn a_new_category_can_start_from_its_own_copy_of_a_template() {
         .unwrap();
     assert_eq!(heroes.template_id, "template-character");
 }
+
+mod scenes {
+    use super::*;
+    use crate::application::manuscript::Manuscript;
+    use crate::domain::manuscript::{BookDetails, NewNode, NodeKind};
+
+    async fn scene(fixture: &Fixture, text: &str) -> (Manuscript, String) {
+        let manuscript = Manuscript::new(Arc::clone(&fixture.database));
+        let book = manuscript
+            .create_book(BookDetails {
+                title: String::from("Marés"),
+                subtitle: String::new(),
+                genre: String::new(),
+                description: String::new(),
+                word_goal: None,
+            })
+            .await
+            .unwrap();
+        let chapter = manuscript
+            .create_node(
+                &book.id,
+                NewNode {
+                    kind: NodeKind::Chapter,
+                    parent_id: None,
+                    title: String::from("A chegada"),
+                },
+            )
+            .await
+            .unwrap();
+        let content = json!({ "type": "doc", "content": [
+            { "type": "paragraph", "content": [{ "type": "text", "text": text }] }
+        ]});
+        manuscript
+            .save_document(&chapter.id, 0, &content)
+            .await
+            .unwrap();
+        (manuscript, chapter.id)
+    }
+
+    #[tokio::test]
+    async fn names_and_aliases_in_the_text_are_suggested_but_never_linked_alone() {
+        let fixture = Fixture::new().await;
+        let ines = fixture.character("Inês Duarte").await;
+        fixture
+            .sheets
+            .set_aliases(&ines.id, &[String::from("Nena")])
+            .await
+            .unwrap();
+        let porto = fixture
+            .sheets
+            .create_entity("category-city", "Porto Velho")
+            .await
+            .unwrap();
+        fixture.character("Bento").await;
+        let (_, scene_id) = scene(&fixture, "NENA desceu ao porto velho; o portão rangeu.").await;
+
+        let cast = fixture.sheets.scene_cast(&scene_id).await.unwrap();
+        assert!(cast.linked.is_empty());
+        let suggested: Vec<&str> = cast.suggested.iter().map(|e| e.name.as_str()).collect();
+        assert_eq!(suggested, ["Inês Duarte", "Porto Velho"]);
+
+        let cast = fixture
+            .sheets
+            .link_scene(&scene_id, &ines.id)
+            .await
+            .unwrap();
+        assert_eq!(cast.linked[0].name, "Inês Duarte");
+        assert_eq!(cast.suggested[0].name, "Porto Velho");
+        // Ligar de novo não muda nada.
+        fixture
+            .sheets
+            .link_scene(&scene_id, &ines.id)
+            .await
+            .unwrap();
+
+        let appearances = fixture.sheets.appearances(&ines.id).await.unwrap();
+        assert_eq!(appearances.len(), 1);
+        assert_eq!(appearances[0].node_id, scene_id);
+        assert_eq!(appearances[0].book_title, "Marés");
+        assert!(
+            fixture
+                .sheets
+                .appearances(&porto.id)
+                .await
+                .unwrap()
+                .is_empty()
+        );
+
+        let cast = fixture
+            .sheets
+            .unlink_scene(&scene_id, &ines.id)
+            .await
+            .unwrap();
+        assert!(cast.linked.is_empty());
+    }
+
+    #[tokio::test]
+    async fn trashed_scenes_and_sheets_leave_the_lists_and_come_back() {
+        let fixture = Fixture::new().await;
+        let ines = fixture.character("Inês").await;
+        let (manuscript, scene_id) = scene(&fixture, "Texto.").await;
+        fixture
+            .sheets
+            .link_scene(&scene_id, &ines.id)
+            .await
+            .unwrap();
+
+        manuscript.delete_node(&scene_id).await.unwrap();
+        assert!(
+            fixture
+                .sheets
+                .appearances(&ines.id)
+                .await
+                .unwrap()
+                .is_empty()
+        );
+        assert_eq!(
+            fixture
+                .sheets
+                .scene_cast(&scene_id)
+                .await
+                .unwrap_err()
+                .code(),
+            ErrorCode::NotFound
+        );
+        manuscript.restore(&scene_id).await.unwrap();
+        assert_eq!(fixture.sheets.appearances(&ines.id).await.unwrap().len(), 1);
+
+        fixture.sheets.delete_entity(&ines.id).await.unwrap();
+        assert!(
+            fixture
+                .sheets
+                .scene_cast(&scene_id)
+                .await
+                .unwrap()
+                .linked
+                .is_empty()
+        );
+        assert_eq!(
+            fixture
+                .sheets
+                .link_scene(&scene_id, &ines.id)
+                .await
+                .unwrap_err()
+                .code(),
+            ErrorCode::NotFound
+        );
+        fixture.sheets.restore_entity(&ines.id).await.unwrap();
+        assert_eq!(
+            fixture
+                .sheets
+                .scene_cast(&scene_id)
+                .await
+                .unwrap()
+                .linked
+                .len(),
+            1
+        );
+    }
+}

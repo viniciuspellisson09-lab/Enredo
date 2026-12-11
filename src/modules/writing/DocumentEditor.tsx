@@ -24,6 +24,7 @@ import {
   TriangleAlert,
   Underline,
   Undo2,
+  Users,
   type LucideIcon,
 } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
@@ -33,6 +34,7 @@ import {
   AppError,
   commands,
   queryKeys,
+  type NodeKind,
   type TextDocument,
   type WritingProgress,
 } from '@/shared/api';
@@ -48,6 +50,8 @@ import { FindBar, type FindHost } from './FindBar';
 import { openFind, useFind } from './find-store';
 import { editorExtensions } from './extensions';
 import { HistoryPanel, type HistoryHost } from './HistoryPanel';
+import { useSceneCast } from './cast-query';
+import { ScenePanel } from './ScenePanel';
 import { TodayProgress } from './progress';
 import { refreshCounts } from './queries';
 import { SaveController, type SaveState } from './save-controller';
@@ -241,12 +245,15 @@ export function DocumentEditor({
   projectId,
   bookId,
   nodeId,
+  nodeKind,
   document: loaded,
   label,
 }: {
   projectId: string;
   bookId: string;
   nodeId: string;
+  /** Capítulo ou cena: muda o texto do painel de fichas. */
+  nodeKind: NodeKind;
   document: TextDocument;
   /** Nome acessível da área de texto. */
   label: string;
@@ -256,7 +263,7 @@ export function DocumentEditor({
   const [counts, setCounts] = useState({ words: loaded.wordCount, chars: loaded.charCount });
   const [copied, setCopied] = useState<'idle' | 'done' | 'failed'>('idle');
   const [controller, setController] = useState<SaveController | null>(null);
-  const [panel, setPanel] = useState<'history' | 'comments' | null>(null);
+  const [panel, setPanel] = useState<'history' | 'comments' | 'cast' | null>(null);
   const [draft, setDraft] = useState<CommentDraft | null>(null);
   const [currentComment, setCurrentComment] = useState<string | null>(null);
   const startCommentRef = useRef<() => void>(() => undefined);
@@ -333,6 +340,8 @@ export function DocumentEditor({
         refreshCounts(queryClient, projectId);
         // Um salvamento pode ter criado uma versão automática.
         void queryClient.invalidateQueries({ queryKey: queryKeys.versions(projectId, nodeId) });
+        // As sugestões de fichas vêm do texto salvo.
+        void queryClient.invalidateQueries({ queryKey: queryKeys.sceneCast(projectId, nodeId) });
       },
     });
     const unregister = registerSession(created);
@@ -351,6 +360,8 @@ export function DocumentEditor({
       });
     };
   }, [queryClient, projectId, nodeId]);
+
+  const cast = useSceneCast(projectId, nodeId);
 
   // Comentários: os abertos aparecem destacados no texto.
   const comments = useComments(projectId, nodeId);
@@ -455,6 +466,17 @@ export function DocumentEditor({
             {t('writing.comments.open', { count: openComments?.length ?? 0 })}
           </Button>
           <Button
+            variant={panel === 'cast' ? 'secondary' : 'ghost'}
+            size="sm"
+            aria-pressed={panel === 'cast'}
+            onClick={() => {
+              setPanel((open) => (open === 'cast' ? null : 'cast'));
+            }}
+          >
+            <Users aria-hidden="true" />
+            {t('writing.cast.open', { count: cast.data?.linked.length ?? 0 })}
+          </Button>
+          <Button
             variant={panel === 'history' ? 'secondary' : 'ghost'}
             size="sm"
             aria-pressed={panel === 'history'}
@@ -503,6 +525,16 @@ export function DocumentEditor({
         {panel === 'history' ? (
           <HistoryPanel
             host={history}
+            onClose={() => {
+              setPanel(null);
+            }}
+          />
+        ) : null}
+        {panel === 'cast' ? (
+          <ScenePanel
+            projectId={projectId}
+            nodeId={nodeId}
+            nodeKind={nodeKind}
             onClose={() => {
               setPanel(null);
             }}

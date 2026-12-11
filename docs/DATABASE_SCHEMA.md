@@ -397,7 +397,18 @@ Só acrescenta dados: 71 seções e 264 campos nos 18 modelos prontos do Mundo (
 tem, inclusive as que o autor criou. Cada inserção confere que o modelo ainda existe. Nada muda
 nem sai, e os valores gravados ficam onde estão. O contador de alterações volta ao valor de antes.
 
-## Arquivo de backup `.enredo` (etapa 1.5)
+### Pesquisa do projeto (migração `project/0015_project_search`, etapa 2.7)
+
+- `search_docs (id INTEGER PK, kind, target_id, UNIQUE(kind, target_id))`: o que é cada linha do
+  índice (`kind`: `node`, `entity`, `relationship`, `note`).
+- `search_index`: tabela virtual FTS5 (`title`, `body`; `tokenize = 'unicode61 remove_diacritics
+2'`, `prefix = '2 3'`), com o mesmo rowid de `search_docs`.
+- `search_dirty (kind, target_id) WITHOUT ROWID`: itens a refazer no índice. Gatilhos em
+  `manuscript_nodes`, `documents`, `entities`, `entity_aliases`, `entity_values`,
+  `relationships`, `relationship_points`, `notes`, `note_urls` e `taggings` anotam aqui (com
+  `WHERE NOT EXISTS`, porque num gatilho a regra de conflito do comando de fora substitui a do
+  gatilho). A migração anota tudo o que já existe; o índice é montado na primeira busca.
+- Nenhuma destas tabelas tem gatilho de `project_changes`: montar o índice não pede backup.
 
 Um zip comum, com exatamente estas entradas:
 

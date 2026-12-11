@@ -10,6 +10,7 @@ pub mod id;
 pub mod manuscript;
 pub mod note;
 pub mod project;
+pub mod project_search;
 pub mod relationship;
 pub mod search;
 pub mod session;

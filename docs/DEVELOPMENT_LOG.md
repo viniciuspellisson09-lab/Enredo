@@ -909,7 +909,7 @@ fichas e notas), seção "Notas e arquivos" na ficha, notas e arquivos na Lixeir
 | `cargo fmt`, `cargo deny check`                                     | Linux  | Passaram                 |
 | `pnpm format:check`, `lint`, `typecheck`                            | Linux  | Passaram                 |
 | `pnpm test`                                                         | Linux  | 331 passaram (13 novos)  |
-| E2E (`notes-files.e2e.ts` novo; acessibilidade de Notas e Arquivos) | Linux  | E2E_RESULT               |
+| E2E (`notes-files.e2e.ts` novo; acessibilidade de Notas e Arquivos) | Linux  | Passaram (13 roteiros)   |
 | CI em Linux e Windows                                               | GitHub | Passou (run 48807877395) |
 
 **Problemas conhecidos.** O E2E não usa o seletor nativo de arquivos (usa a pasta de
@@ -930,4 +930,29 @@ campos próprios nos 18 modelos prontos do Mundo, só acrescentando) e `NewCateg
 | clippy (workspace)                       | Linux  | Sem avisos                             |
 | `pnpm lint`, `typecheck`, `test`         | Linux  | Passaram (335)                         |
 | E2E (fichas, acessibilidade, cronologia) | Linux  | Passaram (3 roteiros, 20 testes)       |
-| CI em Linux e Windows                    | GitHub | A conferir                             |
+| CI em Linux e Windows                    | GitHub | Verde (run 48829337677)                |
+
+## FASE 2, etapa 2.7: participação nas cenas e busca do projeto (2026-12-11)
+
+**Feito.** Migração `project/0015_project_search` (índice FTS5, tabela do que cada linha é e
+anotações de itens alterados por gatilhos). Núcleo: `ProjectSearch` (refaz o índice aos poucos
+antes de cada busca, ou do zero), texto de capítulos, cenas, fichas, relações e notas tirado em
+Rust; participação nas cenas sobre `node_entities`, com sugestões pelo nome e apelidos no texto
+salvo e "Aparece em". Cinco comandos na casca (`commands/search.rs`). Interface: `modules/search`
+(item "Buscar" e Ctrl+K, diálogo em lista com teclado e grupos), painel "Nesta cena" no editor e
+seção "Aparece em" na ficha.
+
+| Verificação                                                            | Onde   | Resultado                         |
+| ---------------------------------------------------------------------- | ------ | --------------------------------- |
+| `cargo test --workspace`                                               | Linux  | Passaram (257 do núcleo)          |
+| clippy (workspace e `x86_64-pc-windows-gnu`)                           | Linux  | Sem avisos                        |
+| `cargo fmt`, `cargo deny check`                                        | Linux  | Passaram                          |
+| `pnpm format:check`, `lint`, `typecheck`                               | Linux  | Passaram                          |
+| `pnpm test`                                                            | Linux  | 342 passaram (9 novos)            |
+| E2E (`search-scenes.e2e.ts` novo; acessibilidade da busca e do painel) | Linux  | Passaram (14 roteiros, 82 testes) |
+| CI em Linux e Windows                                                  | GitHub | A conferir                        |
+
+**Problemas conhecidos.** A busca procura palavras, não trechos exatos entre aspas, e não
+destaca o achado dentro do editor ao abrir o texto. Sugestões de fichas vêm do texto salvo (o que
+acabou de ser digitado entra no próximo salvamento automático). Um índice muito grande é montado
+na primeira busca depois da atualização, de 200 em 200 itens.

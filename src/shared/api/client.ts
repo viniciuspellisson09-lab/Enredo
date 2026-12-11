@@ -75,6 +75,9 @@ import type {
   Period,
   PeriodInput,
   Timeline,
+  Appearance,
+  SceneCast,
+  SearchHit,
 } from './bindings';
 
 /** Erro de um comando, com o código estável que a interface traduz. */
@@ -467,4 +470,16 @@ export const commands = {
     call<EntitySheet>('entity_set_tags', { projectId, id, tags }),
   entitySetImage: (projectId: string, id: string, assetId: string | null) =>
     call<EntitySheet>('entity_set_image', { projectId, id, assetId }),
+
+  // Busca no projeto e participação nas cenas (FASE 2, etapa 2.7).
+  projectSearch: (projectId: string, query: string) =>
+    call<SearchHit[]>('project_search', { projectId, query }),
+  sceneCast: (projectId: string, nodeId: string) =>
+    call<SceneCast>('scene_cast', { projectId, nodeId }),
+  sceneLink: (projectId: string, nodeId: string, entityId: string) =>
+    call<SceneCast>('scene_link', { projectId, nodeId, entityId }),
+  sceneUnlink: (projectId: string, nodeId: string, entityId: string) =>
+    call<SceneCast>('scene_unlink', { projectId, nodeId, entityId }),
+  entityAppearances: (projectId: string, id: string) =>
+    call<Appearance[]>('entity_appearances', { projectId, id }),
 } as const;

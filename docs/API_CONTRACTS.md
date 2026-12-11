@@ -584,3 +584,16 @@ pelo id.
 | `entity_asset_link` / `entity_asset_unlink({ projectId, id, assetId })`                      | `EntityAttachments`    | Liga ou desliga um arquivo da ficha.                                                                                          |
 | `entity_set_image({ projectId, id, assetId })`                                               | `EntitySheet`          | Imagem principal (só imagem viva do acervo); nulo tira. Não entra no histórico.                                               |
 | `entity_set_tags({ projectId, id, tags })`                                                   | `EntitySheet`          | Tags da ficha. Não entram no histórico; duplicar copia.                                                                       |
+
+### Busca e participação nas cenas (FASE 2, etapa 2.7)
+
+Tipos novos: `SearchKind`, `SnippetPart`, `SearchTarget` (por `kind`: `node` com `bookId`,
+`nodeId`, `nodeKind`; `entity` e `relationship` com `entityId`, `categoryId`, `group`; `note` com
+`noteId`), `SearchHit`, `SceneCast`, `Appearance`.
+
+| Comando                                                        | Devolve        | Efeito                                                                                                                   |
+| -------------------------------------------------------------- | -------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `project_search({ projectId, query })`                         | `SearchHit[]`  | Até 200 caracteres; sem palavras, lista vazia (a tela só busca a partir de 2 letras). Até 50, sem a lixeira, com trecho. |
+| `scene_cast({ projectId, nodeId })`                            | `SceneCast`    | Fichas ligadas ao capítulo ou cena e as citadas no texto salvo (nome ou apelido) que ainda não estão ligadas.            |
+| `scene_link` / `scene_unlink({ projectId, nodeId, entityId })` | `SceneCast`    | Liga ou desliga uma ficha viva de um capítulo ou cena vivo (`NOT_FOUND` se um dos dois não existe ou está na lixeira).   |
+| `entity_appearances({ projectId, id })`                        | `Appearance[]` | Capítulos e cenas ligados à ficha, na ordem do manuscrito.                                                               |
