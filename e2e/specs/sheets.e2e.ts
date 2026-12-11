@@ -43,7 +43,7 @@ async function createSheet(name: string): Promise<void> {
   const input = $('input[aria-label="Nome da nova ficha"]');
   await input.waitForDisplayed();
   await input.setValue(name);
-  await $('main').$('button=Criar').click();
+  await $('main').$('button=Criar ficha').click();
   await expect(sheet(name)).toBeDisplayed();
 }
 

@@ -52,25 +52,28 @@ function ChangeRow({
       </p>
       <div className="flex min-w-0 flex-col gap-1">
         <p className="font-medium text-foreground">{target}</p>
-        <p className="text-[0.8125rem] break-words text-muted-foreground">
-          <span className="text-[0.6875rem] tracking-[0.1em] uppercase">
-            {t('sheets.historyDialog.before')}
-          </span>{' '}
-          <span className="line-clamp-3">{valueText(shape, change.oldValue, entities)}</span>
-        </p>
-        <p className="text-[0.8125rem] break-words text-foreground">
-          <span className="text-[0.6875rem] tracking-[0.1em] text-muted-foreground uppercase">
-            {t('sheets.historyDialog.after')}
-          </span>{' '}
-          <span className="line-clamp-3">{valueText(shape, change.newValue, entities)}</span>
-        </p>
+        <div className="grid grid-cols-2 gap-x-5 text-[0.8125rem]">
+          <p className="break-words text-muted-foreground">
+            <span className="block text-[0.6875rem] tracking-[0.1em] uppercase">
+              {t('sheets.historyDialog.before')}
+            </span>{' '}
+            <span className="line-clamp-3">{valueText(shape, change.oldValue, entities)}</span>
+          </p>
+          <p className="break-words text-foreground">
+            <span className="block text-[0.6875rem] tracking-[0.1em] text-muted-foreground uppercase">
+              {t('sheets.historyDialog.after')}
+            </span>{' '}
+            <span className="line-clamp-3">{valueText(shape, change.newValue, entities)}</span>
+          </p>
+        </div>
         {restore.isError ? (
           <ErrorState error={restore.error} title={t('sheets.historyDialog.restoreError')} />
         ) : null}
       </div>
       <Button
-        variant="outline"
+        variant="ghost"
         size="sm"
+        className="-mt-1 text-muted-foreground hover:text-foreground"
         disabled={restore.isPending}
         aria-label={t('sheets.historyDialog.restoreItem', { target })}
         onClick={() => {

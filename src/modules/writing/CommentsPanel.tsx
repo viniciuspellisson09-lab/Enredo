@@ -144,8 +144,8 @@ function CommentItem({
       <article
         aria-label={isNote ? t('writing.comments.noteLabel') : t('writing.comments.commentLabel')}
         className={cn(
-          'flex flex-col gap-1.5 rounded-md border px-3 py-2.5 text-[0.8125rem]',
-          current ? 'border-primary bg-card' : 'border-border bg-card/60',
+          'flex flex-col gap-1.5 border-l-2 py-1 pl-3 text-[0.8125rem]',
+          current ? 'border-primary' : 'border-border',
         )}
       >
         {isNote ? (
@@ -396,7 +396,7 @@ export function CommentsPanel({
 
       <div className="flex flex-col gap-3 px-4 pb-3">
         {draft ? (
-          <div className="flex flex-col gap-1.5 rounded-md border border-primary bg-card p-3">
+          <div className="flex flex-col gap-1.5 border-l-2 border-primary py-1 pl-3">
             <p className="line-clamp-3 text-xs text-muted-foreground italic">“{draft.quote}”</p>
             <CommentForm
               label={t('writing.comments.form.commentLabel')}
@@ -413,7 +413,7 @@ export function CommentsPanel({
             />
           </div>
         ) : writingNote ? (
-          <div className="rounded-md border border-primary bg-card p-3">
+          <div className="border-l-2 border-primary py-1 pl-3">
             <CommentForm
               label={t('writing.comments.form.noteLabel')}
               submitLabel={t('writing.comments.form.addNote')}

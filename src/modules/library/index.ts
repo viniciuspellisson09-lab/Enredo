@@ -1,5 +1,3 @@
-import { LibraryBig } from 'lucide-react';
-
 import type { ModuleDefinition } from '@/shared/navigation';
 
 export { DeleteProjectDialog } from './DeleteProjectDialog';
@@ -20,6 +18,5 @@ export const libraryModule: ModuleDefinition = {
   labelKey: 'nav.library',
   // Um projeto aberto continua dentro da Biblioteca.
   alsoActiveUnder: '/projects',
-  icon: LibraryBig,
   placement: 'primary',
 };

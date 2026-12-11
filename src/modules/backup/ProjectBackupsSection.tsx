@@ -1,4 +1,4 @@
-import { Archive, CircleCheck, FolderOpen, RotateCcw } from 'lucide-react';
+import { CircleCheck, FolderOpen } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -39,7 +39,6 @@ function BackupItem({
   const when = moment(backup);
   return (
     <li data-backup-file={backup.fileName} className="flex items-center gap-4 px-1 py-3">
-      <Archive aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <div className="flex flex-wrap items-center gap-2">
           <span className="font-medium text-foreground">{when}</span>
@@ -50,13 +49,13 @@ function BackupItem({
         </span>
       </div>
       <Button
-        variant="outline"
+        variant="ghost"
         size="sm"
+        className="text-muted-foreground hover:text-foreground"
         disabled={checking}
         aria-label={t('backup.project.restoreOf', { when })}
         onClick={onRestore}
       >
-        <RotateCcw aria-hidden="true" />
         {checking ? t('backup.project.checking') : t('backup.project.restore')}
       </Button>
     </li>

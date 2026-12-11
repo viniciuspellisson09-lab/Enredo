@@ -4,7 +4,6 @@ import { useTranslation } from 'react-i18next';
 
 import { BackupSettingsSection } from '@/modules/backup';
 import { Page, PageHeader } from '@/shared/ui/page';
-import { Separator } from '@/shared/ui/separator';
 
 import { AppearanceSection } from './AppearanceSection';
 import { DiagnosticsSection } from './DiagnosticsSection';
@@ -24,9 +23,7 @@ export function SettingsPage() {
     <Page>
       <PageHeader title={t('settings.title')} description={t('settings.description')} />
       <AppearanceSection />
-      <Separator />
       <BackupSettingsSection />
-      <Separator />
       <DiagnosticsSection />
     </Page>
   );

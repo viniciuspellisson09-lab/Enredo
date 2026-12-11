@@ -133,7 +133,7 @@ describe('acessibilidade', () => {
     await sections.$('a=Personagens').click();
     await $('main').$('button*=Nova ficha').click();
     await $('input[aria-label="Nome da nova ficha"]').setValue('Inês');
-    await $('main').$('button=Criar').click();
+    await $('main').$('button=Criar ficha').click();
     await $('article[aria-label="Inês"]').waitForDisplayed();
     await auditBothThemes('Personagens');
 

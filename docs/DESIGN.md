@@ -1,6 +1,7 @@
 # Enredo: identidade visual e regras de interface
 
-Padrão permanente desde a FASE 2 (etapa 2.2), pedido do autor: toda tela, componente,
+Padrão permanente desde a FASE 2 (etapa 2.2), pedido do autor (princípios "anti UI slop" e, na
+revisão seguinte, as partes da taste-skill que valem para um aplicativo): toda tela, componente,
 interação e recurso novo segue estas regras. Não é um ajuste único. Na dúvida entre enfeitar e
 deixar quieto, deixar quieto.
 
@@ -43,7 +44,8 @@ e subtítulo em itálico da serifa, não em etiqueta.
 
 ## Forma
 
-- Raio de `0.25rem`. Nada de pílulas e cartões muito arredondados.
+- Uma escala só de cantos: 2 px (`rounded-sm`) e 4 px (`rounded-md`/`rounded-lg`). Nada de pílulas e
+  cartões muito arredondados.
 - **Listas são linhas com fio**, não grades de cartões: Biblioteca, livros, lixeira, backups,
   fichas. A linha inteira é clicável quando abre algo.
 - **Cabeça de seção** (`PageSection`): versal pequeno sobre um fio da cor do texto, ações à
@@ -52,8 +54,15 @@ e subtítulo em itálico da serifa, não em etiqueta.
 - **Avisos**: fio à esquerda (lacre para atenção, cinza para informação), sem caixa colorida.
 - **Controles silenciosos** nas fichas: o campo parece texto até receber o cursor; borda só no
   foco ou na passagem do ponteiro. Listas de escolha sem o botão cinza do sistema.
-- Ícones só onde ajudam a reconhecer uma ação (histórico, menu, restaurar). Nunca um ícone em
-  cada linha só para preencher.
+- Ícones só onde ajudam a reconhecer uma ação (histórico, menu, ocultar). Nunca um ícone em
+  cada linha só para preencher, e nenhum na navegação: ela é um índice de palavras.
+- **Ação repetida em cada linha** (restaurar um backup, voltar um valor do histórico): botão
+  fantasma em cinza, que só ganha cor na passagem do ponteiro. Um botão com contorno ou cheio por
+  linha vira ruído.
+- Botões respondem ao clique descendo 1 px; mudança de cor na passagem do ponteiro.
+- Texto de botão é verbo com objeto quando o contexto não diz o objeto ("Criar ficha"). Em um
+  diálogo cujo título já diz o que se cria, basta o verbo.
+- Sem separadores soltos entre seções: o fio da cabeça de seção já separa.
 
 ## Movimento
 

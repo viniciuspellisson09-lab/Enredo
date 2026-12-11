@@ -630,7 +630,7 @@ export const ptBR = {
     create: 'Nova ficha',
     createLabel: 'Nome da nova ficha',
     createPlaceholder: 'Nome',
-    createSubmit: 'Criar',
+    createSubmit: 'Criar ficha',
     filterLabel: 'Filtrar fichas',
     filterPlaceholder: 'Filtrar por nome ou apelido',
     noMatches: 'Nenhuma ficha com esse nome.',

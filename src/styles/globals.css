@@ -79,10 +79,11 @@
   --font-serif: 'Literata Variable', Georgia, Cambria, 'Times New Roman', serif;
   --font-mono: ui-monospace, 'Cascadia Mono', 'Consolas', monospace;
 
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
+  /* Uma escala só, pequena: 2 px para marcas e foco, 4 px para controles e painéis. */
+  --radius-sm: calc(var(--radius) / 2);
+  --radius-md: var(--radius);
   --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
+  --radius-xl: calc(var(--radius) * 1.5);
 
   --color-background: var(--background);
   --color-foreground: var(--foreground);

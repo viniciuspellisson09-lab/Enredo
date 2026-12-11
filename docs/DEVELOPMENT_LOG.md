@@ -795,3 +795,13 @@ pedido.
 **Problemas conhecidos.** Valores de escolha fora do modelo aparecem com o identificador da
 opção, porque a opção removida não vem junto. Datas sem calendário próprio até a etapa 2.5;
 campos de imagem só com aviso até a 2.6. Instalador do CI: 5.633.364 bytes.
+
+### Etapa 2.2, revisão de design (2026-12-11)
+
+Pedido do autor: revisar a interface com a taste-skill. A skill é feita para sites de empresas
+(heróis, fotos, seções de uma tela), então só valeram as regras de sistema: uma escala de cantos
+(2 e 4 px), botões que descem 1 px ao clique, um só visual de link (a navegação perdeu os ícones),
+ações repetidas por linha em botão fantasma (histórico de fichas, backups), comentários com fio
+lateral no lugar de caixa, "Criar ficha" no lugar de "Criar", Configurações sem separadores a
+mais. Regras acrescentadas a `docs/DESIGN.md`. Linux: 286 testes de interface e 11 roteiros E2E
+(acessibilidade nos dois temas) passaram.

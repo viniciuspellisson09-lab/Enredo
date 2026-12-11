@@ -24,7 +24,6 @@ const itemClasses = cn(
 
 function NavItem({ module }: { module: ModuleDefinition }) {
   const { t } = useTranslation();
-  const Icon = module.icon;
   const pathname = useLocation({ select: (location) => location.pathname });
   const active =
     pathname === module.to ||
@@ -37,7 +36,6 @@ function NavItem({ module }: { module: ModuleDefinition }) {
         {...(active ? { 'aria-current': 'page' as const } : {})}
         className={itemClasses}
       >
-        <Icon aria-hidden="true" className="size-4 shrink-0 opacity-70" />
         <span className="truncate">{t(module.labelKey)}</span>
       </Link>
     </li>
