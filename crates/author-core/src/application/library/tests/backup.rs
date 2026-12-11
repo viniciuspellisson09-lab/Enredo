@@ -622,3 +622,155 @@ async fn opening_a_project_removes_only_old_leftover_copies() {
     assert!(!old.exists());
     assert!(recent.exists());
 }
+
+#[tokio::test]
+async fn the_world_of_a_project_survives_a_backup_and_restore() {
+    use crate::application::files::IncomingFile;
+    use crate::domain::calendar::DateParts;
+    use crate::domain::cover::tests::png;
+    use crate::domain::note::{LinkTarget, NoteFields};
+    use crate::domain::relationship::NewRelationship;
+    use crate::domain::timeline::EventDatesInput;
+
+    let fixture = Fixture::new().await;
+    let library = &fixture.library;
+    let original = library.create(details("Ilha", "", "")).await.unwrap();
+    let scene = write_scene(library, &original.id, "Chegada", "Inês viu o farol.").await;
+    let sheets = library.sheets(&original.id).await.unwrap();
+    let ines = sheets
+        .create_entity("category-character", "Inês")
+        .await
+        .unwrap();
+    sheets
+        .set_tags(&ines.id, &[String::from("família")])
+        .await
+        .unwrap();
+    let farol = sheets
+        .create_entity("category-place", "Farol")
+        .await
+        .unwrap();
+    let types = sheets.relationship_types().await.unwrap();
+    sheets
+        .create_relationship(
+            &ines.id,
+            NewRelationship {
+                type_id: types[0].id.clone(),
+                source_id: ines.id.clone(),
+                target_id: farol.id.clone(),
+                state: String::from("guardiã"),
+                intensity: Some(3),
+            },
+        )
+        .await
+        .unwrap();
+    let storm = sheets
+        .create_entity("category-event", "A tempestade")
+        .await
+        .unwrap();
+    let date = DateParts {
+        calendar_id: None,
+        era: None,
+        year: 1890,
+        month: Some(5),
+        day: Some(12),
+        hour: None,
+        minute: None,
+    };
+    sheets
+        .set_event_dates(
+            &storm.id,
+            EventDatesInput {
+                start: Some(date.clone()),
+                end: None,
+            },
+        )
+        .await
+        .unwrap();
+    sheets.link_scene(&scene, &ines.id).await.unwrap();
+    let notes = library.notes(&original.id).await.unwrap();
+    let note = notes
+        .create(
+            &NoteFields {
+                title: String::from("Faróis da costa"),
+                category: String::from("Pesquisa"),
+            },
+            Some(&LinkTarget {
+                entity_id: Some(farol.id.clone()),
+                node_id: None,
+            }),
+        )
+        .await
+        .unwrap();
+    let files = library.files(&original.id).await.unwrap();
+    let report = files
+        .import(
+            vec![IncomingFile::Bytes {
+                name: String::from("mapa.png"),
+                bytes: Ok(png(4, 3)),
+            }],
+            None,
+        )
+        .await
+        .unwrap();
+    let map = report.imported[0].clone();
+    notes.attach(&note.summary.id, &map.id).await.unwrap();
+    // O índice da busca já existe no original.
+    assert_eq!(
+        library
+            .search(&original.id)
+            .await
+            .unwrap()
+            .search("farol")
+            .await
+            .unwrap()
+            .len(),
+        2
+    );
+
+    let backup = library.create_backup(&original.id).await.unwrap();
+    let token = fixture.token_for(&backup.file_name).await;
+    let restored = library
+        .restore_backup(&token, "Ilha restaurada")
+        .await
+        .unwrap();
+
+    let sheets = library.sheets(&restored.id).await.unwrap();
+    let sheet = sheets.entity(&ines.id).await.unwrap();
+    assert_eq!(sheet.tags, ["família"]);
+    let relations = sheets.entity_relationships(&ines.id).await.unwrap();
+    assert_eq!(relations.len(), 1);
+    assert_eq!(relations[0].state, "guardiã");
+    let timeline = sheets.timeline(None).await.unwrap();
+    assert_eq!(timeline.events.len(), 1);
+    assert_eq!(timeline.events[0].name, "A tempestade");
+    assert_eq!(
+        sheets.appearances(&ines.id).await.unwrap()[0].node_id,
+        scene
+    );
+    let notes = library.notes(&restored.id).await.unwrap();
+    let restored_note = notes.note(&note.summary.id).await.unwrap();
+    assert_eq!(restored_note.attachments.len(), 1);
+    assert_eq!(restored_note.links.len(), 1);
+    let files = library.files(&restored.id).await.unwrap();
+    let (bytes, _) = files.bytes(&map.id).await.unwrap();
+    assert_eq!(bytes, png(4, 3));
+    // A busca funciona no restaurado (o índice vem junto ou é refeito).
+    let hits = library
+        .search(&restored.id)
+        .await
+        .unwrap()
+        .search("farol")
+        .await
+        .unwrap();
+    let mut titles: Vec<String> = hits.into_iter().map(|hit| hit.title).collect();
+    titles.sort();
+    assert_eq!(titles, ["Chegada", "Farol"]);
+    let notes_found = library
+        .search(&restored.id)
+        .await
+        .unwrap()
+        .search("costa")
+        .await
+        .unwrap();
+    assert_eq!(notes_found[0].title, "Faróis da costa");
+}

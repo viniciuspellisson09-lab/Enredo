@@ -956,3 +956,84 @@ seção "Aparece em" na ficha.
 destaca o achado dentro do editor ao abrir o texto. Sugestões de fichas vêm do texto salvo (o que
 acabou de ser digitado entra no próximo salvamento automático). Um índice muito grande é montado
 na primeira busca depois da atualização, de 200 em 200 itens.
+
+## FASE 2, etapa 2.8: fechamento (2026-12-11)
+
+**Desempenho.** `tests/performance.rs` ganhou o mundo sintético do plano (1.000 personagens com
+resumo e apelido, 2.000 acontecimentos datados, 5.000 relações, 1.000.000 de palavras em 200
+cenas, cada personagem numa cena) e `performance.e2e.ts` mede na tela, com 1.000 personagens e
+2.000 acontecimentos criados pelos comandos do núcleo. Números no Linux (núcleo em `--release`;
+tela com o build de depuração):
+
+| Medição                                             | Núcleo    | Tela                              | Meta     |
+| --------------------------------------------------- | --------- | --------------------------------- | -------- |
+| Abrir ficha (ficha, relações, "Aparece em")         | 3,4 ms    | 105 ms                            | 150 ms   |
+| Listar 1.000 fichas com filtro                      | 15 ms     | 15 ms                             | 200 ms   |
+| Cronologia com 2.000 acontecimentos                 | 25 ms     | 219 ms                            | 300 ms   |
+| Busca de um nome / de um começo de palavra comum    | 1 / 46 ms | 234 ms (com a pausa de digitação) | 300 ms   |
+| Painel "Nesta cena" com 3.000 fichas                | 41 ms     | -                                 | 150 ms   |
+| Gravar uma ficha enquanto o índice é montado        | 57 ms     | -                                 | 300 ms   |
+| Backup do projeto (16,4 MB)                         | 1,9 s     | -                                 | 15 s     |
+| Montar o índice inteiro (uma vez, em segundo plano) | 6,6 s     | -                                 | sem meta |
+
+**Corrigido pelas medições.** (1) Montar o mundo sintético levava 8,5 minutos: cada ligação de
+ficha a cena calculava as sugestões comparando o texto inteiro, caractere a caractere, com cada
+nome (cerca de 0,5 s por ligação com 3.000 fichas). Agora o texto vira um índice de palavras uma
+vez só, e cada nome é procurado pelas suas palavras (40 ms). (2) A primeira busca depois de
+atualizar um projeto grande montava o índice inteiro de uma vez (cerca de 4 s, segurando o
+banco). Agora a casca põe o índice em dia em segundo plano ao abrir o projeto, em lotes curtos
+com pausa, e um salvamento no meio da montagem leva 57 ms.
+
+**Segurança.** Revisados os comandos da fase: todos recebem ids, conferidos no banco do projeto
+aberto; nenhum recebe caminho. Documentos abrem fora do Enredo só se forem do grupo documento e
+com o nome guardado no padrão `<sha256>.<extensão>`; links, só `http` e `https`, conferidos de
+novo ao abrir. A consulta da busca só leva palavras entre aspas (nada de sintaxe FTS5 vinda do
+autor). A interface não usa HTML cru. CSP sem mudança desde a 2.6 (`media-src blob:`). A
+capacidade da janela continua sem permissões de plugins. `cargo deny`: sem alertas.
+`pnpm audit --prod`: sem alertas; os 18 alertas restantes são de ferramentas de teste
+(WebdriverIO, mocha).
+
+**Acessibilidade.** Entraram na auditoria a ficha com "Aparece em", o histórico da ficha e a
+escolha de arquivo do acervo; com a busca e o painel de fichas da 2.7, todas as telas e diálogos
+da fase passam nos dois temas.
+
+**Backup.** Teste novo do núcleo: um projeto com fichas, tags, relação, acontecimento datado,
+ligação a cena, nota ligada e com anexo, e um arquivo do acervo volta inteiro de um backup,
+inclusive a busca.
+
+| Verificação                                      | Onde   | Resultado                |
+| ------------------------------------------------ | ------ | ------------------------ |
+| `cargo test --workspace`                         | Linux  | Passaram (258 do núcleo) |
+| Medições do núcleo (`--release --ignored`)       | Linux  | Passaram (4)             |
+| clippy (workspace e `x86_64-pc-windows-gnu`)     | Linux  | Sem avisos               |
+| `cargo fmt`, `cargo deny check`                  | Linux  | Passaram                 |
+| `pnpm format:check`, `lint`, `typecheck`, `test` | Linux  | Passaram (342)           |
+| E2E (todos os roteiros)                          | Linux  | E2E_FULL                 |
+| CI em Linux e Windows                            | GitHub | A conferir               |
+
+## Relatório da FASE 2
+
+**Entregue.** Motor de fichas com 19 categorias prontas (Personagem e 18 do Mundo, cada uma com
+seções e campos próprios), campos tipados, histórico por campo, lixeira e duplicação; categorias,
+modelos e campos do autor; relações com tipos prontos e próprios, direção, estado e evolução;
+cronologia com calendários próprios (eras, meses, bissexto), períodos, participantes e avisos;
+notas com texto, categorias, tags, links e anexos; acervo de arquivos com pastas, tags, conferência
+do conteúdo e sem duplicatas; fichas ligadas a capítulos e cenas, com sugestões e "Aparece em";
+busca do projeto inteiro (Ctrl+K). Critérios de aceitação em `ROADMAP.md`.
+
+**Banco.** Projeto: migrações `project/0010` a `0015`, todas com teste de atualização a partir da
+versão anterior com dados. O formato do backup `.enredo` não mudou.
+
+**Números.** 258 testes da biblioteca do núcleo e os de integração, 342 de interface, 14 roteiros
+de ponta a ponta no Linux.
+
+**Pendente de conferência manual.** Escolher arquivos e capas no seletor do Windows; instalar em
+Windows 10.
+
+**Problemas conhecidos.** A busca procura palavras (sem trechos exatos entre aspas) e não destaca
+o achado dentro do editor. O acervo carrega a imagem inteira de cada arquivo na lista (sem
+miniaturas reduzidas). Arrastar arquivos para a janela fica para depois. A cronologia mostra os
+2.000 acontecimentos de uma vez (219 ms no Linux); com muito mais, pode pedir uma lista virtual.
+
+**Próximo passo.** Plano da FASE 3 (Organização: linhas do tempo, quadros, estrutura narrativa),
+para aprovação antes de qualquer código.

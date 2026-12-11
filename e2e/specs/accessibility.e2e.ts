@@ -196,6 +196,24 @@ describe('acessibilidade', () => {
     await $('aside[aria-labelledby="cena-titulo"] button[aria-label="Ligar Inês"]').click();
     await $('aside[aria-labelledby="cena-titulo"] ul[aria-label="Ligadas"]').waitForDisplayed();
 
+    // A ficha com "Aparece em", o histórico dela e a escolha de arquivo do acervo.
+    await sections.$('a=Personagens').click();
+    await $('//main//li/button[contains(., "Inês")]').click();
+    const ines = $('article[aria-label="Inês"]');
+    await ines.waitForDisplayed();
+    await ines.$('ol[aria-label="Capítulos e cenas com Inês"]').waitForDisplayed();
+    await auditBothThemes('Ficha com "Aparece em"');
+    await ines.$('button=Histórico').click();
+    await dialog().waitForDisplayed();
+    await auditBothThemes('Histórico da ficha (diálogo)');
+    await browser.keys(['Escape']);
+    await dialog().waitForExist({ reverse: true });
+    await ines.$('button*=Anexar arquivo').click();
+    await dialog().waitForDisplayed();
+    await auditBothThemes('Escolher arquivo do acervo (diálogo)');
+    await browser.keys(['Escape']);
+    await dialog().waitForExist({ reverse: true });
+
     await sections.$('a=Arquivos').click();
     await expect($('main')).toHaveText(expect.stringContaining('O acervo ainda está vazio.'));
     await auditBothThemes('Arquivos');

@@ -1,15 +1,18 @@
 /**
- * Medição na tela: abrir um texto de 5.000 palavras (meta: menos de 300 ms,
- * plano da FASE 1, seção 11). O texto é sintético e entra pelo próprio
- * editor, que o salva como se o autor tivesse escrito.
+ * Medições na tela. FASE 1 (plano, seção 11): abrir um texto de 5.000
+ * palavras em menos de 300 ms. FASE 2 (plano, seção 14), com 1.000
+ * personagens e 2.000 acontecimentos: abrir ficha, filtrar a lista, a
+ * cronologia e a busca. O texto entra pelo próprio editor; as fichas, pelos
+ * comandos do núcleo chamados da página (só para montar os dados).
  *
- * O tempo é medido dentro da página, do clique na estrutura até o editor
- * mostrar a última palavra, sem o atraso do WebDriver.
+ * O tempo é medido dentro da página, da ação até a tela mostrar o resultado,
+ * sem o atraso do WebDriver.
  */
 import { $, browser, expect } from '@wdio/globals';
 
 const LAST_WORD = 'fimdotextosintetico';
 const dialog = () => $('[role="dialog"]');
+const projectNav = () => $('ul[aria-label="Seções do projeto"]');
 const structureNav = () => $('nav[aria-label="Estrutura do livro"]');
 const editor = (title: string) => $(`[role="textbox"][aria-label="Texto de ${title}"]`);
 
@@ -112,5 +115,217 @@ describe('desempenho na tela', () => {
       `MEDIÇÃO | abrir texto de 5.000 palavras (tela) | ${median.toFixed(1)} ms | meta 300 ms | rodadas: ${times.map((time) => time.toFixed(0)).join(', ')}`,
     );
     expect(median).toBeLessThan(300);
+  });
+});
+
+/** Chama um comando do núcleo pela página (só para montar dados de medição). */
+async function seed(projectId: string, calls: { command: string; args: object }[]): Promise<void> {
+  // Em blocos: cada `execute` tem tempo limite.
+  for (let start = 0; start < calls.length; start += 250) {
+    await browser.execute(
+      async (id, chunk) => {
+        const invoke = (
+          window as unknown as {
+            __TAURI_INTERNALS__: { invoke: (command: string, args: object) => Promise<unknown> };
+          }
+        ).__TAURI_INTERNALS__.invoke;
+        for (const call of chunk) await invoke(call.command, { projectId: id, ...call.args });
+      },
+      projectId,
+      calls.slice(start, start + 250),
+    );
+  }
+}
+
+/** Mede, na página, de `act` até `done` ser verdadeiro (mediana de 5). */
+async function measure(name: string, goal: number, act: () => Promise<number>): Promise<void> {
+  const times: number[] = [];
+  for (let round = 0; round < 5; round += 1) times.push(await act());
+  times.sort((left, right) => left - right);
+  const median = times[2] ?? Number.POSITIVE_INFINITY;
+  console.log(
+    `MEDIÇÃO | ${name} (tela) | ${median.toFixed(1)} ms | meta ${String(goal)} ms | rodadas: ${times.map((time) => time.toFixed(0)).join(', ')}`,
+  );
+  expect(median).toBeLessThan(goal);
+}
+
+const pad = (number: number) => String(number).padStart(4, '0');
+
+describe('desempenho na tela: mundo grande', () => {
+  it('prepara 1.000 personagens e 2.000 acontecimentos datados', async () => {
+    await $('a=Biblioteca').click();
+    await $('main').$('button*=Novo projeto').click();
+    await submitDialog({ name: 'Mundo sintético' });
+    await $('//li[@data-project-id][.//a[normalize-space()="Mundo sintético"]]//h3//a').click();
+    await $('button=Criar o primeiro livro').waitForDisplayed();
+    const projectId = (await browser.getUrl()).split('/projects/')[1]?.split(/[/?#]/)[0] ?? '';
+    expect(projectId).not.toBe('');
+
+    await seed(
+      projectId,
+      Array.from({ length: 1_000 }, (_, index) => ({
+        command: 'entity_create',
+        args: { categoryId: 'category-character', name: `Pessoa ${pad(index)}` },
+      })),
+    );
+    const events: { command: string; args: object }[] = [];
+    for (let index = 0; index < 2_000; index += 1) {
+      events.push({
+        command: 'entity_create',
+        args: { categoryId: 'category-event', name: `Acontecimento ${pad(index)}` },
+      });
+    }
+    await seed(projectId, events);
+    const ids = await browser.execute(async (id) => {
+      const invoke = (
+        window as unknown as {
+          __TAURI_INTERNALS__: { invoke: (command: string, args: object) => Promise<unknown> };
+        }
+      ).__TAURI_INTERNALS__.invoke;
+      const all = (await invoke('entities_list', {
+        projectId: id,
+        categoryId: 'category-event',
+      })) as { id: string }[];
+      return all.map((event) => event.id);
+    }, projectId);
+    expect(ids).toHaveLength(2_000);
+    await seed(
+      projectId,
+      ids.map((entityId, index) => ({
+        command: 'event_set_dates',
+        args: {
+          entityId,
+          dates: {
+            start: { year: 1800 + (index % 200), month: 1 + (index % 12), day: 1 + (index % 28) },
+            end: null,
+          },
+        },
+      })),
+    );
+    // A primeira busca monta o índice das fichas novas; as medidas vêm depois.
+    await browser.execute(async (id) => {
+      const invoke = (
+        window as unknown as {
+          __TAURI_INTERNALS__: { invoke: (command: string, args: object) => Promise<unknown> };
+        }
+      ).__TAURI_INTERNALS__.invoke;
+      await invoke('project_search', { projectId: id, query: 'Pessoa' });
+    }, projectId);
+    await projectNav().$('a=Personagens').click();
+    await $('button*=Pessoa 0999').waitForExist();
+  });
+
+  it('abre uma ficha em menos de 150 ms', async () => {
+    let round = 0;
+    await measure('abrir ficha com 1.000 fichas na lista', 150, async () => {
+      round += 1;
+      const name = `Pessoa ${pad(round * 100)}`;
+      return browser.execute(async (label) => {
+        const button = Array.from(document.querySelectorAll('main li button')).find((item) =>
+          item.textContent.includes(label),
+        ) as HTMLButtonElement | undefined;
+        if (!button) throw new Error(`ficha ${label} não encontrada`);
+        const started = performance.now();
+        button.click();
+        await new Promise<void>((resolve) => {
+          const check = () => {
+            const sheet = document.querySelector(`article[aria-label="${label}"]`);
+            if (sheet?.querySelector('h3')) resolve();
+            else requestAnimationFrame(check);
+          };
+          check();
+        });
+        return performance.now() - started;
+      }, name);
+    });
+  });
+
+  it('filtra a lista de 1.000 fichas em menos de 200 ms', async () => {
+    const filters = ['Pessoa 05', 'Pessoa 0', 'Pessoa 07', 'Pessoa 0', 'Pessoa 03'];
+    let round = 0;
+    await measure('filtrar 1.000 fichas', 200, async () => {
+      const text = filters[round] ?? '';
+      round += 1;
+      return browser.execute(async (value) => {
+        const input = document.querySelector<HTMLInputElement>(
+          'input[aria-label="Filtrar fichas"]',
+        );
+        if (!input) throw new Error('filtro não encontrado');
+        const expected = value === 'Pessoa 0' ? 1000 : 100;
+        const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
+        const started = performance.now();
+        setter?.call(input, value);
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+        await new Promise<void>((resolve) => {
+          const check = () => {
+            if (document.querySelectorAll('main li button').length === expected) resolve();
+            else requestAnimationFrame(check);
+          };
+          check();
+        });
+        return performance.now() - started;
+      }, text);
+    });
+  });
+
+  it('mostra a cronologia de 2.000 acontecimentos em menos de 300 ms', async () => {
+    await measure('cronologia com 2.000 acontecimentos', 300, async () => {
+      await projectNav().$('a=Personagens').click();
+      await $('input[aria-label="Filtrar fichas"]').waitForExist();
+      return browser.execute(async () => {
+        const link = Array.from(
+          document.querySelectorAll<HTMLAnchorElement>('ul[aria-label="Seções do projeto"] a'),
+        ).find((anchor) => anchor.textContent === 'Cronologia');
+        if (!link) throw new Error('Cronologia não encontrada');
+        const started = performance.now();
+        link.click();
+        await new Promise<void>((resolve) => {
+          const check = () => {
+            const list = document.querySelector('ol[aria-label="Acontecimentos em ordem"]');
+            if (list && list.querySelectorAll('article').length === 2000) resolve();
+            else requestAnimationFrame(check);
+          };
+          check();
+        });
+        return performance.now() - started;
+      });
+    });
+  });
+
+  it('a busca responde em menos de 300 ms, contando a pausa da digitação', async () => {
+    let round = 0;
+    await measure('busca com 3.000 fichas (com a pausa de digitação)', 300, async () => {
+      round += 1;
+      await $('body').click();
+      await browser.keys(['Control', 'k']);
+      await $('[role="dialog"] input[aria-label="O que procurar"]').waitForDisplayed();
+      const took = await browser.execute(
+        async (value) => {
+          const input = document.querySelector<HTMLInputElement>(
+            '[role="dialog"] input[aria-label="O que procurar"]',
+          );
+          if (!input) throw new Error('busca não encontrada');
+          const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
+          const started = performance.now();
+          setter?.call(input, value);
+          input.dispatchEvent(new Event('input', { bubbles: true }));
+          await new Promise<void>((resolve) => {
+            const check = () => {
+              const option = Array.from(document.querySelectorAll('[role="option"]')).find((item) =>
+                item.textContent.includes(value),
+              );
+              if (option) resolve();
+              else requestAnimationFrame(check);
+            };
+            check();
+          });
+          return performance.now() - started;
+        },
+        `Acontecimento ${pad(round * 300)}`,
+      );
+      await browser.keys(['Escape']);
+      await $('[role="dialog"]').waitForExist({ reverse: true });
+      return took;
+    });
   });
 });

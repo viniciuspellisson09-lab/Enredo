@@ -11,6 +11,7 @@
 //! refaz o índice inteiro a partir dos dados.
 
 use std::sync::Arc;
+use std::time::{Duration, Instant};
 
 use sqlx::{Sqlite, SqliteConnection, Transaction};
 
@@ -23,6 +24,13 @@ use crate::infrastructure::search_store as store;
 
 /// Itens refeitos por rodada ao atualizar o índice.
 const REFRESH_BATCH: i64 = 200;
+
+/// Tempo máximo de uma rodada (o que sobra fica para a próxima).
+const REFRESH_SLICE: Duration = Duration::from_millis(50);
+
+/// Pausa entre rodadas em segundo plano. Maior que as primeiras esperas do
+/// SQLite por um banco ocupado, para que um salvamento entre logo.
+const BACKGROUND_PAUSE: Duration = Duration::from_millis(30);
 
 /// Candidatos lidos do índice antes de tirar o que está na lixeira.
 const CANDIDATES: i64 = 200;
@@ -40,24 +48,46 @@ impl ProjectSearch {
         Ok(self.database.pool().begin_with("BEGIN IMMEDIATE").await?)
     }
 
-    /// Refaz no índice o que mudou desde a última busca.
+    /// Refaz no índice o que mudou desde a última busca, em lotes curtos
+    /// (até [`REFRESH_BATCH`] itens ou [`REFRESH_SLICE`] de trabalho), cada
+    /// um na sua transação: montar o índice de um projeto grande não segura o
+    /// banco, e um salvamento entra entre dois lotes.
     pub async fn refresh(&self) -> CoreResult<()> {
-        let mut tx = self.write().await?;
+        self.refresh_paced(None).await
+    }
+
+    /// Como [`Self::refresh`], com uma pausa entre os lotes, para rodar em
+    /// segundo plano (ao abrir o projeto): quem espera para gravar entra na
+    /// pausa, em vez de disputar o banco com a montagem do índice.
+    pub async fn refresh_in_background(&self) -> CoreResult<()> {
+        self.refresh_paced(Some(BACKGROUND_PAUSE)).await
+    }
+
+    async fn refresh_paced(&self, pause: Option<Duration>) -> CoreResult<()> {
+        let mut first = true;
         loop {
+            if let Some(pause) = pause.filter(|_| !first) {
+                tokio::time::sleep(pause).await;
+            }
+            first = false;
+            let mut tx = self.write().await?;
             let dirty = store::dirty(&mut tx, REFRESH_BATCH).await?;
             if dirty.is_empty() {
-                break;
+                return Ok(());
             }
+            let started = Instant::now();
             for (kind, id) in dirty {
+                if started.elapsed() > REFRESH_SLICE {
+                    break;
+                }
                 match store::source_text(&mut tx, kind, &id).await? {
                     Some((title, body)) => store::put(&mut tx, kind, &id, &title, &body).await?,
                     None => store::remove(&mut tx, kind, &id).await?,
                 }
                 store::clear_dirty(&mut tx, kind, &id).await?;
             }
+            tx.commit().await?;
         }
-        tx.commit().await?;
-        Ok(())
     }
 
     /// Refaz o índice inteiro a partir dos dados.

@@ -8,7 +8,7 @@ da nova fase é aprovado.
 | ---- | ------------------------------------------------------------------------------------ | -------------------------------- |
 | 0    | Fundação: repositório, núcleo, banco, casca Tauri, interface base, testes, CI        | Concluída e aceita em 2026-12-10 |
 | 1    | Núcleo de escrita: biblioteca, livros, árvore do manuscrito, editor, versões, backup | Concluída                        |
-| 2    | Mundo: entidades, fichas, relações, notas e pesquisa, acervo de arquivos             | Em andamento: etapa 2.8          |
+| 2    | Mundo: entidades, fichas, relações, notas e pesquisa, acervo de arquivos             | Concluída                        |
 | 3    | Organização: linhas do tempo, quadros, estrutura narrativa                           | Não iniciada                     |
 | 4    | IA: adaptadores de provedores, contexto do projeto, cânone                           | Não iniciada                     |
 | 5    | Publicação: revisão, exportação e formatos de saída                                  | Não iniciada                     |
@@ -219,16 +219,16 @@ Ficam para conferência manual: escolher uma capa no seletor do Windows e instal
 Plano aprovado em 2026-12-10 (decisões em `DECISIONS.md`, "FASE 2: decisões do plano"). Trabalho
 no branch `fase-2/mundo`.
 
-| Etapa | Escopo                                                                              | Estado       |
-| ----- | ----------------------------------------------------------------------------------- | ------------ |
-| 2.1   | Motor de fichas no núcleo: categorias, modelos, fichas, valores, histórico, lixeira | Concluída    |
-| 2.2   | Telas de Personagens e Mundo, navegação do projeto                                  | Concluída    |
-| 2.3   | Personalização de categorias e modelos. Instalador para teste                       | Concluída    |
-| 2.4   | Relações entre fichas, com tipos do autor e pontos de evolução                      | Concluída    |
-| 2.5   | Linha do tempo e calendários                                                        | Concluída    |
-| 2.6   | Notas e acervo de arquivos. Instalador para teste                                   | Concluída    |
-| 2.7   | Participação nas cenas e busca do projeto (Ctrl+K)                                  | Concluída    |
-| 2.8   | Fechamento: desempenho, acessibilidade, segurança, documentação e relatório         | Não iniciada |
+| Etapa | Escopo                                                                              | Estado    |
+| ----- | ----------------------------------------------------------------------------------- | --------- |
+| 2.1   | Motor de fichas no núcleo: categorias, modelos, fichas, valores, histórico, lixeira | Concluída |
+| 2.2   | Telas de Personagens e Mundo, navegação do projeto                                  | Concluída |
+| 2.3   | Personalização de categorias e modelos. Instalador para teste                       | Concluída |
+| 2.4   | Relações entre fichas, com tipos do autor e pontos de evolução                      | Concluída |
+| 2.5   | Linha do tempo e calendários                                                        | Concluída |
+| 2.6   | Notas e acervo de arquivos. Instalador para teste                                   | Concluída |
+| 2.7   | Participação nas cenas e busca do projeto (Ctrl+K)                                  | Concluída |
+| 2.8   | Fechamento: desempenho, acessibilidade, segurança, documentação e relatório         | Concluída |
 
 ### Etapa 2.1: verificação
 
@@ -327,3 +327,39 @@ no branch `fase-2/mundo`.
 | "Aparece em" na ficha, na ordem do manuscrito, com link para o texto                    | Testes do núcleo e de interface; E2E | Passou (Linux)           |
 | Busca e painel de fichas sem violações WCAG 2.1 A e AA                                  | Auditoria axe-core                   | Passou (Linux)           |
 | CI em Linux e Windows                                                                   | GitHub Actions                       | Passou (run 48835529222) |
+
+### Etapa 2.8: verificação
+
+Projeto sintético do plano (seção 14): 1.000 personagens, 2.000 acontecimentos datados, 5.000
+relações e 1.000.000 de palavras (núcleo); 1.000 personagens e 2.000 acontecimentos (tela).
+
+| Critério                                                                         | Verificação                                                   | Resultado (Linux)                 |
+| -------------------------------------------------------------------------------- | ------------------------------------------------------------- | --------------------------------- |
+| Abrir uma ficha em menos de 150 ms                                               | Núcleo (`tests/performance.rs`) e tela (`performance.e2e.ts`) | Passou: 3,4 ms; 105 ms na tela    |
+| Listar 1.000 fichas com filtro em menos de 200 ms                                | Núcleo e tela                                                 | Passou: 15 ms; 15 ms na tela      |
+| Cronologia com 2.000 acontecimentos em menos de 300 ms                           | Núcleo e tela                                                 | Passou: 25 ms; 219 ms na tela     |
+| Pesquisa interna no projeto inteiro em menos de 300 ms                           | Núcleo e tela (com a pausa de digitação)                      | Passou: até 46 ms; 234 ms na tela |
+| Backup desse projeto em menos de 15 s                                            | Núcleo                                                        | Passou: 1,9 s (16,4 MB)           |
+| Painel "Nesta cena" e gravação durante a montagem do índice                      | Núcleo (metas próprias: 150 e 300 ms)                         | Passou: 41 ms e 57 ms             |
+| Backup e restauração levam fichas, relações, cronologia, notas, arquivos e busca | Teste do núcleo                                               | Passou                            |
+| Telas da fase sem violações WCAG 2.1 A e AA, nos dois temas                      | Auditoria axe-core (`accessibility.e2e.ts`)                   | Passou                            |
+| Revisão de segurança dos comandos da fase                                        | Revisão e testes; `cargo deny`, `pnpm audit`                  | Passou; ver `DEVELOPMENT_LOG.md`  |
+| Medições e auditoria no Windows                                                  | CI                                                            | A conferir                        |
+
+### Critérios de aceitação da FASE 2
+
+| Critério                                                                                    | Verificação                                    | Resultado                                        |
+| ------------------------------------------------------------------------------------------- | ---------------------------------------------- | ------------------------------------------------ |
+| Criar, editar, duplicar, excluir e restaurar fichas de personagens e de todas as categorias | Testes do núcleo, de interface e ponta a ponta | Passou (Linux e Windows)                         |
+| Campos, seções, categorias e modelos próprios; mudar o modelo não apaga valores             | Testes do núcleo, de interface e ponta a ponta | Passou (Linux e Windows)                         |
+| Relações com tipos prontos e próprios, direção, estado e evolução                           | Testes do núcleo, de interface e ponta a ponta | Passou (Linux e Windows)                         |
+| Acontecimentos em calendário próprio e no gregoriano, linha do tempo e avisos de conflito   | Testes do núcleo, de interface e ponta a ponta | Passou (Linux e Windows)                         |
+| Notas, arquivos e tags funcionam e vão juntos no backup                                     | Testes do núcleo, de interface e ponta a ponta | Passou (Linux e Windows)                         |
+| Ligar fichas a cenas e ver onde cada personagem aparece                                     | Testes do núcleo, de interface e ponta a ponta | Passou (Linux e Windows)                         |
+| A pesquisa interna encontra texto, fichas, relações, acontecimentos e notas                 | Testes do núcleo, de interface e ponta a ponta | Passou (Linux e Windows)                         |
+| Metas de desempenho da seção 14 do plano                                                    | Medições (etapa 2.8)                           | Passou (Linux; Windows no CI)                    |
+| Testes, CI e instalador; instalação conferida pelo autor no Windows                         | CI e teste prático no PC do autor              | CI a conferir; PC do autor: 2.3 e 2.6 conferidas |
+| Documentação atualizada                                                                     | Revisão                                        | Passou                                           |
+
+Ficam para conferência manual: escolher arquivos e capas no seletor do Windows, e instalar em
+Windows 10 (só Windows 11 foi conferido).

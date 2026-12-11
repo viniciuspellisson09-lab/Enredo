@@ -109,6 +109,8 @@ própria.** Toda leitura e escrita passa por um comando declarado, que delega ao
   (texto de cada item e manutenção do índice), `application/project_search.rs` (`ProjectSearch`:
   refaz o que os gatilhos anotaram antes de cada busca) e `application/sheets/scenes.rs` (fichas de
   um capítulo ou cena, sugestões e "Aparece em").
+  Ao abrir um projeto, a casca põe o índice em dia em segundo plano
+  (`ProjectSearch::refresh_in_background`, em lotes curtos com pausa).
 - A interface não informa caminhos. O núcleo deriva a pasta do projeto pelo `id` e recusa nomes de
   pasta fora do padrão, mesmo que venham de um catálogo adulterado.
 - `SettingsService<R: SettingsRepository>` lê e grava preferências. Um valor salvo ilegível nunca

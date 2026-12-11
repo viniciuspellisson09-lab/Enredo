@@ -17,7 +17,7 @@ sha2 = "0.10"
 sqlx = { version = "0.9", default-features = false, features = ["runtime-tokio", "sqlite", "migrate", "macros"] }
 thiserror.workspace = true
 time.workspace = true
-tokio = { version = "1", features = ["sync", "rt"] }
+tokio = { version = "1", features = ["sync", "rt", "time"] }
 tracing.workspace = true
 ts-rs = { workspace = true, optional = true }
 unicode-segmentation = "1"

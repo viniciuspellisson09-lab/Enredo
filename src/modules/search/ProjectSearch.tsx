@@ -11,7 +11,7 @@ import { Dialog, DialogContent } from '@/shared/ui/dialog';
 const GROUPS: SearchKind[] = ['node', 'entity', 'relationship', 'note'];
 /** Mesmo limite do núcleo: com ele, a lista avisa que há mais. */
 const RESULTS_MAX = 50;
-const DEBOUNCE_MS = 180;
+const DEBOUNCE_MS = 120;
 
 /** O texto digitado, só depois de uma pausa: não busca a cada tecla. */
 function useSettled(value: string): string {

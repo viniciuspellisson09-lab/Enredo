@@ -597,3 +597,6 @@ Tipos novos: `SearchKind`, `SnippetPart`, `SearchTarget` (por `kind`: `node` com
 | `scene_cast({ projectId, nodeId })`                            | `SceneCast`    | Fichas ligadas ao capítulo ou cena e as citadas no texto salvo (nome ou apelido) que ainda não estão ligadas.            |
 | `scene_link` / `scene_unlink({ projectId, nodeId, entityId })` | `SceneCast`    | Liga ou desliga uma ficha viva de um capítulo ou cena vivo (`NOT_FOUND` se um dos dois não existe ou está na lixeira).   |
 | `entity_appearances({ projectId, id })`                        | `Appearance[]` | Capítulos e cenas ligados à ficha, na ordem do manuscrito.                                                               |
+
+`project_open` também põe o índice da busca em dia em segundo plano (etapa 2.8); a resposta não
+espera por isso.

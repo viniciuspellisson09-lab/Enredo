@@ -132,6 +132,8 @@ Mudanças visíveis de cada versão. O formato segue o
 - Busca no projeto inteiro (item "Buscar" na barra lateral ou Ctrl+K): texto dos capítulos e
   cenas, fichas de todas as categorias, relações e notas, sem diferença de acentos nem de
   maiúsculas, com o trecho encontrado em destaque.
+- Projetos grandes: a busca fica pronta em segundo plano ao abrir o projeto, e ligar fichas às
+  cenas ficou mais de dez vezes mais rápido com milhares de fichas.
 - Painel "Nesta cena" no editor: liga personagens, lugares e outras fichas ao capítulo ou cena, e
   sugere as fichas citadas no texto. A ficha mostra "Aparece em", com link para cada texto.
 

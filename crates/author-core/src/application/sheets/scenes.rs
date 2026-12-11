@@ -12,7 +12,7 @@ use std::collections::HashSet;
 use sqlx::SqliteConnection;
 
 use super::{Sheets, live_entity, now};
-use crate::domain::project_search::{Appearance, SceneCast, fold, mentions, plain_text};
+use crate::domain::project_search::{Appearance, Mentions, SceneCast, plain_text};
 use crate::domain::sheet::EntitySummary;
 use crate::error::{CoreError, CoreResult};
 use crate::infrastructure::relationship_store;
@@ -50,7 +50,7 @@ async fn cast(conn: &mut SqliteConnection, node_id: &str) -> CoreResult<SceneCas
             .await?
             .into_iter()
             .collect();
-    let text = fold(&scene_text(conn, node_id).await?);
+    let text = Mentions::new(&scene_text(conn, node_id).await?);
     let entities: Vec<EntitySummary> = sheet_store::all_live_entities(conn)
         .await?
         .into_iter()
@@ -64,7 +64,7 @@ async fn cast(conn: &mut SqliteConnection, node_id: &str) -> CoreResult<SceneCas
         .filter(|entity| {
             std::iter::once(&entity.name)
                 .chain(&entity.aliases)
-                .any(|name| mentions(&text, &fold(name.trim())))
+                .any(|name| text.contains(name))
         })
         .collect();
     Ok(SceneCast {

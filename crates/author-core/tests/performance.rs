@@ -299,3 +299,297 @@ async fn backup_of_a_500000_word_project_takes_less_than_10_s() {
     );
     core.close().await;
 }
+
+// ------------------------------------------------------------------ FASE 2
+
+/// Nome sintético com inicial maiúscula (fichas).
+fn title_case(word: &str) -> String {
+    let mut chars = word.chars();
+    chars
+        .next()
+        .map(|first| first.to_uppercase().chain(chars).collect())
+        .unwrap_or_default()
+}
+
+/// Metas da FASE 2 (plano, seção 14), num só projeto sintético: 1.000
+/// personagens, 2.000 acontecimentos datados, 5.000 relações e 1.000.000 de
+/// palavras no manuscrito.
+#[tokio::test]
+#[ignore = "medição de desempenho: rodar com --release"]
+async fn world_of_1000_sheets_meets_the_phase_2_goals() {
+    use author_core::domain::calendar::DateParts;
+    use author_core::domain::relationship::NewRelationship;
+    use author_core::domain::timeline::EventDatesInput;
+
+    let data = TempDir::new().unwrap();
+    let core = AppCore::open(data.path()).await.unwrap();
+    let project = core
+        .library()
+        .create(details("Sintético: mundo"))
+        .await
+        .unwrap();
+    let manuscript = core.library().manuscript(&project.id).await.unwrap();
+    let sheets = core.library().sheets(&project.id).await.unwrap();
+    let mut synthetic = Synthetic(23);
+    let built = Instant::now();
+    let mut step = Instant::now();
+    let phase = |step: &mut Instant, what: &str| {
+        println!(
+            "MEDIÇÃO | montar: {what} | {:.1} s | sem meta",
+            step.elapsed().as_secs_f64()
+        );
+        *step = Instant::now();
+    };
+
+    // 1.000.000 de palavras: 40 capítulos com 5 cenas de 5.000 palavras.
+    let book = manuscript.create_book(book("Livro")).await.unwrap();
+    let mut scenes = Vec::new();
+    for chapter_number in 1..=40 {
+        let chapter = manuscript
+            .create_node(
+                &book.id,
+                node(
+                    NodeKind::Chapter,
+                    None,
+                    format!("Capítulo {chapter_number}"),
+                ),
+            )
+            .await
+            .unwrap();
+        for scene_number in 1..=5 {
+            let scene = manuscript
+                .create_node(
+                    &book.id,
+                    node(
+                        NodeKind::Scene,
+                        Some(&chapter.id),
+                        format!("Cena {scene_number}"),
+                    ),
+                )
+                .await
+                .unwrap();
+            manuscript
+                .save_document(&scene.id, 0, &synthetic.document(5_000))
+                .await
+                .unwrap();
+            scenes.push(scene.id);
+        }
+    }
+    assert_eq!(manuscript.books().await.unwrap()[0].word_count, 1_000_000);
+
+    phase(&mut step, "manuscrito");
+    // 1.000 personagens com resumo e um apelido.
+    let mut people = Vec::new();
+    for number in 0..1_000 {
+        let name = format!("{} {number}", title_case(&synthetic.word()));
+        let sheet = sheets
+            .create_entity("category-character", &name)
+            .await
+            .unwrap();
+        let summary: Vec<String> = (0..30).map(|_| synthetic.word()).collect();
+        sheets
+            .set_summary(&sheet.id, &summary.join(" "))
+            .await
+            .unwrap();
+        sheets
+            .set_aliases(&sheet.id, &[title_case(&synthetic.word())])
+            .await
+            .unwrap();
+        people.push((sheet.id, name));
+    }
+
+    phase(&mut step, "personagens");
+    // 2.000 acontecimentos datados, de 1800 a 1999.
+    for number in 0..2_000 {
+        let event = sheets
+            .create_entity("category-event", &format!("Acontecimento {number}"))
+            .await
+            .unwrap();
+        let start = DateParts {
+            calendar_id: None,
+            era: None,
+            year: 1_800 + i64::try_from(synthetic.next(200)).unwrap(),
+            month: Some(1 + u32::try_from(synthetic.next(12)).unwrap()),
+            day: Some(1 + u32::try_from(synthetic.next(28)).unwrap()),
+            hour: None,
+            minute: None,
+        };
+        sheets
+            .set_event_dates(
+                &event.id,
+                EventDatesInput {
+                    start: Some(start),
+                    end: None,
+                },
+            )
+            .await
+            .unwrap();
+    }
+
+    phase(&mut step, "acontecimentos");
+    // 5.000 relações entre os personagens, com tipos prontos variados.
+    let types = sheets.relationship_types().await.unwrap();
+    let mut made = 0;
+    while made < 5_000 {
+        let source = &people[synthetic.next(people.len())].0;
+        let target = &people[synthetic.next(people.len())].0;
+        if source == target {
+            continue;
+        }
+        sheets
+            .create_relationship(
+                source,
+                NewRelationship {
+                    type_id: types[synthetic.next(types.len())].id.clone(),
+                    source_id: source.clone(),
+                    target_id: target.clone(),
+                    state: String::new(),
+                    intensity: None,
+                },
+            )
+            .await
+            .unwrap();
+        made += 1;
+    }
+    phase(&mut step, "relações");
+    // Cada personagem aparece numa cena.
+    for (index, (id, _)) in people.iter().enumerate() {
+        sheets
+            .link_scene(&scenes[index % scenes.len()], id)
+            .await
+            .unwrap();
+    }
+    println!(
+        "MEDIÇÃO | montar o mundo sintético | {:.1} s | sem meta",
+        built.elapsed().as_secs_f64()
+    );
+
+    // Abrir uma ficha: a ficha, as relações e onde aparece (o que a tela pede).
+    let (probe_id, probe_name) = people[500].clone();
+    let open = median(9, || async {
+        let sheet = sheets.entity(&probe_id).await.unwrap();
+        assert_eq!(sheet.name, probe_name);
+        sheets.entity_relationships(&probe_id).await.unwrap();
+        assert_eq!(sheets.appearances(&probe_id).await.unwrap().len(), 1);
+    })
+    .await;
+    report(
+        "abrir ficha num mundo de 1.000 fichas (núcleo)",
+        open,
+        Duration::from_millis(150),
+    );
+
+    // O painel "Nesta cena": ligadas e sugestões (5.000 palavras contra os
+    // nomes e apelidos de 3.000 fichas). Mesma meta de abrir uma ficha.
+    let cast = median(9, || async {
+        let cast = sheets.scene_cast(&scenes[0]).await.unwrap();
+        assert_eq!(cast.linked.len(), 5);
+    })
+    .await;
+    report(
+        "painel \"Nesta cena\" com 3.000 fichas (núcleo)",
+        cast,
+        Duration::from_millis(150),
+    );
+
+    // A lista é filtrada na tela; o núcleo entrega a categoria inteira.
+    let list = median(9, || async {
+        let all = sheets.entities("category-character").await.unwrap();
+        assert_eq!(all.len(), 1_000);
+        let filtered = all.iter().filter(|e| e.name.contains("5")).count();
+        assert!(filtered > 0);
+    })
+    .await;
+    report(
+        "listar 1.000 fichas com filtro (núcleo)",
+        list,
+        Duration::from_millis(200),
+    );
+
+    let timeline = median(9, || async {
+        let timeline = sheets.timeline(None).await.unwrap();
+        assert_eq!(timeline.events.len(), 2_000);
+    })
+    .await;
+    report(
+        "cronologia com 2.000 acontecimentos (núcleo)",
+        timeline,
+        Duration::from_millis(300),
+    );
+
+    // Ao abrir o projeto, o índice é montado em segundo plano, em lotes. As
+    // gravações do autor continuam entrando entre um lote e outro.
+    let building = core.library().search(&project.id).await.unwrap();
+    let started = Instant::now();
+    let background = tokio::spawn(async move { building.refresh_in_background().await });
+    let mut slowest = Duration::ZERO;
+    for round in 0..5 {
+        tokio::time::sleep(Duration::from_millis(300)).await;
+        let edit = Instant::now();
+        sheets
+            .set_summary(&people[round].0, "Resumo novo durante a montagem")
+            .await
+            .unwrap();
+        slowest = slowest.max(edit.elapsed());
+    }
+    background.await.unwrap().unwrap();
+    println!(
+        "MEDIÇÃO | montar o índice inteiro da busca | {:.1} ms | sem meta",
+        started.elapsed().as_secs_f64() * 1000.0
+    );
+    report(
+        "gravar uma ficha enquanto o índice é montado (a mais lenta de 5)",
+        slowest,
+        Duration::from_millis(300),
+    );
+    let search = core.library().search(&project.id).await.unwrap();
+    assert!(!search.search(&probe_name).await.unwrap().is_empty());
+    let rare = median(9, || async {
+        let hits = search.search(&probe_name).await.unwrap();
+        assert_eq!(hits[0].title, probe_name);
+    })
+    .await;
+    report(
+        "busca de um nome no projeto inteiro",
+        rare,
+        Duration::from_millis(300),
+    );
+    // Uma sílaba comum: o pior caso, com muitos candidatos.
+    let common = median(9, || async {
+        assert!(!search.search("ma").await.unwrap().is_empty());
+    })
+    .await;
+    report(
+        "busca de um começo de palavra comum",
+        common,
+        Duration::from_millis(300),
+    );
+    // Depois de uma edição, a busca refaz só o que mudou.
+    let edited = median(9, || async {
+        sheets
+            .set_summary(&probe_id, "Guardiã do farol apagado")
+            .await
+            .unwrap();
+        assert!(!search.search("farol apagado").await.unwrap().is_empty());
+    })
+    .await;
+    report(
+        "editar uma ficha e buscar de novo",
+        edited,
+        Duration::from_millis(300),
+    );
+
+    let started = Instant::now();
+    let backup = core.library().create_backup(&project.id).await.unwrap();
+    let took = started.elapsed();
+    println!(
+        "MEDIÇÃO | tamanho do backup do mundo sintético | {:.1} MB",
+        backup.size_bytes as f64 / 1_000_000.0
+    );
+    report(
+        "backup do mundo sintético (1.000.000 de palavras)",
+        took,
+        Duration::from_secs(15),
+    );
+    core.close().await;
+}

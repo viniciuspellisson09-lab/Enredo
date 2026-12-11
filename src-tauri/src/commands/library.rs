@@ -61,7 +61,17 @@ pub async fn library_forget_missing_project(
 /// Abre o projeto e o mantém como o projeto em uso.
 #[tauri::command]
 pub async fn project_open(state: State<'_, AppState>, id: String) -> CommandResult<ProjectSummary> {
-    Ok(state.core()?.library().open(&id).await?)
+    let core = state.core()?;
+    let summary = core.library().open(&id).await?;
+    // O índice da busca é posto em dia em segundo plano: num projeto grande
+    // recém-atualizado, a primeira busca não espera montar tudo.
+    let search = core.library().search(&id).await?;
+    tauri::async_runtime::spawn(async move {
+        if let Err(error) = search.refresh_in_background().await {
+            tracing::warn!(%error, "search index refresh failed");
+        }
+    });
+    Ok(summary)
 }
 
 #[tauri::command]

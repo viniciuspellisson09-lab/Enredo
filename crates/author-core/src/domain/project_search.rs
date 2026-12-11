@@ -4,9 +4,12 @@
 //! - [`plain_text`] tira o texto do JSON do editor, um bloco por linha.
 //! - [`fts_query`] transforma o que o autor digitou numa consulta FTS5 segura:
 //!   só palavras, todas obrigatórias, a última também como começo de palavra.
-//! - [`fold`] e [`mentions`] servem às sugestões de "Nesta cena": um nome ou
-//!   apelido aparece no texto como palavra inteira, sem diferença de
-//!   maiúsculas nem de acentos.
+//! - [`Mentions`] serve às sugestões de "Nesta cena": um nome ou apelido
+//!   aparece no texto como palavras inteiras, sem diferença de maiúsculas nem
+//!   de acentos. O texto é dobrado e dividido uma vez só, e cada nome é
+//!   procurado pelas suas palavras (um projeto grande tem milhares de nomes).
+
+use std::collections::HashMap;
 
 use serde::Serialize;
 use serde_json::Value;
@@ -261,25 +264,46 @@ fn fold_char(character: char) -> char {
     }
 }
 
-/// Texto em minúsculas e sem acentos, caractere a caractere.
-pub fn fold(text: &str) -> Vec<char> {
-    text.chars().map(fold_char).collect()
+/// Palavras do texto, em minúsculas e sem acentos.
+fn folded_words(text: &str) -> Vec<String> {
+    text.split(|character: char| !is_word_char(character))
+        .filter(|word| !word.is_empty())
+        .map(|word| word.chars().map(fold_char).collect())
+        .collect()
 }
 
-/// `needle` (já dobrado com [`fold`]) aparece em `haystack` (idem) como
-/// palavra inteira? Nomes de várias palavras valem com os espaços do nome.
-pub fn mentions(haystack: &[char], needle: &[char]) -> bool {
-    if needle.is_empty() || needle.len() > haystack.len() {
-        return false;
+/// As palavras de um texto, prontas para procurar muitos nomes nele.
+pub struct Mentions {
+    words: Vec<String>,
+    /// Onde cada palavra aparece.
+    positions: HashMap<String, Vec<usize>>,
+}
+
+impl Mentions {
+    pub fn new(text: &str) -> Self {
+        let words = folded_words(text);
+        let mut positions: HashMap<String, Vec<usize>> = HashMap::new();
+        for (index, word) in words.iter().enumerate() {
+            positions.entry(word.clone()).or_default().push(index);
+        }
+        Self { words, positions }
     }
-    let last_start = haystack.len() - needle.len();
-    (0..=last_start).any(|start| {
-        haystack[start..start + needle.len()] == *needle
-            && (start == 0 || !is_word_char(haystack[start - 1]))
-            && haystack
-                .get(start + needle.len())
-                .is_none_or(|next| !is_word_char(*next))
-    })
+
+    /// O nome aparece como palavras inteiras e seguidas? Os separadores entre
+    /// as palavras do nome não contam ("Porto Velho" acha "porto, velho").
+    pub fn contains(&self, name: &str) -> bool {
+        let wanted = folded_words(name);
+        let Some((first, rest)) = wanted.split_first() else {
+            return false;
+        };
+        self.positions.get(first).is_some_and(|starts| {
+            starts.iter().any(|&start| {
+                rest.iter()
+                    .enumerate()
+                    .all(|(offset, word)| self.words.get(start + 1 + offset) == Some(word))
+            })
+        })
+    }
 }
 
 #[cfg(test)]
@@ -346,12 +370,15 @@ mod tests {
 
     #[test]
     fn mentions_are_whole_words_without_case_or_accents() {
-        let text = fold("Quando INES chegou a Porto Velho, o portão rangeu.");
-        assert!(mentions(&text, &fold("Inês")));
-        assert!(mentions(&text, &fold("porto velho")));
-        assert!(!mentions(&text, &fold("Porto Vel")));
-        assert!(!mentions(&text, &fold("port")));
-        assert!(!mentions(&text, &fold("")));
-        assert!(mentions(&fold("Bento"), &fold("bento")));
+        let text = Mentions::new("Quando INES chegou a Porto Velho, o portão rangeu.");
+        assert!(text.contains("Inês"));
+        assert!(text.contains("porto velho"));
+        assert!(text.contains("  Porto   Velho "));
+        assert!(!text.contains("Porto Vel"));
+        assert!(!text.contains("port"));
+        assert!(!text.contains("velho porto"));
+        assert!(!text.contains(""));
+        assert!(!text.contains("--"));
+        assert!(Mentions::new("Bento").contains("bento"));
     }
 }
