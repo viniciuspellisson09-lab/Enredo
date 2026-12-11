@@ -967,10 +967,10 @@ tela com o build de depuração):
 
 | Medição                                             | Núcleo    | Tela                              | Meta     |
 | --------------------------------------------------- | --------- | --------------------------------- | -------- |
-| Abrir ficha (ficha, relações, "Aparece em")         | 3,4 ms    | 105 ms                            | 150 ms   |
+| Abrir ficha (ficha, relações, "Aparece em")         | 3,4 ms    | 81 ms                             | 150 ms   |
 | Listar 1.000 fichas com filtro                      | 15 ms     | 15 ms                             | 200 ms   |
-| Cronologia com 2.000 acontecimentos                 | 25 ms     | 219 ms                            | 300 ms   |
-| Busca de um nome / de um começo de palavra comum    | 1 / 46 ms | 234 ms (com a pausa de digitação) | 300 ms   |
+| Cronologia com 2.000 acontecimentos                 | 25 ms     | 144 ms                            | 300 ms   |
+| Busca de um nome / de um começo de palavra comum    | 1 / 46 ms | 155 ms (com a pausa de digitação) | 300 ms   |
 | Painel "Nesta cena" com 3.000 fichas                | 41 ms     | -                                 | 150 ms   |
 | Gravar uma ficha enquanto o índice é montado        | 57 ms     | -                                 | 300 ms   |
 | Backup do projeto (16,4 MB)                         | 1,9 s     | -                                 | 15 s     |
@@ -982,7 +982,9 @@ nome (cerca de 0,5 s por ligação com 3.000 fichas). Agora o texto vira um índ
 vez só, e cada nome é procurado pelas suas palavras (40 ms). (2) A primeira busca depois de
 atualizar um projeto grande montava o índice inteiro de uma vez (cerca de 4 s, segurando o
 banco). Agora a casca põe o índice em dia em segundo plano ao abrir o projeto, em lotes curtos
-com pausa, e um salvamento no meio da montagem leva 57 ms.
+com pausa, e um salvamento no meio da montagem leva 57 ms. (3) No CI do Windows a Cronologia
+com 2.000 acontecimentos abriu em 327 ms (run 48849380844): cada acontecimento era um link do
+roteador. Agora é um link simples que chama o roteador ao clicar (144 ms no Linux).
 
 **Segurança.** Revisados os comandos da fase: todos recebem ids, conferidos no banco do projeto
 aberto; nenhum recebe caminho. Documentos abrem fora do Enredo só se forem do grupo documento e
@@ -1001,15 +1003,15 @@ da fase passam nos dois temas.
 ligação a cena, nota ligada e com anexo, e um arquivo do acervo volta inteiro de um backup,
 inclusive a busca.
 
-| Verificação                                      | Onde   | Resultado                |
-| ------------------------------------------------ | ------ | ------------------------ |
-| `cargo test --workspace`                         | Linux  | Passaram (258 do núcleo) |
-| Medições do núcleo (`--release --ignored`)       | Linux  | Passaram (4)             |
-| clippy (workspace e `x86_64-pc-windows-gnu`)     | Linux  | Sem avisos               |
-| `cargo fmt`, `cargo deny check`                  | Linux  | Passaram                 |
-| `pnpm format:check`, `lint`, `typecheck`, `test` | Linux  | Passaram (342)           |
-| E2E (todos os roteiros)                          | Linux  | E2E_FULL                 |
-| CI em Linux e Windows                            | GitHub | A conferir               |
+| Verificação                                      | Onde   | Resultado                  |
+| ------------------------------------------------ | ------ | -------------------------- |
+| `cargo test --workspace`                         | Linux  | Passaram (258 do núcleo)   |
+| Medições do núcleo (`--release --ignored`)       | Linux  | Passaram (4)               |
+| clippy (workspace e `x86_64-pc-windows-gnu`)     | Linux  | Sem avisos                 |
+| `cargo fmt`, `cargo deny check`                  | Linux  | Passaram                   |
+| `pnpm format:check`, `lint`, `typecheck`, `test` | Linux  | Passaram (342)             |
+| E2E (todos os roteiros)                          | Linux  | Passaram (14 roteiros, 87) |
+| CI em Linux e Windows                            | GitHub | A conferir                 |
 
 ## Relatório da FASE 2
 
@@ -1033,7 +1035,7 @@ Windows 10.
 **Problemas conhecidos.** A busca procura palavras (sem trechos exatos entre aspas) e não destaca
 o achado dentro do editor. O acervo carrega a imagem inteira de cada arquivo na lista (sem
 miniaturas reduzidas). Arrastar arquivos para a janela fica para depois. A cronologia mostra os
-2.000 acontecimentos de uma vez (219 ms no Linux); com muito mais, pode pedir uma lista virtual.
+2.000 acontecimentos de uma vez (144 ms no Linux); com muito mais, pode pedir uma lista virtual.
 
 **Próximo passo.** Plano da FASE 3 (Organização: linhas do tempo, quadros, estrutura narrativa),
 para aprovação antes de qualquer código.

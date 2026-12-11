@@ -523,11 +523,11 @@ async fn world_of_1000_sheets_meets_the_phase_2_goals() {
     let started = Instant::now();
     let background = tokio::spawn(async move { building.refresh_in_background().await });
     let mut slowest = Duration::ZERO;
-    for round in 0..5 {
+    for (person, _) in people.iter().take(5) {
         tokio::time::sleep(Duration::from_millis(300)).await;
         let edit = Instant::now();
         sheets
-            .set_summary(&people[round].0, "Resumo novo durante a montagem")
+            .set_summary(person, "Resumo novo durante a montagem")
             .await
             .unwrap();
         slowest = slowest.max(edit.elapsed());

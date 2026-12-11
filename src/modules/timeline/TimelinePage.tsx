@@ -1,4 +1,4 @@
-import { useNavigate, useParams } from '@tanstack/react-router';
+import { useNavigate, useParams, useRouter } from '@tanstack/react-router';
 import { ChevronDown, ChevronUp, MoreHorizontal, Pencil, Plus, Trash2 } from 'lucide-react';
 import { useState, type SyntheticEvent } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -129,15 +129,42 @@ function Toolbar({
   );
 }
 
+const eventLinkClass =
+  'rounded-sm font-serif text-foreground underline decoration-border underline-offset-4 outline-none hover:decoration-primary focus-visible:ring-2 focus-visible:ring-ring';
+
+/**
+ * Link leve para a ficha do acontecimento. A cronologia pode ter milhares de
+ * linhas: um `Link` do roteador em cada uma pesava na abertura da tela.
+ */
+function EventLink({ event, eventCategoryId }: { event: TimelineEvent; eventCategoryId: string }) {
+  const router = useRouter();
+  const location = {
+    to: '/projects/$projectId/world',
+    params: { projectId: useParams({ from: '/projects/$projectId' }).projectId },
+    search: { category: eventCategoryId, entity: event.id },
+  } as const;
+  return (
+    <a
+      href={router.buildLocation(location).href}
+      className={eventLinkClass}
+      onClick={(click) => {
+        if (click.button !== 0 || click.ctrlKey || click.metaKey || click.shiftKey) return;
+        click.preventDefault();
+        void router.navigate(location);
+      }}
+    >
+      {event.name}
+    </a>
+  );
+}
+
 function EventEntry({
   event,
   calendars,
-  categories,
   eventCategoryId,
 }: {
   event: TimelineEvent;
   calendars: Calendar[];
-  categories: Category[];
   eventCategoryId: string;
 }) {
   const { t } = useTranslation();
@@ -148,10 +175,7 @@ function EventEntry({
       className="flex max-w-[22rem] min-w-[12rem] flex-1 flex-col gap-0.5"
     >
       <h3 className="text-[1rem] leading-snug">
-        <EntityLink
-          entity={{ id: event.id, name: event.name, categoryId: eventCategoryId }}
-          categories={categories}
-        />
+        <EventLink event={event} eventCategoryId={eventCategoryId} />
       </h3>
       {event.endShown ? (
         <p className="text-[0.75rem] text-muted-foreground">
@@ -180,13 +204,11 @@ function DatedList({
   events,
   periods,
   calendars,
-  categories,
   eventCategoryId,
 }: {
   events: TimelineEvent[];
   periods: Period[];
   calendars: Calendar[];
-  categories: Category[];
   eventCategoryId: string;
 }) {
   const { t } = useTranslation();
@@ -254,7 +276,6 @@ function DatedList({
                     <EventEntry
                       event={event}
                       calendars={calendars}
-                      categories={categories}
                       eventCategoryId={eventCategoryId}
                     />
                   </div>
@@ -781,7 +802,6 @@ export function TimelinePage() {
             events={events}
             periods={data.periods}
             calendars={calendars.data}
-            categories={categories.data}
             eventCategoryId={eventCategoryId}
           />
         )}
