@@ -51,6 +51,7 @@ function ProjectLink({
 }: {
   to:
     | '/projects/$projectId'
+    | '/projects/$projectId/plot/threads'
     | '/projects/$projectId/characters'
     | '/projects/$projectId/world'
     | '/projects/$projectId/timeline'
@@ -90,6 +91,7 @@ function ProjectNav({ projectId }: { projectId: string }) {
   const under = (path: string) =>
     pathname === `${base}/${path}` || pathname.startsWith(`${base}/${path}/`);
   const inManuscript = ![
+    'plot',
     'characters',
     'world',
     'timeline',
@@ -115,6 +117,13 @@ function ProjectNav({ projectId }: { projectId: string }) {
       <ul aria-label={t('nav.projectLabel')} className="flex flex-col gap-0.5">
         <ProjectLink to="/projects/$projectId" projectId={projectId} active={inManuscript}>
           {t('nav.manuscript')}
+        </ProjectLink>
+        <ProjectLink
+          to="/projects/$projectId/plot/threads"
+          projectId={projectId}
+          active={under('plot')}
+        >
+          {t('nav.plot')}
         </ProjectLink>
         <ProjectLink
           to="/projects/$projectId/characters"

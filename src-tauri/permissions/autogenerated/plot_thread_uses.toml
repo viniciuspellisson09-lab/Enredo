@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-plot-thread-uses"
+description = "Enables the plot_thread_uses command without any pre-configured scope."
+commands.allow = ["plot_thread_uses"]
+
+[[permission]]
+identifier = "deny-plot-thread-uses"
+description = "Denies the plot_thread_uses command without any pre-configured scope."
+commands.deny = ["plot_thread_uses"]

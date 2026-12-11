@@ -12,7 +12,7 @@ function tokensOf(selector: string): Map<string, string> {
   if (start === -1) throw new Error(`bloco ${selector} não encontrado`);
   const block = css.slice(start, css.indexOf('}', start));
   const tokens = new Map<string, string>();
-  for (const match of block.matchAll(/--([a-z-]+):\s*(oklch\([^)]+\))/g)) {
+  for (const match of block.matchAll(/--([a-z0-9-]+):\s*(oklch\([^)]+\))/g)) {
     const [, name, value] = match;
     if (name && value) tokens.set(name, value);
   }
@@ -76,6 +76,23 @@ const NON_TEXT_PAIRS: [foreground: string, background: string][] = [
   ['destructive', 'card'],
   ['success', 'background'],
   ['success', 'card'],
+  // Tons das linhas de enredo, como fio ao lado do nome.
+  ['tone-0', 'background'],
+  ['tone-0', 'card'],
+  ['tone-1', 'background'],
+  ['tone-1', 'card'],
+  ['tone-2', 'background'],
+  ['tone-2', 'card'],
+  ['tone-3', 'background'],
+  ['tone-3', 'card'],
+  ['tone-4', 'background'],
+  ['tone-4', 'card'],
+  ['tone-5', 'background'],
+  ['tone-5', 'card'],
+  ['tone-6', 'background'],
+  ['tone-6', 'card'],
+  ['tone-7', 'background'],
+  ['tone-7', 'card'],
 ];
 
 describe.each([

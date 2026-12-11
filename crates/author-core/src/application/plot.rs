@@ -21,8 +21,8 @@ use crate::domain::id::new_id;
 use crate::domain::plot::{
     Board, BoardFields, BoardStarter, BoardSummary, COLUMNS_MAX, CardFields, CardPlace, NewBoard,
     PlotCard, PlotChange, PlotTarget, PlotThread, PlotTrashItem, ScenePlan, ScenePlanFields,
-    ThreadFields, starter_columns, validated_board, validated_card, validated_column_name,
-    validated_ids, validated_plan, validated_thread,
+    ThreadFields, ThreadUses, starter_columns, validated_board, validated_card,
+    validated_column_name, validated_ids, validated_plan, validated_thread,
 };
 use crate::domain::timestamp::{parse_iso_utc, to_iso_utc};
 use crate::error::{CoreError, CoreResult};
@@ -188,7 +188,27 @@ impl Plot {
         Ok(())
     }
 
+    /// Cenas e cartões por onde a linha passa.
+    pub async fn thread_uses(&self, id: &str) -> CoreResult<ThreadUses> {
+        let mut tx = self.read().await?;
+        live_thread(&mut tx, id).await?;
+        Ok(ThreadUses {
+            scenes: store::thread_scenes(&mut tx, id).await?,
+            cards: store::thread_cards(&mut tx, id).await?,
+        })
+    }
+
     // ------------------------------------------- planejamento das cenas
+
+    /// Planejamento das cenas de um livro, para o Storyboard. Cenas sem nada
+    /// gravado ficam de fora (a tela as trata como planejamento vazio).
+    pub async fn book_plans(&self, book_id: &str) -> CoreResult<Vec<ScenePlan>> {
+        let mut tx = self.read().await?;
+        if store::book_chapters(&mut tx, book_id).await?.is_none() {
+            return Err(CoreError::not_found("book", book_id));
+        }
+        store::book_plans(&mut tx, book_id).await
+    }
 
     pub async fn scene_plan(&self, node_id: &str) -> CoreResult<ScenePlan> {
         let mut tx = self.read().await?;

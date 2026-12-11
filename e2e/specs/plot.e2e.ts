@@ -1,0 +1,241 @@
+import path from 'node:path';
+
+import { $, browser, expect } from '@wdio/globals';
+
+/** Captura opcional, para revisão visual fora do teste (ENREDO_E2E_SCREENSHOTS=pasta). */
+async function capture(name: string): Promise<void> {
+  const directory = process.env.ENREDO_E2E_SCREENSHOTS;
+  if (directory) {
+    await browser.saveScreenshot(path.join(directory, `${name}.png`));
+  }
+}
+
+const isDark = () => browser.execute(() => document.documentElement.classList.contains('dark'));
+
+/** Captura nos dois temas, voltando ao escuro. */
+async function captureBothThemes(name: string): Promise<void> {
+  if (!process.env.ENREDO_E2E_SCREENSHOTS) return;
+  await capture(`${name}-escuro`);
+  await browser.execute(() => {
+    document.documentElement.classList.remove('dark');
+  });
+  await browser.waitUntil(async () => !(await isDark()));
+  await browser.pause(600);
+  await capture(`${name}-claro`);
+  await browser.execute(() => {
+    document.documentElement.classList.add('dark');
+  });
+  await browser.pause(600);
+}
+
+const dialog = () => $('[role="dialog"]');
+const projectNav = () => $('ul[aria-label="Seções do projeto"]');
+const chapterRow = (title: string) =>
+  $(`//li[@data-node-id][.//*[@data-row-main][@aria-label="Capítulo: ${title}"]]`);
+const lane = (title: string) => $(`section[aria-label="Capítulo ${title}"]`);
+const card = (title: string) => $(`article[aria-label="${title}"]`);
+const planning = () => $('section[aria-labelledby="cena-planejamento"]');
+
+async function submitDialog(fields: Record<string, string>): Promise<void> {
+  await dialog().waitForDisplayed();
+  for (const [name, value] of Object.entries(fields)) {
+    await dialog().$(`[name="${name}"]`).setValue(value);
+  }
+  await dialog().$('button[type="submit"]').click();
+  await dialog().waitForExist({ reverse: true });
+}
+
+/** Cenas de cada capítulo, como aparecem no Storyboard. */
+async function storyboard(): Promise<Record<string, string[]>> {
+  return browser.execute(() =>
+    Object.fromEntries(
+      Array.from(document.querySelectorAll<HTMLElement>('section[aria-label^="Capítulo "]')).map(
+        (section) => [
+          (section.getAttribute('aria-label') ?? '').replace('Capítulo ', ''),
+          Array.from(section.querySelectorAll('article')).map(
+            (article) => article.getAttribute('aria-label') ?? '',
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+async function expectStoryboard(expected: Record<string, string[]>): Promise<void> {
+  let last: Record<string, string[]> = {};
+  await browser
+    .waitUntil(
+      async () => {
+        last = await storyboard();
+        const sorted = (value: Record<string, string[]>) =>
+          JSON.stringify(Object.entries(value).sort(([a], [b]) => a.localeCompare(b)));
+        return sorted(last) === sorted(expected);
+      },
+      { timeout: 5000 },
+    )
+    .catch(() => {
+      throw new Error(
+        `o Storyboard não chegou ao esperado: ${JSON.stringify(expected)}; ficou ${JSON.stringify(last)}`,
+      );
+    });
+}
+
+async function focusCard(title: string): Promise<void> {
+  await browser.execute((wanted) => {
+    document
+      .querySelector<HTMLElement>(`article[aria-label="${wanted}"] [data-card-main]`)
+      ?.focus();
+  }, title);
+}
+
+/** Arrasta uma cena pela alça e solta à esquerda ou à direita de outra. */
+async function drag(title: string, over: string, side: 'before' | 'after'): Promise<void> {
+  const handle = $(`button[aria-label="Arrastar ${title}"]`);
+  const target = card(over);
+  await handle.scrollIntoView({ block: 'center' });
+  const { width } = await target.getSize();
+  const offset = Math.round(width / 4) * (side === 'before' ? -1 : 1);
+  await browser
+    .action('pointer', { parameters: { pointerType: 'mouse' } })
+    .move({ origin: handle })
+    .down()
+    .pause(50)
+    .move({ origin: handle, x: 12, y: 0, duration: 100 })
+    .move({ origin: target, x: offset, y: 0, duration: 250 })
+    .pause(150)
+    .up()
+    .perform();
+}
+
+async function addScene(chapter: string, title: string): Promise<void> {
+  await chapterRow(chapter).$('button[aria-label="Nova cena neste capítulo"]').click();
+  await submitDialog({ title });
+}
+
+describe('linhas de enredo e Storyboard', () => {
+  it('prepara um livro com cenas e uma personagem', async () => {
+    await $('button=Criar o primeiro projeto').click();
+    await submitDialog({ name: 'A Casa das Marés' });
+    await $('li[data-project-id] h3 a').click();
+    await $('button=Criar o primeiro livro').click();
+    await submitDialog({ title: 'Livro Um' });
+    await $('li[data-book-id] h3 a').click();
+    for (const chapter of ['A chegada', 'O sótão']) {
+      await $('button=Novo capítulo').click();
+      await submitDialog({ title: chapter });
+    }
+    await addScene('A chegada', 'A estação');
+    await addScene('A chegada', 'A casa');
+    await addScene('O sótão', 'A carta');
+
+    await projectNav().$('a=Personagens').click();
+    await $('main').$('button*=Nova ficha').click();
+    await $('input[aria-label="Nome da nova ficha"]').setValue('Inês');
+    await $('main').$('button=Criar ficha').click();
+    await expect($('article[aria-label="Inês"]')).toBeDisplayed();
+  });
+
+  it('cria uma linha de enredo e muda o tipo e o personagem', async () => {
+    await projectNav().$('a=Enredo').click();
+    await expect($('main')).toHaveText(expect.stringContaining('Nenhuma linha de enredo ainda.'));
+    await $('main').$('button*=Nova linha').click();
+    await submitDialog({ name: 'A herança' });
+    const sheet = $('article[aria-label="A herança"]');
+    await expect(sheet).toBeDisplayed();
+    await sheet
+      .$('.//label[normalize-space()="Tipo"]/following-sibling::select')
+      .selectByVisibleText('Trama principal');
+    await $(
+      '//label[normalize-space()="Personagem"]/following-sibling::select',
+    ).selectByVisibleText('Inês');
+    await expect($('ul[aria-label="Linhas de enredo"]')).toHaveText(
+      expect.stringContaining('Trama principal'),
+    );
+  });
+
+  it('planeja uma cena no painel do editor', async () => {
+    await projectNav().$('a=Manuscrito').click();
+    await $('li[data-book-id] h3 a').click();
+    await $('//li[@data-node-id]//*[@data-row-main][@aria-label="Cena: A casa"]').click();
+    await $('[role="textbox"][aria-label="Texto de A casa"]').waitForDisplayed();
+    await $('button=Fichas').click();
+    await planning().waitForDisplayed();
+    await planning()
+      .$('.//label[normalize-space()="Situação"]/following-sibling::select')
+      .selectByVisibleText('Rascunho');
+    await planning()
+      .$('.//label[normalize-space()="Ponto de vista"]/following-sibling::select')
+      .selectByVisibleText('Inês');
+    await planning().$('select[aria-label="Escolha uma linha"]').selectByVisibleText('A herança');
+    await planning().$('button[aria-label="Marcar linha"]').click();
+    await expect(planning().$('ul[aria-label="Linhas de enredo"]')).toHaveText(
+      expect.stringContaining('A herança'),
+    );
+    const goal = planning().$('.//label[normalize-space()="Objetivo"]/following-sibling::textarea');
+    await goal.setValue('Abrir o testamento');
+    await planning().$('h3').click();
+    await captureBothThemes('fase3-planejamento');
+  });
+
+  it('o Storyboard mostra o planejamento e move cenas pelo teclado', async () => {
+    await projectNav().$('a=Enredo').click();
+    await $('a=Storyboard').click();
+    await expectStoryboard({
+      'A chegada': ['A estação', 'A casa'],
+      'O sótão': ['A carta'],
+    });
+    await expect(card('A casa')).toHaveText(expect.stringContaining('PDV: Inês'));
+    await expect(card('A casa')).toHaveText(expect.stringContaining('A herança'));
+    await expect(card('A casa')).toHaveText(expect.stringContaining('RASCUNHO'), {
+      ignoreCase: true,
+    });
+    await captureBothThemes('fase3-storyboard');
+
+    await focusCard('A estação');
+    await browser.keys(['Alt', 'ArrowRight']);
+    await expectStoryboard({
+      'A chegada': ['A casa', 'A estação'],
+      'O sótão': ['A carta'],
+    });
+    await browser.keys(['Alt', 'ArrowDown']);
+    await expectStoryboard({
+      'A chegada': ['A casa'],
+      'O sótão': ['A estação', 'A carta'],
+    });
+  });
+
+  it('arrasta uma cena com o mouse para outro capítulo', async () => {
+    await drag('A carta', 'A casa', 'before');
+    await expectStoryboard({
+      'A chegada': ['A carta', 'A casa'],
+      'O sótão': ['A estação'],
+    });
+  });
+
+  it('o manuscrito e a linha seguem a nova ordem', async () => {
+    await $('a=Linhas de enredo').click();
+    await $('ul[aria-label="Linhas de enredo"]').$('button*=A herança').click();
+    await expect($('ol[aria-label="Cenas"]')).toHaveText(expect.stringContaining('A casa'));
+    await captureBothThemes('fase3-linhas');
+
+    await projectNav().$('a=Manuscrito').click();
+    await $('li[data-book-id] h3 a').click();
+    const labels = await browser.execute(() =>
+      Array.from(document.querySelectorAll('[data-row-main]')).map(
+        (row) => row.getAttribute('aria-label') ?? '',
+      ),
+    );
+    const after = (chapter: string) => labels.slice(labels.indexOf(`Capítulo: ${chapter}`) + 1);
+    expect(after('A chegada').slice(0, 2)).toEqual(['Cena: A carta', 'Cena: A casa']);
+    expect(after('O sótão')[0]).toBe('Cena: A estação');
+  });
+
+  it('tudo continua depois de reabrir o aplicativo', async () => {
+    await browser.reloadSession();
+    await $('li[data-project-id] h3 a').click();
+    await projectNav().$('a=Enredo').click();
+    await $('a=Storyboard').click();
+    await expect(lane('A chegada')).toBeDisplayed();
+    await expect(card('A casa')).toHaveText(expect.stringContaining('PDV: Inês'));
+  });
+});

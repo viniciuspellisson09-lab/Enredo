@@ -3,7 +3,7 @@
 
 use author_core::domain::plot::{
     Board, BoardFields, BoardSummary, CardFields, CardPlace, NewBoard, PlotCard, PlotChange,
-    PlotTarget, PlotThread, PlotTrashItem, ScenePlan, ScenePlanFields, ThreadFields,
+    PlotTarget, PlotThread, PlotTrashItem, ScenePlan, ScenePlanFields, ThreadFields, ThreadUses,
 };
 use tauri::State;
 
@@ -418,4 +418,26 @@ pub async fn plot_change_restore(
 ) -> CommandResult<()> {
     let plot = state.core()?.library().plot(&project_id).await?;
     Ok(plot.restore_change(&change_id).await?)
+}
+
+/// Cenas e cartões por onde a linha passa.
+#[tauri::command]
+pub async fn plot_thread_uses(
+    state: State<'_, AppState>,
+    project_id: String,
+    id: String,
+) -> CommandResult<ThreadUses> {
+    let plot = state.core()?.library().plot(&project_id).await?;
+    Ok(plot.thread_uses(&id).await?)
+}
+
+/// Planejamento das cenas de um livro (só as que têm algo gravado).
+#[tauri::command]
+pub async fn book_scene_plans(
+    state: State<'_, AppState>,
+    project_id: String,
+    book_id: String,
+) -> CommandResult<Vec<ScenePlan>> {
+    let plot = state.core()?.library().plot(&project_id).await?;
+    Ok(plot.book_plans(&book_id).await?)
 }

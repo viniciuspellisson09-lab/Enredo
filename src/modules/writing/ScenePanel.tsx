@@ -3,6 +3,7 @@ import { Plus, Users, X } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { PlanningSection } from '@/modules/plot';
 import { useAllEntities, useCategories } from '@/modules/sheets/queries';
 import { EntityLink } from '@/modules/timeline/EventSection';
 import { commands, queryKeys, type NodeKind, type SceneCast } from '@/shared/api';
@@ -99,6 +100,7 @@ export function ScenePanel({
       </p>
 
       <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto border-t border-border px-4 py-4">
+        {nodeKind === 'scene' ? <PlanningSection projectId={projectId} nodeId={nodeId} /> : null}
         {cast.data ? (
           <>
             <section aria-labelledby="cena-ligadas" className="flex flex-col gap-2">

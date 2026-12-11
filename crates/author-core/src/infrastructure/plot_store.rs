@@ -13,8 +13,8 @@ use sqlx::{Row, SqliteConnection};
 
 use crate::domain::plot::{
     BoardColumn, BoardLane, BoardSummary, CardKind, PlanStatus, PlotCard, PlotChange, PlotEntity,
-    PlotScene, PlotTarget, PlotThread, PlotTrashItem, PlotTrashKind, ScenePlanFields, ThreadFields,
-    ThreadKind, ThreadRef, ThreadStatus,
+    PlotScene, PlotTarget, PlotThread, PlotTrashItem, PlotTrashKind, ScenePlan, ScenePlanFields,
+    ThreadCard, ThreadFields, ThreadKind, ThreadRef, ThreadStatus,
 };
 use crate::error::{CoreError, CoreResult};
 use crate::infrastructure::manuscript_store::count;
@@ -397,6 +397,118 @@ pub async fn set_scene_threads(
         .await?;
     }
     Ok(())
+}
+
+/// Planejamento de todas as cenas fora da lixeira de um livro (só as que têm
+/// algo gravado), com as linhas de cada uma.
+pub async fn book_plans(conn: &mut SqliteConnection, book_id: &str) -> CoreResult<Vec<ScenePlan>> {
+    let rows = sqlx::query(concat!(
+        "SELECT n.id AS node_id, p.status, p.goal, p.conflict, p.outcome, e.id AS pov_id, ",
+        "e.name AS pov_name, e.category_id AS pov_category_id FROM manuscript_nodes n ",
+        "LEFT JOIN scene_plans p ON p.node_id = n.id ",
+        "LEFT JOIN entities e ON e.id = p.pov_entity_id AND e.deleted_at IS NULL ",
+        "WHERE n.book_id = ?1 AND n.kind = 'scene' AND n.deleted_at IS NULL AND (p.node_id IS ",
+        "NOT NULL OR EXISTS (SELECT 1 FROM scene_threads st WHERE st.node_id = n.id))"
+    ))
+    .bind(book_id)
+    .fetch_all(&mut *conn)
+    .await?;
+    let mut plans = Vec::with_capacity(rows.len());
+    let mut index = HashMap::with_capacity(rows.len());
+    for row in &rows {
+        let node_id: String = row.try_get("node_id")?;
+        let pov: Option<String> = row.try_get("pov_id")?;
+        index.insert(node_id.clone(), plans.len());
+        plans.push(ScenePlan {
+            node_id,
+            status: plan_status(row, "status")?,
+            pov: match pov {
+                Some(_) => Some(entity_from_row(row, "pov_")?),
+                None => None,
+            },
+            goal: row
+                .try_get::<Option<String>, _>("goal")?
+                .unwrap_or_default(),
+            conflict: row
+                .try_get::<Option<String>, _>("conflict")?
+                .unwrap_or_default(),
+            outcome: row
+                .try_get::<Option<String>, _>("outcome")?
+                .unwrap_or_default(),
+            threads: Vec::new(),
+        });
+    }
+    let rows = sqlx::query(concat!(
+        "SELECT st.node_id, t.id AS thread_id, t.name AS thread_name, t.kind AS thread_kind, ",
+        "t.tone AS thread_tone FROM scene_threads st JOIN plot_threads t ON t.id = st.thread_id ",
+        "JOIN manuscript_nodes n ON n.id = st.node_id WHERE n.book_id = ?1 AND n.deleted_at IS ",
+        "NULL AND t.deleted_at IS NULL ORDER BY st.node_id, st.position, t.position"
+    ))
+    .bind(book_id)
+    .fetch_all(conn)
+    .await?;
+    for row in &rows {
+        let node_id: String = row.try_get("node_id")?;
+        if let Some(&at) = index.get(&node_id) {
+            plans[at].threads.push(thread_ref_from_row(row)?);
+        }
+    }
+    Ok(plans)
+}
+
+/// Cenas fora da lixeira (de livros fora da lixeira) que passam pela linha,
+/// na ordem dos livros e do manuscrito.
+pub async fn thread_scenes(
+    conn: &mut SqliteConnection,
+    thread_id: &str,
+) -> CoreResult<Vec<PlotScene>> {
+    let rows = sqlx::query(concat!(
+        "SELECT s.id AS scene_id, s.title AS scene_title, b.id AS scene_book_id, ",
+        "b.title AS scene_book_title FROM scene_threads st ",
+        "JOIN manuscript_nodes s ON s.id = st.node_id ",
+        "JOIN books b ON b.id = s.book_id ",
+        "LEFT JOIN manuscript_nodes c ON c.id = s.parent_id ",
+        "LEFT JOIN manuscript_nodes p ON p.id = c.parent_id ",
+        "WHERE st.thread_id = ?1 AND s.kind = 'scene' AND s.deleted_at IS NULL ",
+        "AND b.deleted_at IS NULL AND (c.id IS NULL OR c.deleted_at IS NULL) ",
+        "AND (p.id IS NULL OR p.deleted_at IS NULL) ",
+        "ORDER BY b.position, COALESCE(p.position, c.position), ",
+        "CASE WHEN p.id IS NULL THEN 0 ELSE 1 END, c.position, s.position"
+    ))
+    .bind(thread_id)
+    .fetch_all(conn)
+    .await?;
+    rows.iter().map(scene_from_row).collect()
+}
+
+/// Cartões fora da lixeira, de quadros fora da lixeira, com a linha na faixa
+/// ou marcada, por quadro e posição.
+pub async fn thread_cards(
+    conn: &mut SqliteConnection,
+    thread_id: &str,
+) -> CoreResult<Vec<ThreadCard>> {
+    let rows = sqlx::query(concat!(
+        "SELECT c.id, c.title, b.id AS board_id, b.name AS board_name FROM plot_cards c ",
+        "JOIN boards b ON b.id = c.board_id ",
+        "JOIN board_columns col ON col.id = c.column_id ",
+        "LEFT JOIN board_lanes l ON l.id = c.lane_id ",
+        "WHERE c.deleted_at IS NULL AND b.deleted_at IS NULL AND (l.thread_id = ?1 OR EXISTS ",
+        "(SELECT 1 FROM card_threads ct WHERE ct.card_id = c.id AND ct.thread_id = ?1)) ",
+        "ORDER BY b.position, col.position, COALESCE(l.position, -1), c.position"
+    ))
+    .bind(thread_id)
+    .fetch_all(conn)
+    .await?;
+    rows.iter()
+        .map(|row| {
+            Ok(ThreadCard {
+                id: row.try_get("id")?,
+                title: row.try_get("title")?,
+                board_id: row.try_get("board_id")?,
+                board_name: row.try_get("board_name")?,
+            })
+        })
+        .collect()
 }
 
 // ---------------------------------------------------------------- quadros

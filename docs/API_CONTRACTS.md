@@ -634,6 +634,12 @@ Tipos novos: `ThreadKind`, `ThreadStatus`, `PlanStatus`, `CardKind`, `PlotTarget
 | `plot_trash`                                                                                   | `PlotTrashItem[]` | Linhas, quadros e cartões na lixeira, do mais recente ao mais antigo.                                    |
 | `plot_changes({ target, id })`, `plot_change_restore({ changeId })`                            | `PlotChange[]`    | Histórico por campo; restaurar volta o valor anterior e entra como alteração nova.                       |
 
+Etapa 3.2: tipos `ThreadCard` e `ThreadUses`; `plot_thread_uses({ id })` devolve as cenas por
+onde a linha passa (na ordem dos livros e do manuscrito) e os cartões com a linha (na faixa ou
+marcada); `book_scene_plans({ bookId })` devolve o planejamento das cenas do livro que têm algo
+gravado, para o Storyboard (`NOT_FOUND` se o livro não existe ou está na lixeira). Mover uma cena
+no Storyboard usa o `manuscript_move_node` de sempre.
+
 Erros: `NOT_FOUND` para item inexistente ou na lixeira (inclusive coluna ou faixa de outro
 quadro); `VALIDATION` para texto vazio ou longo demais, tom fora da faixa, faixa repetida ou coluna
 de destino igual à apagada.

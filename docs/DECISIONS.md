@@ -129,9 +129,11 @@ Plano da FASE 3 aprovado pelo autor do projeto em 2026-12-11, com as cinco recom
 
 ## FASE 3: ajustes durante a execução
 
-| Etapa | Ajuste                                                                                                                                                                                     |
-| ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| 3.1   | Linhas e cartões entram na busca do projeto na etapa 3.7, junto com as telas para onde o resultado leva (migração nova `0020`). Na 3.1 ficou só o núcleo, sem resultado que não abre nada. |
+| Etapa | Ajuste                                                                                                                                                                                                                                                                                                                                                       |
+| ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 3.2   | Mover cenas pelo teclado no Storyboard usa Alt + setas, como na estrutura do livro (1.2), em vez de Espaço + setas: o mesmo gesto nas duas telas. ← e → andam uma posição (passando ao capítulo vizinho na borda); ↑ e ↓ vão ao fim do capítulo anterior ou ao começo do seguinte. O menu da cena tem as mesmas ações e "Mover para o fim de" cada capítulo. |
+| 3.2   | O Storyboard deixa as cenas fora do filtro esmaecidas, com "fora do filtro" para leitores de tela, em vez de escondê-las: a ordem do capítulo continua visível e arrastar não salta posições escondidas.                                                                                                                                                     |
+| 3.1   | Linhas e cartões entram na busca do projeto na etapa 3.7, junto com as telas para onde o resultado leva (migração nova `0020`). Na 3.1 ficou só o núcleo, sem resultado que não abre nada.                                                                                                                                                                   |
 
 ## Premissas adotadas (ambiguidades da especificação)
 

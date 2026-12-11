@@ -80,3 +80,62 @@ describe('Painel "Nesta cena"', () => {
     });
   });
 });
+
+describe('Planejamento no painel da cena', () => {
+  it('grava situação, ponto de vista, linhas e objetivo da cena', async () => {
+    const app = renderApp({
+      path: `/projects/${mares.id}/books/livro-mares/write/estacao`,
+      core: {
+        projects: [mares],
+        books: [maresBook()],
+        entities,
+        threads: [{ id: 'heranca', name: 'A herança', tone: 1 }],
+      },
+    });
+    const panel = await openPanel(app);
+    const planning = await within(panel).findByRole('region', { name: 'Planejamento' });
+
+    await app.user.selectOptions(
+      await within(planning).findByRole('combobox', { name: 'Situação' }),
+      'revision',
+    );
+    await app.user.selectOptions(
+      within(planning).getByRole('combobox', { name: 'Ponto de vista' }),
+      'ines',
+    );
+    await waitFor(() => {
+      expect(app.callsTo('scene_plan_set').at(-1)?.args).toMatchObject({
+        nodeId: 'estacao',
+        fields: { status: 'revision', povEntityId: 'ines' },
+      });
+    });
+
+    await app.user.selectOptions(
+      within(planning).getByRole('combobox', { name: 'Escolha uma linha' }),
+      'heranca',
+    );
+    await app.user.click(within(planning).getByRole('button', { name: 'Marcar linha' }));
+    const threads = await within(planning).findByRole('list', { name: 'Linhas de enredo' });
+    expect(threads).toHaveTextContent('A herança');
+
+    await app.user.type(within(planning).getByRole('textbox', { name: 'Objetivo' }), 'Chegar');
+    await app.user.tab();
+    await waitFor(() => {
+      expect(app.callsTo('scene_plan_set').at(-1)?.args).toMatchObject({
+        fields: { goal: 'Chegar' },
+      });
+    });
+
+    await app.user.click(within(planning).getByRole('button', { name: 'Tirar a linha A herança' }));
+    expect(
+      await within(planning).findByText('A cena ainda não passa por nenhuma linha.'),
+    ).toBeVisible();
+  });
+
+  it('não aparece em capítulos', async () => {
+    const app = start('prologo');
+    const panel = await openPanel(app, 'Neste capítulo');
+    await within(panel).findByText(/Nenhuma ficha ligada/);
+    expect(within(panel).queryByRole('region', { name: 'Planejamento' })).toBeNull();
+  });
+});

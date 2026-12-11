@@ -62,6 +62,18 @@ export const queryKeys = {
     ['sheets', projectId, 'scene-cast', nodeId] as const,
   appearances: (projectId: string, entityId: string) =>
     ['sheets', projectId, 'appearances', entityId] as const,
+  // Planejamento narrativo: sob `sheets`, porque fichas na lixeira somem dele.
+  plot: (projectId: string) => ['sheets', projectId, 'plot'] as const,
+  plotThreads: (projectId: string) => ['sheets', projectId, 'plot', 'threads'] as const,
+  plotThreadUses: (projectId: string, id: string) =>
+    ['sheets', projectId, 'plot', 'thread-uses', id] as const,
+  plotTrash: (projectId: string) => ['sheets', projectId, 'plot', 'trash'] as const,
+  plotChanges: (projectId: string, target: string, id: string) =>
+    ['sheets', projectId, 'plot', 'changes', target, id] as const,
+  bookPlans: (projectId: string, bookId: string) =>
+    ['sheets', projectId, 'plot', 'book-plans', bookId] as const,
+  scenePlan: (projectId: string, nodeId: string) =>
+    ['sheets', projectId, 'plot', 'scene-plan', nodeId] as const,
   // A busca lê o índice na hora; a chave só evita repetir a mesma consulta.
   projectSearch: (projectId: string, query: string) =>
     ['project-search', projectId, query] as const,

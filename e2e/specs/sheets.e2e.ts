@@ -96,6 +96,7 @@ describe('personagens e mundo', () => {
     );
     expect(labels).toEqual([
       'Manuscrito',
+      'Enredo',
       'Personagens',
       'Mundo',
       'Cronologia',

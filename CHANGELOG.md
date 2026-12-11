@@ -137,6 +137,15 @@ Mudanças visíveis de cada versão. O formato segue o
 - Painel "Nesta cena" no editor: liga personagens, lugares e outras fichas ao capítulo ou cena, e
   sugere as fichas citadas no texto. A ficha mostra "Aparece em", com link para cada texto.
 
+- Módulo Enredo no projeto. Linhas de enredo (trama principal, subtramas e arcos de personagem),
+  com tipo, situação, tom e personagem, e a lista das cenas por onde cada linha passa.
+- Storyboard: o livro em faixas de capítulos, com as cenas lado a lado (situação, ponto de vista,
+  linhas e palavras) e filtros por linha, situação e ponto de vista. Arrastar uma cena, ou usar
+  Alt + setas, muda a ordem do manuscrito.
+- Planejamento da cena no painel do editor: situação, ponto de vista, linhas de enredo, objetivo,
+  conflito e desfecho.
+- Linhas de enredo excluídas vão para a Lixeira do projeto.
+
 ### Alterado
 
 - Visual novo, mais editorial e calmo para longas sessões: fontes Literata (texto e títulos) e

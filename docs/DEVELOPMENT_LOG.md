@@ -1070,3 +1070,24 @@ partida (em branco, três atos, quatro partes, capítulos de um livro), colunas,
 | CI em Linux e Windows                        | GitHub | A conferir                         |
 
 **Ajuste.** Linhas e cartões entram na busca na etapa 3.7 (ver `DECISIONS.md`).
+
+## FASE 3, etapa 3.2: linhas de enredo e Storyboard (2026-12-11)
+
+**Feito.** Núcleo: `Plot::thread_uses` e `Plot::book_plans` (dois comandos novos). Interface:
+item "Enredo" na barra lateral com as vistas Linhas de enredo e Storyboard; ficha da linha (tipo,
+situação, tom, personagem, descrição, cenas na ordem do manuscrito, cartões); Storyboard com uma
+faixa por capítulo, filtros, arrastar com o mouse, Alt + setas e menu de mover; seção
+Planejamento no painel "Nesta cena"; Enredo na Lixeira. Oito tons novos em `globals.css`.
+
+| Verificação                                  | Onde   | Resultado                         |
+| -------------------------------------------- | ------ | --------------------------------- |
+| `cargo test --workspace`                     | Linux  | Passaram (272 do núcleo, 1 novo)  |
+| clippy (workspace e `x86_64-pc-windows-gnu`) | Linux  | Sem avisos                        |
+| `pnpm format:check`, `lint`, `typecheck`     | Linux  | Passaram                          |
+| `pnpm test`                                  | Linux  | 387 passaram (45 novos, com tons) |
+| E2E `plot.e2e.ts` (novo) e acessibilidade    | Linux  | Passaram                          |
+| E2E (todos os roteiros)                      | Linux  | Passaram (15 roteiros)            |
+| CI em Linux e Windows                        | GitHub | A conferir                        |
+
+**Problemas conhecidos.** O Storyboard mostra um livro por vez. Capítulos sem cenas aparecem como
+faixa com o texto próprio, sem ficha de cena (o planejamento é das cenas).

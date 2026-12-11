@@ -29,8 +29,8 @@ use author_core::domain::note::{
 use author_core::domain::plot::{
     Board, BoardColumn, BoardFields, BoardLane, BoardStarter, BoardSummary, CardFields, CardKind,
     CardPlace, NewBoard, PlanStatus, PlotCard, PlotChange, PlotEntity, PlotScene, PlotTarget,
-    PlotThread, PlotTrashItem, PlotTrashKind, ScenePlan, ScenePlanFields, ThreadFields, ThreadKind,
-    ThreadRef, ThreadStatus,
+    PlotThread, PlotTrashItem, PlotTrashKind, ScenePlan, ScenePlanFields, ThreadCard, ThreadFields,
+    ThreadKind, ThreadRef, ThreadStatus, ThreadUses,
 };
 use author_core::domain::project::{ProjectDetails, ProjectSummary};
 use author_core::domain::project_search::{
@@ -216,6 +216,8 @@ fn generate() -> String {
         CardPlace::decl(&config),
         PlotChange::decl(&config),
         PlotTrashItem::decl(&config),
+        ThreadCard::decl(&config),
+        ThreadUses::decl(&config),
     ];
 
     let mut output = String::from(HEADER);

@@ -25,11 +25,13 @@ import type {
 } from '@/shared/api';
 
 import { type BookSeed, FakeManuscript } from './fake-manuscript';
+import { FakePlot, type ThreadSeed } from './fake-plot';
 import { FakeSearch } from './fake-search';
 import { type EntitySeed, FakeSheets } from './fake-sheets';
 
 export type { BookSeed, NodeSeed, VersionSeed } from './fake-manuscript';
 export type { EntitySeed } from './fake-sheets';
+export type { ThreadSeed } from './fake-plot';
 
 export const diagnosticsFixture: DiagnosticsReport = {
   appVersion: '0.1.0',
@@ -134,6 +136,8 @@ export interface FakeCore {
   dailyGoal?: number | null;
   /** Fichas já existentes no projeto simulado. */
   entities?: EntitySeed[];
+  /** Linhas de enredo já existentes. */
+  threads?: ThreadSeed[];
   /** Comandos que falham com o erro indicado, como o núcleo falharia. */
   failures?: Partial<Record<string, CommandError>>;
 }
@@ -175,6 +179,7 @@ export function renderApp({
   manuscript.chosenImage = core.chosenImage === undefined ? coverFile() : core.chosenImage;
   const sheets = new FakeSheets(FAKE_NOW, core.entities ?? []);
   const search = new FakeSearch(manuscript, sheets);
+  const plot = new FakePlot(FAKE_NOW, manuscript, sheets, core.threads ?? []);
 
   // Biblioteca em memória com as mesmas regras visíveis do núcleo: textos
   // aparados, projeto inexistente devolve NOT_FOUND.
@@ -374,7 +379,8 @@ export function renderApp({
         return { ...state.backupSettings };
       default: {
         const input = (args ?? {}) as Record<string, unknown>;
-        const fromSearch = search.handle(command, input);
+        const fromPlot = plot.handle(command, input);
+        const fromSearch = fromPlot === undefined ? search.handle(command, input) : fromPlot;
         const fromManuscript =
           fromSearch === undefined ? manuscript.handle(command, input) : fromSearch;
         const result =
@@ -398,6 +404,7 @@ export function renderApp({
     manuscript,
     sheets,
     search,
+    plot,
     callsTo: (command: string) => calls.filter((call) => call.command === command),
   };
 }

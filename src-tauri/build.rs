@@ -187,6 +187,8 @@ const APP_COMMANDS: &[&str] = &[
     "plot_thread_delete",
     "plot_thread_restore",
     "plot_thread_purge",
+    "plot_thread_uses",
+    "book_scene_plans",
     "scene_plan_get",
     "scene_plan_set",
     "scene_plan_set_threads",

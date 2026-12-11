@@ -43,6 +43,15 @@
   --sidebar-accent: oklch(0.91 0.013 82);
   --sidebar-accent-foreground: oklch(0.2 0.012 55);
   --sidebar-border: oklch(0.87 0.012 80);
+  /* Tons das linhas de enredo: discretos, sempre ao lado do nome. */
+  --tone-0: oklch(0.5 0.012 60);
+  --tone-1: oklch(0.5 0.08 250);
+  --tone-2: oklch(0.52 0.08 160);
+  --tone-3: oklch(0.56 0.09 85);
+  --tone-4: oklch(0.5 0.08 305);
+  --tone-5: oklch(0.52 0.07 205);
+  --tone-6: oklch(0.52 0.07 125);
+  --tone-7: oklch(0.52 0.08 350);
 }
 
 .dark {
@@ -71,6 +80,14 @@
   --sidebar-accent: oklch(0.23 0.009 60);
   --sidebar-accent-foreground: oklch(0.95 0.01 82);
   --sidebar-border: oklch(0.24 0.008 60);
+  --tone-0: oklch(0.72 0.012 75);
+  --tone-1: oklch(0.72 0.08 250);
+  --tone-2: oklch(0.74 0.08 160);
+  --tone-3: oklch(0.78 0.09 85);
+  --tone-4: oklch(0.72 0.08 305);
+  --tone-5: oklch(0.74 0.07 205);
+  --tone-6: oklch(0.75 0.07 125);
+  --tone-7: oklch(0.73 0.08 350);
 }
 
 @theme inline {
@@ -104,6 +121,14 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
+  --color-tone-0: var(--tone-0);
+  --color-tone-1: var(--tone-1);
+  --color-tone-2: var(--tone-2);
+  --color-tone-3: var(--tone-3);
+  --color-tone-4: var(--tone-4);
+  --color-tone-5: var(--tone-5);
+  --color-tone-6: var(--tone-6);
+  --color-tone-7: var(--tone-7);
   --color-sidebar: var(--sidebar);
   --color-sidebar-foreground: var(--sidebar-foreground);
   --color-sidebar-accent: var(--sidebar-accent);

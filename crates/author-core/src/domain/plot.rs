@@ -210,6 +210,26 @@ pub struct BoardLane {
 }
 
 /// A cena para onde um cartão aponta.
+/// Um cartão que passa por uma linha, com o quadro dele.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+#[cfg_attr(feature = "ts-export", derive(ts_rs::TS))]
+pub struct ThreadCard {
+    pub id: String,
+    pub title: String,
+    pub board_id: String,
+    pub board_name: String,
+}
+
+/// Onde a linha aparece: cenas na ordem do manuscrito e cartões por quadro.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+#[cfg_attr(feature = "ts-export", derive(ts_rs::TS))]
+pub struct ThreadUses {
+    pub scenes: Vec<PlotScene>,
+    pub cards: Vec<ThreadCard>,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 #[cfg_attr(feature = "ts-export", derive(ts_rs::TS))]

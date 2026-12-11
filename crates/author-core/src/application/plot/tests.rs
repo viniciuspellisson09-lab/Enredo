@@ -833,3 +833,94 @@ async fn planning_counts_as_a_change_to_the_project() {
     fixture.thread("A herança").await;
     assert!(pending().await > before);
 }
+
+#[tokio::test]
+async fn storyboard_plans_and_thread_uses_follow_the_manuscript() {
+    let fixture = Fixture::new().await;
+    let (book, chapter, first) = fixture.scene().await;
+    let second = fixture
+        .node(&book, Some(&chapter), NodeKind::Scene, "Na escada")
+        .await;
+    let quiet = fixture
+        .node(&book, Some(&chapter), NodeKind::Scene, "Sem planos")
+        .await;
+    let heritage = fixture.thread("A herança").await;
+    let pov = fixture.character("Inês").await;
+
+    fixture
+        .plot
+        .set_scene_threads(&second, std::slice::from_ref(&heritage.id))
+        .await
+        .unwrap();
+    fixture
+        .plot
+        .set_scene_threads(&first, std::slice::from_ref(&heritage.id))
+        .await
+        .unwrap();
+    fixture
+        .plot
+        .set_scene_plan(
+            &first,
+            &ScenePlanFields {
+                status: Some(PlanStatus::Draft),
+                pov_entity_id: Some(pov.clone()),
+                goal: String::from("Chegar"),
+                conflict: String::new(),
+                outcome: String::new(),
+            },
+        )
+        .await
+        .unwrap();
+
+    let plans = fixture.plot.book_plans(&book).await.unwrap();
+    assert_eq!(plans.len(), 2, "a cena sem nada gravado fica de fora");
+    let first_plan = plans.iter().find(|plan| plan.node_id == first).unwrap();
+    assert_eq!(first_plan.status, Some(PlanStatus::Draft));
+    assert_eq!(first_plan.pov.as_ref().unwrap().id, pov);
+    assert_eq!(first_plan.threads[0].id, heritage.id);
+    assert!(plans.iter().all(|plan| plan.node_id != quiet));
+
+    // Na linha, as cenas seguem a ordem do manuscrito, não a ordem da marcação.
+    let board = fixture.board(BoardStarter::ThreeActs).await;
+    fixture
+        .plot
+        .add_lane(&board.summary.id, &heritage.id)
+        .await
+        .unwrap();
+    let lane = fixture.plot.board(&board.summary.id).await.unwrap().lanes[0]
+        .id
+        .clone();
+    let card = fixture.card(&board, 1, Some(&lane), "O testamento").await;
+    fixture.card(&board, 0, None, "Sem linha").await;
+    let uses = fixture.plot.thread_uses(&heritage.id).await.unwrap();
+    let scenes: Vec<_> = uses.scenes.iter().map(|scene| scene.id.as_str()).collect();
+    assert_eq!(scenes, [first.as_str(), second.as_str()]);
+    assert_eq!(uses.cards.len(), 1);
+    assert_eq!(uses.cards[0].id, card.id);
+    assert_eq!(uses.cards[0].board_name, "Estrutura");
+
+    // Mover a segunda cena para antes da primeira muda a ordem na linha.
+    fixture
+        .manuscript
+        .move_node(&second, Some(&chapter), 0)
+        .await
+        .unwrap();
+    let uses = fixture.plot.thread_uses(&heritage.id).await.unwrap();
+    assert_eq!(uses.scenes[0].id, second);
+
+    // Cena na lixeira some; livro inexistente dá NOT_FOUND.
+    fixture.manuscript.delete_node(&first).await.unwrap();
+    assert_eq!(fixture.plot.book_plans(&book).await.unwrap().len(), 1);
+    assert_eq!(
+        fixture
+            .plot
+            .thread_uses(&heritage.id)
+            .await
+            .unwrap()
+            .scenes
+            .len(),
+        1
+    );
+    let missing = fixture.plot.book_plans("missing").await.unwrap_err();
+    assert_eq!(missing.code(), ErrorCode::NotFound);
+}

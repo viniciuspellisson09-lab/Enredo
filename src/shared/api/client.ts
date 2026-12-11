@@ -92,6 +92,7 @@ import type {
   ScenePlan,
   ScenePlanFields,
   ThreadFields,
+  ThreadUses,
 } from './bindings';
 
 /** Erro de um comando, com o código estável que a interface traduz. */
@@ -509,6 +510,10 @@ export const commands = {
     call<PlotThread>('plot_thread_restore', { projectId, id }),
   plotThreadPurge: (projectId: string, id: string) =>
     call<null>('plot_thread_purge', { projectId, id }),
+  plotThreadUses: (projectId: string, id: string) =>
+    call<ThreadUses>('plot_thread_uses', { projectId, id }),
+  bookScenePlans: (projectId: string, bookId: string) =>
+    call<ScenePlan[]>('book_scene_plans', { projectId, bookId }),
   scenePlanGet: (projectId: string, nodeId: string) =>
     call<ScenePlan>('scene_plan_get', { projectId, nodeId }),
   scenePlanSet: (projectId: string, nodeId: string, fields: ScenePlanFields) =>

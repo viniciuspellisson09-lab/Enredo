@@ -220,6 +220,8 @@ pub fn run() {
             commands::plot::plot_thread_delete,
             commands::plot::plot_thread_restore,
             commands::plot::plot_thread_purge,
+            commands::plot::plot_thread_uses,
+            commands::plot::book_scene_plans,
             commands::plot::scene_plan_get,
             commands::plot::scene_plan_set,
             commands::plot::scene_plan_set_threads,

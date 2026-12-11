@@ -14,6 +14,7 @@ import { SettingsPage } from '@/modules/settings';
 import { CharactersPage, ProjectSetupPage, TemplateEditorPage, WorldPage } from '@/modules/sheets';
 import { FilesPage } from '@/modules/files';
 import { NotesPage } from '@/modules/notes';
+import { StoryboardPage, ThreadsPage } from '@/modules/plot';
 import { TimelinePage } from '@/modules/timeline';
 import { WritingPage } from '@/modules/writing';
 import { closeProject } from '@/shared/api';
@@ -93,6 +94,28 @@ const timelineRoute = createRoute({
   component: TimelinePage,
 });
 
+const plotIndexRoute = createRoute({
+  getParentRoute: () => projectRoute,
+  path: 'plot',
+  component: () => <Navigate from="/projects/$projectId/plot" to="./threads" replace />,
+});
+
+const threadsRoute = createRoute({
+  getParentRoute: () => projectRoute,
+  path: 'plot/threads',
+  component: ThreadsPage,
+  validateSearch: (search: Record<string, unknown>): { thread?: string } =>
+    typeof search.thread === 'string' ? { thread: search.thread } : {},
+});
+
+const storyboardRoute = createRoute({
+  getParentRoute: () => projectRoute,
+  path: 'plot/storyboard',
+  component: StoryboardPage,
+  validateSearch: (search: Record<string, unknown>): { book?: string } =>
+    typeof search.book === 'string' ? { book: search.book } : {},
+});
+
 const notesRoute = createRoute({
   getParentRoute: () => projectRoute,
   path: 'notes',
@@ -140,6 +163,9 @@ const routeTree = rootRoute.addChildren([
     charactersRoute,
     worldRoute,
     timelineRoute,
+    plotIndexRoute,
+    threadsRoute,
+    storyboardRoute,
     notesRoute,
     filesRoute,
     setupRoute,

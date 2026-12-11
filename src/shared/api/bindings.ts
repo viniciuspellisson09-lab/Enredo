@@ -825,3 +825,7 @@ export type PlotTrashItem = { kind: PlotTrashKind, id: string, title: string,
  * Só nos cartões: o quadro onde eles estavam.
  */
 boardName: string | null, deletedAt: string, };
+
+export type ThreadCard = { id: string, title: string, boardId: string, boardName: string, };
+
+export type ThreadUses = { scenes: Array<PlotScene>, cards: Array<ThreadCard>, };

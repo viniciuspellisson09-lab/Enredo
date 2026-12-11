@@ -222,6 +222,30 @@ describe('acessibilidade', () => {
     await $('ul[aria-label="Pastas"]').$('button[aria-current="true"]').waitForDisplayed();
     await auditBothThemes('Arquivos (pasta)');
 
+    // Enredo: linhas, Storyboard e o planejamento no painel de uma cena.
+    await sections.$('a=Enredo').click();
+    await $('main').$('button*=Nova linha').click();
+    await submitDialog({ name: 'A herança' });
+    await $('article[aria-label="A herança"]').waitForDisplayed();
+    await auditBothThemes('Linhas de enredo');
+    await sections.$('a=Manuscrito').click();
+    await $('li[data-book-id] h3 a').click();
+    await $('button=Novo capítulo').click();
+    await submitDialog({ title: 'Dois' });
+    await $('//li[@data-node-id][.//*[@data-row-main][@aria-label="Capítulo: Dois"]]')
+      .$('button[aria-label="Nova cena neste capítulo"]')
+      .click();
+    await submitDialog({ title: 'Cais' });
+    await sections.$('a=Enredo').click();
+    await $('a=Storyboard').click();
+    await $('article[aria-label="Cais"]').waitForDisplayed();
+    await auditBothThemes('Storyboard');
+    await $('article[aria-label="Cais"]').$('button=Cais').click();
+    await $('[role="textbox"][aria-label="Texto de Cais"]').waitForDisplayed();
+    await $('button=Fichas').click();
+    await $('section[aria-labelledby="cena-planejamento"] select').waitForDisplayed();
+    await auditBothThemes('Planejamento da cena');
+
     await sections.$('a=Lixeira').click();
     await expect($('h1')).toHaveText('Lixeira');
     await auditBothThemes('Lixeira');

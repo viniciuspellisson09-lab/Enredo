@@ -186,6 +186,8 @@
     "allow-plot-thread-delete",
     "allow-plot-thread-restore",
     "allow-plot-thread-purge",
+    "allow-plot-thread-uses",
+    "allow-book-scene-plans",
     "allow-scene-plan-get",
     "allow-scene-plan-set",
     "allow-scene-plan-set-threads",
