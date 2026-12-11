@@ -211,6 +211,7 @@
     "allow-plot-card-update",
     "allow-plot-card-move",
     "allow-plot-card-set-scene",
+    "allow-plot-card-create-scene",
     "allow-plot-card-set-entities",
     "allow-plot-card-set-threads",
     "allow-plot-card-delete",

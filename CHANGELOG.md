@@ -145,6 +145,12 @@ Mudanças visíveis de cada versão. O formato segue o
 - Planejamento da cena no painel do editor: situação, ponto de vista, linhas de enredo, objetivo,
   conflito e desfecho.
 - Linhas de enredo excluídas vão para a Lixeira do projeto.
+- Quadros de enredo: colunas que o autor nomeia e uma faixa por linha de enredo, começando em
+  branco, em três atos, em quatro partes ou com os capítulos de um livro. Cartões com tipo,
+  situação, resumo, fichas citadas e linhas; arrastar, Alt + setas ou menu para mover.
+- "Criar cena a partir do cartão": a cena entra no fim do capítulo escolhido, com o título, o
+  resumo, a situação, as linhas e as fichas do cartão.
+- Quadros e cartões excluídos vão para a Lixeira, com Desfazer na hora.
 
 ### Alterado
 

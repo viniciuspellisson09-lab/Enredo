@@ -924,3 +924,96 @@ async fn storyboard_plans_and_thread_uses_follow_the_manuscript() {
     let missing = fixture.plot.book_plans("missing").await.unwrap_err();
     assert_eq!(missing.code(), ErrorCode::NotFound);
 }
+
+#[tokio::test]
+async fn a_card_becomes_a_scene_with_its_plan_threads_and_cast() {
+    let fixture = Fixture::new().await;
+    let (book, chapter, existing) = fixture.scene().await;
+    let heritage = fixture.thread("A herança").await;
+    let lighthouse = fixture.thread("O farol").await;
+    let ines = fixture.character("Inês").await;
+    let board = fixture.board(BoardStarter::ThreeActs).await;
+    fixture
+        .plot
+        .add_lane(&board.summary.id, &heritage.id)
+        .await
+        .unwrap();
+    let lane = fixture.plot.board(&board.summary.id).await.unwrap().lanes[0]
+        .id
+        .clone();
+    let card = fixture.card(&board, 0, Some(&lane), "O testamento").await;
+    fixture
+        .plot
+        .update_card(
+            &card.id,
+            &CardFields {
+                title: String::from("O testamento"),
+                summary: String::from("Inês lê o testamento."),
+                kind: CardKind::Reveal,
+                status: Some(PlanStatus::Draft),
+            },
+        )
+        .await
+        .unwrap();
+    fixture
+        .plot
+        .set_card_threads(&card.id, std::slice::from_ref(&lighthouse.id))
+        .await
+        .unwrap();
+    fixture
+        .plot
+        .set_card_entities(&card.id, std::slice::from_ref(&ines))
+        .await
+        .unwrap();
+
+    let linked = fixture
+        .plot
+        .create_card_scene(&card.id, &chapter)
+        .await
+        .unwrap();
+    let scene = linked.scene.clone().unwrap();
+    assert_eq!(scene.title, "O testamento");
+    assert_eq!(scene.book_id, book);
+    assert_eq!(linked.status, Some(PlanStatus::Draft));
+
+    let outline = fixture.manuscript.outline(&book).await.unwrap();
+    let created = outline
+        .nodes
+        .iter()
+        .find(|node| node.id == scene.id)
+        .unwrap();
+    assert_eq!(created.parent_id.as_deref(), Some(chapter.as_str()));
+    assert_eq!(created.position, 1, "a cena entra no fim do capítulo");
+    assert_eq!(created.summary, "Inês lê o testamento.");
+    assert!(outline.nodes.iter().any(|node| node.id == existing));
+
+    let plan = fixture.plot.scene_plan(&scene.id).await.unwrap();
+    assert_eq!(plan.status, Some(PlanStatus::Draft));
+    let threads: Vec<_> = plan
+        .threads
+        .iter()
+        .map(|thread| thread.name.as_str())
+        .collect();
+    assert_eq!(
+        threads,
+        ["A herança", "O farol"],
+        "a linha da faixa vem primeiro"
+    );
+    let cast = fixture.sheets.scene_cast(&scene.id).await.unwrap();
+    assert_eq!(cast.linked[0].id, ines);
+
+    // Um cartão que já aponta para uma cena não cria outra; capítulo errado dá NOT_FOUND.
+    let again = fixture
+        .plot
+        .create_card_scene(&card.id, &chapter)
+        .await
+        .unwrap_err();
+    assert_eq!(again.code(), ErrorCode::Validation);
+    let other = fixture.card(&board, 1, None, "Outro").await;
+    let wrong = fixture
+        .plot
+        .create_card_scene(&other.id, &existing)
+        .await
+        .unwrap_err();
+    assert_eq!(wrong.code(), ErrorCode::NotFound);
+}

@@ -240,6 +240,21 @@ describe('acessibilidade', () => {
     await $('a=Storyboard').click();
     await $('article[aria-label="Cais"]').waitForDisplayed();
     await auditBothThemes('Storyboard');
+    await $('a=Quadros').click();
+    await $('main').$('button*=Novo quadro').click();
+    await dialog().waitForDisplayed();
+    await auditBothThemes('Novo quadro (diálogo)');
+    await submitDialog({ name: 'Estrutura' });
+    await $(
+      '//label[normalize-space()="Faixa para a linha"]/following-sibling::select',
+    ).selectByVisibleText('A herança');
+    await $('button=Acrescentar faixa').click();
+    await $('button[aria-label="Novo cartão em Ato I, A herança"]').click();
+    await submitDialog({ name: 'O testamento' });
+    await $('aside[aria-labelledby="cartao-titulo"]').waitForDisplayed();
+    await auditBothThemes('Quadro com cartão aberto');
+    await $('a=Storyboard').click();
+    await $('article[aria-label="Cais"]').waitForDisplayed();
     await $('article[aria-label="Cais"]').$('button=Cais').click();
     await $('[role="textbox"][aria-label="Texto de Cais"]').waitForDisplayed();
     await $('button=Fichas').click();

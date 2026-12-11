@@ -18,6 +18,7 @@ use time::OffsetDateTime;
 
 use crate::application::sheets::{HISTORY_KEEP_FOR, HISTORY_KEEP_LATEST, HISTORY_MERGE_WINDOW};
 use crate::domain::id::new_id;
+use crate::domain::manuscript::{NodeKind, SUMMARY_MAX_CHARS};
 use crate::domain::plot::{
     Board, BoardFields, BoardStarter, BoardSummary, COLUMNS_MAX, CardFields, CardPlace, NewBoard,
     PlotCard, PlotChange, PlotTarget, PlotThread, PlotTrashItem, ScenePlan, ScenePlanFields,
@@ -30,6 +31,7 @@ use crate::infrastructure::db::Database;
 use crate::infrastructure::plot_store::{
     self as store, BoardRecord, CardRecord, CardWrite, ThreadRecord,
 };
+use crate::infrastructure::{manuscript_store, timeline_store};
 
 pub struct Plot {
     database: Arc<Database>,
@@ -686,6 +688,87 @@ impl Plot {
             if old.card.scene.as_ref().map(|scene| scene.id.as_str()) != node_id {
                 store::set_card_node(tx, id, node_id, now).await?;
             }
+            Ok(())
+        })
+        .await
+    }
+
+    /// Cria, no fim do capítulo, uma cena com o título e o resumo do cartão e
+    /// aponta o cartão para ela. A cena nasce com a situação do cartão, as
+    /// linhas dele (a da faixa primeiro) e as fichas citadas ligadas.
+    pub async fn create_card_scene(&self, id: &str, chapter_id: &str) -> CoreResult<PlotCard> {
+        self.change_card(id, async |tx, old, now| {
+            if old.card.scene.is_some() {
+                return Err(CoreError::Validation {
+                    field: "id",
+                    reason: String::from("the card already points to a scene"),
+                });
+            }
+            let chapter = manuscript_store::find_node(tx, chapter_id)
+                .await?
+                .filter(|node| node.is_live() && node.node.kind == NodeKind::Chapter)
+                .ok_or_else(|| CoreError::not_found("chapter", chapter_id))?
+                .node;
+            manuscript_store::find_book(tx, &chapter.book_id)
+                .await?
+                .filter(|book| book.deleted_at.is_none())
+                .ok_or_else(|| CoreError::not_found("book", &chapter.book_id))?;
+            let position =
+                manuscript_store::live_sibling_ids(tx, &chapter.book_id, Some(chapter_id))
+                    .await?
+                    .len();
+            let scene_id = new_id();
+            manuscript_store::insert_node(
+                tx,
+                &manuscript_store::NewNodeRecord {
+                    id: &scene_id,
+                    book_id: &chapter.book_id,
+                    parent_id: Some(chapter_id),
+                    kind: NodeKind::Scene,
+                    title: &old.card.title,
+                    position,
+                    now,
+                },
+            )
+            .await?;
+            let summary: String = old.card.summary.chars().take(SUMMARY_MAX_CHARS).collect();
+            manuscript_store::update_node_details(tx, &scene_id, &old.card.title, &summary, now)
+                .await?;
+            // A primeira cena de um capítulo que já tinha texto fica com esse texto.
+            if position == 0 {
+                manuscript_store::move_document(tx, chapter_id, &scene_id).await?;
+            }
+            if old.card.status.is_some() {
+                let fields = ScenePlanFields {
+                    status: old.card.status,
+                    pov_entity_id: None,
+                    goal: String::new(),
+                    conflict: String::new(),
+                    outcome: String::new(),
+                };
+                store::upsert_plan(tx, &scene_id, &fields, now).await?;
+            }
+            let mut threads: Vec<String> = Vec::new();
+            if let Some(lane) = &old.card.lane_id
+                && let Some(lane) = store::lanes(tx, &old.card.board_id)
+                    .await?
+                    .into_iter()
+                    .find(|candidate| &candidate.id == lane)
+            {
+                threads.push(lane.thread.id);
+            }
+            for thread in &old.card.threads {
+                if !threads.contains(&thread.id) {
+                    threads.push(thread.id.clone());
+                }
+            }
+            if !threads.is_empty() {
+                store::set_scene_threads(tx, &scene_id, &threads, now).await?;
+            }
+            for entity in &old.card.entities {
+                timeline_store::link_node(tx, &entity.id, &scene_id, now).await?;
+            }
+            store::set_card_node(tx, id, Some(&scene_id), now).await?;
             Ok(())
         })
         .await

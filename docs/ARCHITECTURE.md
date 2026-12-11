@@ -113,6 +113,10 @@ própria.** Toda leitura e escrita passa por um comando declarado, que delega ao
   regras puras de `storyboard.ts`, `PlanningSection` no painel da cena, `PlotTrashSection` na
   Lixeira, `PlotNav` com as vistas). Rotas `plot/threads` e `plot/storyboard`. Os oito tons são
   variáveis `--tone-0` a `--tone-7` em `globals.css`, conferidas no teste de contraste (3:1).
+- Quadros (etapa 3.3): `BoardsPage` (lista de quadros, grade colunas × faixas com `role="grid"`,
+  arrastar com dnd-kit, Alt + setas e menu), `CardPanel` (o cartão aberto ao lado, com "Criar
+  cena a partir do cartão") e as regras puras de `boards.ts`. Rota `plot/boards` (`board` e `card`
+  na busca da URL). O simulado dos testes fica em `src/test/fake-boards.ts`.
 - Busca e participação (etapa 2.7): `domain/project_search.rs` (texto simples do JSON do editor,
   montagem da consulta FTS5, trechos, comparação sem acentos), `infrastructure/search_store.rs`
   (texto de cada item e manutenção do índice), `application/project_search.rs` (`ProjectSearch`:

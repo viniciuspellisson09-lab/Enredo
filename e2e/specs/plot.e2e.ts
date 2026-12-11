@@ -107,12 +107,71 @@ async function drag(title: string, over: string, side: 'before' | 'after'): Prom
     .perform();
 }
 
+/** Cartões de cada casa do quadro, por "coluna, faixa". */
+async function boardCells(): Promise<Record<string, string[]>> {
+  return browser.execute(() => {
+    const cells: Record<string, string[]> = {};
+    for (const cell of Array.from(document.querySelectorAll('[role="gridcell"]'))) {
+      const add = cell.querySelector('button[aria-label^="Novo cartão em "]');
+      const key = (add?.getAttribute('aria-label') ?? '').replace('Novo cartão em ', '');
+      const titles = Array.from(cell.querySelectorAll('article')).map(
+        (article) => article.getAttribute('aria-label') ?? '',
+      );
+      if (titles.length > 0) cells[key] = titles;
+    }
+    return cells;
+  });
+}
+
+async function expectBoard(expected: Record<string, string[]>): Promise<void> {
+  let last: Record<string, string[]> = {};
+  const sorted = (value: Record<string, string[]>) =>
+    JSON.stringify(Object.entries(value).sort(([a], [b]) => a.localeCompare(b)));
+  await browser
+    .waitUntil(
+      async () => {
+        last = await boardCells();
+        return sorted(last) === sorted(expected);
+      },
+      { timeout: 5000 },
+    )
+    .catch(() => {
+      throw new Error(
+        `o quadro não chegou ao esperado: ${JSON.stringify(expected)}; ficou ${JSON.stringify(last)}`,
+      );
+    });
+}
+
+/** Arrasta um cartão do quadro e solta acima ou abaixo de outro. */
+async function dragCard(title: string, over: string, side: 'before' | 'after'): Promise<void> {
+  const handle = $(`button[aria-label="Arrastar ${title}"]`);
+  const target = card(over);
+  await handle.scrollIntoView({ block: 'center' });
+  const { height } = await target.getSize();
+  const offset = Math.round(height / 4) * (side === 'before' ? -1 : 1);
+  await browser
+    .action('pointer', { parameters: { pointerType: 'mouse' } })
+    .move({ origin: handle })
+    .down()
+    .pause(50)
+    .move({ origin: handle, x: 0, y: 12, duration: 100 })
+    .move({ origin: target, x: 0, y: offset, duration: 250 })
+    .pause(150)
+    .up()
+    .perform();
+}
+
+async function addCard(column: string, laneName: string, title: string): Promise<void> {
+  await $(`button[aria-label="Novo cartão em ${column}, ${laneName}"]`).click();
+  await submitDialog({ name: title });
+}
+
 async function addScene(chapter: string, title: string): Promise<void> {
   await chapterRow(chapter).$('button[aria-label="Nova cena neste capítulo"]').click();
   await submitDialog({ title });
 }
 
-describe('linhas de enredo e Storyboard', () => {
+describe('linhas de enredo, Storyboard e quadros', () => {
   it('prepara um livro com cenas e uma personagem', async () => {
     await $('button=Criar o primeiro projeto').click();
     await submitDialog({ name: 'A Casa das Marés' });
@@ -230,6 +289,70 @@ describe('linhas de enredo e Storyboard', () => {
     expect(after('O sótão')[0]).toBe('Cena: A estação');
   });
 
+  it('monta um quadro de três atos com uma faixa e cartões', async () => {
+    await projectNav().$('a=Enredo').click();
+    await $('a=Quadros').click();
+    await expect($('main')).toHaveText(expect.stringContaining('Nenhum quadro ainda.'));
+    await $('main').$('button*=Novo quadro').click();
+    await submitDialog({ name: 'Estrutura' });
+    await $('[role="grid"][aria-label="Cartões do quadro Estrutura"]').waitForDisplayed();
+    await $(
+      '//label[normalize-space()="Faixa para a linha"]/following-sibling::select',
+    ).selectByVisibleText('A herança');
+    await $('button=Acrescentar faixa').click();
+    await $('button[aria-label="Novo cartão em Ato I, A herança"]').waitForDisplayed();
+    await addCard('Ato I', 'A herança', 'O testamento');
+    await addCard('Ato I', 'A herança', 'Inês decide ficar');
+    await addCard('Ato II', 'Sem linha', 'O farol apaga');
+    await expectBoard({
+      'Ato I, A herança': ['O testamento', 'Inês decide ficar'],
+      'Ato II, Sem linha': ['O farol apaga'],
+    });
+    await captureBothThemes('fase3-quadro');
+  });
+
+  it('move cartões pelo teclado e com o mouse', async () => {
+    await focusCard('O testamento');
+    await browser.keys(['Alt', 'ArrowDown']);
+    await expectBoard({
+      'Ato I, A herança': ['Inês decide ficar', 'O testamento'],
+      'Ato II, Sem linha': ['O farol apaga'],
+    });
+    await browser.keys(['Alt', 'ArrowRight']);
+    await expectBoard({
+      'Ato I, A herança': ['Inês decide ficar'],
+      'Ato II, A herança': ['O testamento'],
+      'Ato II, Sem linha': ['O farol apaga'],
+    });
+    await dragCard('O farol apaga', 'Inês decide ficar', 'before');
+    await expectBoard({
+      'Ato I, A herança': ['O farol apaga', 'Inês decide ficar'],
+      'Ato II, A herança': ['O testamento'],
+    });
+  });
+
+  it('um cartão vira cena no manuscrito', async () => {
+    await card('O testamento').$('[data-card-main]').click();
+    const panel = $('aside[aria-labelledby="cartao-titulo"]');
+    await panel.waitForDisplayed();
+    await panel
+      .$('.//label[normalize-space()="Situação"]/following-sibling::select')
+      .selectByVisibleText('Ideia');
+    await panel
+      .$('.//label[normalize-space()="Capítulo"]/following-sibling::select')
+      .selectByVisibleText('O sótão');
+    await panel.$('button=Criar cena a partir do cartão').click();
+    await expect(panel.$('a[aria-label="Abrir O testamento"]')).toBeDisplayed();
+    await expect(card('O testamento')).toHaveText(expect.stringContaining('Cena: O testamento'));
+    await captureBothThemes('fase3-cartao');
+
+    await $('a=Storyboard').click();
+    await expect(card('O testamento')).toHaveText(expect.stringContaining('A herança'));
+    await expect(card('O testamento')).toHaveText(expect.stringContaining('IDEIA'), {
+      ignoreCase: true,
+    });
+  });
+
   it('tudo continua depois de reabrir o aplicativo', async () => {
     await browser.reloadSession();
     await $('li[data-project-id] h3 a').click();
@@ -237,5 +360,10 @@ describe('linhas de enredo e Storyboard', () => {
     await $('a=Storyboard').click();
     await expect(lane('A chegada')).toBeDisplayed();
     await expect(card('A casa')).toHaveText(expect.stringContaining('PDV: Inês'));
+    await $('a=Quadros').click();
+    await expectBoard({
+      'Ato I, A herança': ['O farol apaga', 'Inês decide ficar'],
+      'Ato II, A herança': ['O testamento'],
+    });
   });
 });

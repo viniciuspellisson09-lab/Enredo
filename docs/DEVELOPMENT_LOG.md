@@ -1095,3 +1095,26 @@ faixa com o texto próprio, sem ficha de cena (o planejamento é das cenas).
 **Correção no CI da 3.1.** No Windows, preparar o mundo sintético do teste de desempenho passou de
 60 s (o limite de cada teste; `this.timeout` não vale nos testes do WebdriverIO). A preparação foi
 dividida em cinco testes menores. As metas não mudaram.
+
+## FASE 3, etapa 3.3: quadros de enredo (2026-12-11)
+
+**Feito.** Núcleo: `Plot::create_card_scene` e o comando `plot_card_create_scene` (cena no fim do
+capítulo com título, resumo, situação, linhas e fichas do cartão; teste novo). Interface: vista
+Quadros no Enredo, com a lista de quadros, criação a partir de um modelo (em branco, três atos,
+quatro partes, capítulos de um livro), grade de colunas × faixas ("Sem linha" primeiro), menus de
+coluna e faixa, cartões com arrastar, Alt + setas e menu de mover, e o painel do cartão (tipo,
+situação, resumo, cena, fichas, linhas, lixeira com Desfazer). Só a grade rola para o lado; o
+nome das faixas fica preso à esquerda. Controles silenciosos desligados ficam esmaecidos.
+
+| Verificação                                  | Onde   | Resultado                               |
+| -------------------------------------------- | ------ | --------------------------------------- |
+| `cargo test --workspace`                     | Linux  | Passaram (273 do núcleo, 1 novo)        |
+| clippy (workspace e `x86_64-pc-windows-gnu`) | Linux  | Sem avisos                              |
+| `pnpm format:check`, `lint`, `typecheck`     | Linux  | Passaram                                |
+| `pnpm test`                                  | Linux  | 395 passaram (8 novos)                  |
+| E2E `plot.e2e.ts` (3 testes novos) e axe     | Linux  | Passaram; axe sem violações nos Quadros |
+| E2E (todos os roteiros)                      | Linux  | Passaram (15 roteiros)                  |
+| CI em Linux e Windows                        | GitHub | A conferir                              |
+
+**Problemas conhecidos.** Com o painel do cartão aberto, em telas de 1280 px cabem cerca de duas
+colunas; a grade rola para o lado. Conferência manual pendente: arrastar cartões no Windows.

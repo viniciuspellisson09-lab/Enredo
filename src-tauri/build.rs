@@ -212,6 +212,7 @@ const APP_COMMANDS: &[&str] = &[
     "plot_card_update",
     "plot_card_move",
     "plot_card_set_scene",
+    "plot_card_create_scene",
     "plot_card_set_entities",
     "plot_card_set_threads",
     "plot_card_delete",

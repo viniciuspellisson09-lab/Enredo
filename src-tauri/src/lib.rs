@@ -245,6 +245,7 @@ pub fn run() {
             commands::plot::plot_card_update,
             commands::plot::plot_card_move,
             commands::plot::plot_card_set_scene,
+            commands::plot::plot_card_create_scene,
             commands::plot::plot_card_set_entities,
             commands::plot::plot_card_set_threads,
             commands::plot::plot_card_delete,

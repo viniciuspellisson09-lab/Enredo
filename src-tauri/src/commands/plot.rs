@@ -441,3 +441,15 @@ pub async fn book_scene_plans(
     let plot = state.core()?.library().plot(&project_id).await?;
     Ok(plot.book_plans(&book_id).await?)
 }
+
+/// Cria uma cena no fim do capítulo a partir do cartão e aponta o cartão para ela.
+#[tauri::command]
+pub async fn plot_card_create_scene(
+    state: State<'_, AppState>,
+    project_id: String,
+    id: String,
+    chapter_id: String,
+) -> CommandResult<PlotCard> {
+    let plot = state.core()?.library().plot(&project_id).await?;
+    Ok(plot.create_card_scene(&id, &chapter_id).await?)
+}

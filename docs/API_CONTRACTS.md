@@ -640,6 +640,13 @@ marcada); `book_scene_plans({ bookId })` devolve o planejamento das cenas do liv
 gravado, para o Storyboard (`NOT_FOUND` se o livro não existe ou está na lixeira). Mover uma cena
 no Storyboard usa o `manuscript_move_node` de sempre.
 
+Etapa 3.3: `plot_card_create_scene({ id, chapterId })` devolve o `PlotCard` já apontando para uma
+cena nova no fim do capítulo, com o título e o resumo do cartão (o resumo cortado no limite das
+cenas). A cena nasce com a situação do cartão, as linhas dele (a da faixa primeiro) e as fichas
+citadas ligadas a ela. Se for a primeira cena do capítulo, o texto do capítulo passa para ela, como
+em `manuscript_create_node`. `VALIDATION` se o cartão já aponta para uma cena; `NOT_FOUND` se o
+capítulo não existe, está na lixeira ou não é capítulo.
+
 Erros: `NOT_FOUND` para item inexistente ou na lixeira (inclusive coluna ou faixa de outro
 quadro); `VALIDATION` para texto vazio ou longo demais, tom fora da faixa, faixa repetida ou coluna
 de destino igual à apagada.

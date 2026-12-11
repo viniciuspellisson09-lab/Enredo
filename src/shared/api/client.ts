@@ -560,6 +560,8 @@ export const commands = {
     call<Board>('plot_card_move', { projectId, id, place }),
   plotCardSetScene: (projectId: string, id: string, nodeId: string | null) =>
     call<PlotCard>('plot_card_set_scene', { projectId, id, nodeId }),
+  plotCardCreateScene: (projectId: string, id: string, chapterId: string) =>
+    call<PlotCard>('plot_card_create_scene', { projectId, id, chapterId }),
   plotCardSetEntities: (projectId: string, id: string, entityIds: string[]) =>
     call<PlotCard>('plot_card_set_entities', { projectId, id, entityIds }),
   plotCardSetThreads: (projectId: string, id: string, threadIds: string[]) =>

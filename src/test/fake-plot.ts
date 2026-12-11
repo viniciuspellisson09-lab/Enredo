@@ -15,6 +15,7 @@ import type {
   ThreadUses,
 } from '@/shared/api';
 
+import { FakeBoards } from './fake-boards';
 import type { FakeManuscript } from './fake-manuscript';
 import type { FakeSheets } from './fake-sheets';
 
@@ -48,6 +49,7 @@ interface StoredPlan {
 export class FakePlot {
   threads: StoredThread[] = [];
   plans = new Map<string, StoredPlan>();
+  readonly boards: FakeBoards;
   private created = 0;
   private readonly now: string;
   private readonly manuscript: FakeManuscript;
@@ -69,6 +71,28 @@ export class FakePlot {
         entityId: null,
       },
     }));
+    this.boards = new FakeBoards(now, manuscript, {
+      threadRef: (id) => {
+        const thread = this.live().find((candidate) => candidate.id === id);
+        return thread ? this.ref(thread) : null;
+      },
+      entity: (id) => this.entity(id),
+      scene: (id) => {
+        const found = this.scenes().find(({ node }) => node.id === id);
+        return found
+          ? {
+              id: found.node.id,
+              title: found.node.title,
+              bookId: found.node.bookId,
+              bookTitle: found.bookTitle,
+            }
+          : null;
+      },
+      sceneStatus: (nodeId) => this.plans.get(nodeId)?.status ?? null,
+      planScene: (nodeId, status, threadIds) => {
+        Object.assign(this.stored(nodeId), { status, threads: threadIds });
+      },
+    });
   }
 
   private live(): StoredThread[] {
@@ -121,7 +145,7 @@ export class FakePlot {
       entity: this.entity(stored.fields.entityId),
       position: this.live().indexOf(stored),
       sceneCount,
-      cardCount: 0,
+      cardCount: this.boards.boardsOfThread(stored.id).length,
       createdAt: this.now,
       updatedAt: this.now,
     };
@@ -219,19 +243,22 @@ export class FakePlot {
               bookId: node.bookId,
               bookTitle,
             })),
-          cards: [],
+          cards: this.boards.boardsOfThread(text('id')),
         } satisfies ThreadUses;
       }
       case 'plot_trash':
-        return this.threads
-          .filter((thread) => thread.deletedAt !== null)
-          .map((thread): PlotTrashItem => ({
-            kind: 'thread',
-            id: thread.id,
-            title: thread.fields.name,
-            boardName: null,
-            deletedAt: thread.deletedAt ?? this.now,
-          }));
+        return [
+          ...this.threads
+            .filter((thread) => thread.deletedAt !== null)
+            .map((thread): PlotTrashItem => ({
+              kind: 'thread',
+              id: thread.id,
+              title: thread.fields.name,
+              boardName: null,
+              deletedAt: thread.deletedAt ?? this.now,
+            })),
+          ...this.boards.trash(),
+        ];
       case 'scene_plan_get':
         this.scene(text('nodeId'));
         return this.plan(text('nodeId'));
@@ -263,7 +290,7 @@ export class FakePlot {
           .map(({ node }) => this.plan(node.id));
       }
       default:
-        return undefined;
+        return this.boards.handle(command, args);
     }
   }
 }

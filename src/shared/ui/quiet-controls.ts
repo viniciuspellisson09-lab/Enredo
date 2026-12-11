@@ -4,6 +4,7 @@ export const quietControl = [
   'transition-colors outline-none placeholder:text-muted-foreground/70',
   'hover:border-border focus-visible:border-ring focus-visible:bg-background',
   'aria-invalid:border-destructive',
+  'disabled:cursor-default disabled:text-muted-foreground disabled:hover:border-transparent',
 ].join(' ');
 
 /** O mesmo controle, para listas de escolha. */

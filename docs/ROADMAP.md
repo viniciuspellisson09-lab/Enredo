@@ -373,7 +373,7 @@ no branch `fase-3/enredo`.
 | ----- | --------------------------------------------------------------------------------------- | ------------ |
 | 3.1   | Núcleo do planejamento: linhas de enredo, planejamento da cena, quadros, cartões, busca | Concluída    |
 | 3.2   | Linhas de enredo e Storyboard                                                           | Concluída    |
-| 3.3   | Quadros de enredo. Instalador para teste                                                | Não iniciada |
+| 3.3   | Quadros de enredo. Instalador para teste                                                | Concluída    |
 | 3.4   | Arcos narrativos                                                                        | Não iniciada |
 | 3.5   | Mapa de relações                                                                        | Não iniciada |
 | 3.6   | Verificação temporal e régua proporcional. Instalador para teste                        | Não iniciada |
