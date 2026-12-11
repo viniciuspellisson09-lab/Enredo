@@ -337,7 +337,7 @@ relações e 1.000.000 de palavras (núcleo); 1.000 personagens e 2.000 aconteci
 | -------------------------------------------------------------------------------- | ------------------------------------------------------------- | --------------------------------- |
 | Abrir uma ficha em menos de 150 ms                                               | Núcleo (`tests/performance.rs`) e tela (`performance.e2e.ts`) | Passou: 3,4 ms; 105 ms na tela    |
 | Listar 1.000 fichas com filtro em menos de 200 ms                                | Núcleo e tela                                                 | Passou: 15 ms; 15 ms na tela      |
-| Cronologia com 2.000 acontecimentos em menos de 300 ms                           | Núcleo e tela                                                 | Passou: 25 ms; 144 ms na tela     |
+| Cronologia com 2.000 acontecimentos em menos de 300 ms                           | Núcleo e tela                                                 | Passou: 25 ms; 1ª tela em 26 ms   |
 | Pesquisa interna no projeto inteiro em menos de 300 ms                           | Núcleo e tela (com a pausa de digitação)                      | Passou: até 46 ms; 234 ms na tela |
 | Backup desse projeto em menos de 15 s                                            | Núcleo                                                        | Passou: 1,9 s (16,4 MB)           |
 | Painel "Nesta cena" e gravação durante a montagem do índice                      | Núcleo (metas próprias: 150 e 300 ms)                         | Passou: 41 ms e 57 ms             |

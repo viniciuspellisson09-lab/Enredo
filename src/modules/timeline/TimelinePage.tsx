@@ -1,6 +1,6 @@
 import { useNavigate, useParams, useRouter } from '@tanstack/react-router';
 import { ChevronDown, ChevronUp, MoreHorizontal, Pencil, Plus, Trash2 } from 'lucide-react';
-import { useState, type SyntheticEvent } from 'react';
+import { memo, useEffect, useMemo, useState, type SyntheticEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { NameDialog } from '@/modules/sheets/NameDialog';
@@ -197,6 +197,53 @@ function EventEntry({
 }
 
 /**
+ * Momentos desenhados de saída; os demais entram logo depois do primeiro
+ * quadro pintado. Com milhares de acontecimentos, a primeira tela aparece sem
+ * esperar a lista inteira (no WebView2, desenhar 2.000 de uma vez passava de
+ * 300 ms).
+ */
+const FIRST_SLOTS = 100;
+
+function useGrowingCount(total: number): number {
+  const [shown, setShown] = useState(FIRST_SLOTS);
+  useEffect(() => {
+    if (shown >= total) return;
+    let timer = 0;
+    const frame = window.requestAnimationFrame(() => {
+      timer = window.setTimeout(() => {
+        setShown(Number.POSITIVE_INFINITY);
+      }, 0);
+    });
+    return () => {
+      window.cancelAnimationFrame(frame);
+      window.clearTimeout(timer);
+    };
+  }, [shown, total]);
+  return Math.min(shown, total);
+}
+
+interface Slot {
+  key: string;
+  events: TimelineEvent[];
+  /** Períodos em que algum acontecimento deste momento está. */
+  periodIds: Set<string>;
+  /** Períodos que começam neste momento (a primeira vez que aparecem). */
+  starting: Period[];
+}
+
+function slotsOf(events: TimelineEvent[], used: Period[]): Slot[] {
+  const started = new Set<string>();
+  return bySlot(events).flatMap((group) => {
+    const first = group[0];
+    if (!first) return [];
+    const periodIds = new Set(group.flatMap((event) => event.periodIds));
+    const starting = used.filter((period) => periodIds.has(period.id) && !started.has(period.id));
+    for (const period of starting) started.add(period.id);
+    return [{ key: String(first.slot), events: group, periodIds, starting }];
+  });
+}
+
+/**
  * A linha do tempo: à esquerda as faixas dos períodos, depois a data no
  * calendário escolhido, e os acontecimentos daquele momento lado a lado.
  */
@@ -212,82 +259,92 @@ function DatedList({
   eventCategoryId: string;
 }) {
   const { t } = useTranslation();
-  const groups = bySlot(events);
-  const used = periods.filter((period) =>
-    events.some((event) => event.periodIds.includes(period.id)),
+  const used = useMemo(
+    () => periods.filter((period) => events.some((event) => event.periodIds.includes(period.id))),
+    [periods, events],
   );
-  const started = new Set<string>();
+  const slots = useMemo(() => slotsOf(events, used), [events, used]);
+  const shown = useGrowingCount(slots.length);
   return (
     <ol aria-label={t('timeline.listLabel')} className="flex flex-col">
-      {groups.map((group) => {
-        const first = group[0];
-        if (!first) return null;
-        const periodIds = new Set(group.flatMap((event) => event.periodIds));
-        const starting = used.filter(
-          (period) => periodIds.has(period.id) && !started.has(period.id),
-        );
-        for (const period of starting) started.add(period.id);
-        return (
-          <li
-            key={first.slot}
-            className="grid grid-cols-[auto_9.5rem_1fr] gap-x-5"
-            data-slot-index={first.slot}
-          >
-            <div aria-hidden="true" className="flex gap-1">
-              {used.map((period) => (
-                <span
-                  key={period.id}
-                  title={t('timeline.periodBand', { name: period.name })}
-                  className={cn(
-                    'w-0.5',
-                    periodIds.has(period.id) ? 'bg-primary/60' : 'bg-transparent',
-                  )}
-                />
-              ))}
-            </div>
-            <div className="flex flex-col items-end pt-4 pb-3 text-right">
-              <p className="font-serif text-[0.9375rem] leading-snug text-foreground tabular-nums">
-                {first.startShown ? formatDate(first.startShown, calendars) : ''}
-              </p>
-              {first.startWeekDay ? (
-                <p className="text-[0.75rem] text-muted-foreground">{first.startWeekDay}</p>
-              ) : null}
-            </div>
-            <div className="flex flex-col gap-2 border-l border-foreground/25 pt-4 pb-3 pl-5">
-              {starting.map((period) => (
-                <p
-                  key={period.id}
-                  className="text-[0.6875rem] font-semibold tracking-[0.14em] text-primary uppercase"
-                >
-                  {t('timeline.periodStarts', { name: period.name })}
-                </p>
-              ))}
-              {group.length > 1 ? (
-                <p className="text-[0.6875rem] tracking-[0.14em] text-muted-foreground uppercase">
-                  {t('timeline.simultaneous')}
-                </p>
-              ) : null}
-              <div className="flex flex-wrap gap-x-6 gap-y-3">
-                {group.map((event, index) => (
-                  <div
-                    key={event.id}
-                    className={cn('flex', index > 0 && 'border-l border-border pl-6')}
-                  >
-                    <EventEntry
-                      event={event}
-                      calendars={calendars}
-                      eventCategoryId={eventCategoryId}
-                    />
-                  </div>
-                ))}
-              </div>
-            </div>
-          </li>
-        );
-      })}
+      {slots.slice(0, shown).map((slot) => (
+        <SlotRow
+          key={slot.key}
+          slot={slot}
+          used={used}
+          calendars={calendars}
+          eventCategoryId={eventCategoryId}
+        />
+      ))}
     </ol>
   );
 }
+
+/** Um momento da linha do tempo; memorizado para os lotes seguintes não redesenharem os já mostrados. */
+const SlotRow = memo(function SlotRow({
+  slot,
+  used,
+  calendars,
+  eventCategoryId,
+}: {
+  slot: Slot;
+  used: Period[];
+  calendars: Calendar[];
+  eventCategoryId: string;
+}) {
+  const { t } = useTranslation();
+  const first = slot.events[0];
+  if (!first) return null;
+  return (
+    <li
+      className="grid grid-cols-[auto_9.5rem_1fr] gap-x-5 [contain-intrinsic-size:auto_6rem] [content-visibility:auto]"
+      data-slot-index={first.slot}
+    >
+      <div aria-hidden="true" className="flex gap-1">
+        {used.map((period) => (
+          <span
+            key={period.id}
+            title={t('timeline.periodBand', { name: period.name })}
+            className={cn(
+              'w-0.5',
+              slot.periodIds.has(period.id) ? 'bg-primary/60' : 'bg-transparent',
+            )}
+          />
+        ))}
+      </div>
+      <div className="flex flex-col items-end pt-4 pb-3 text-right">
+        <p className="font-serif text-[0.9375rem] leading-snug text-foreground tabular-nums">
+          {first.startShown ? formatDate(first.startShown, calendars) : ''}
+        </p>
+        {first.startWeekDay ? (
+          <p className="text-[0.75rem] text-muted-foreground">{first.startWeekDay}</p>
+        ) : null}
+      </div>
+      <div className="flex flex-col gap-2 border-l border-foreground/25 pt-4 pb-3 pl-5">
+        {slot.starting.map((period) => (
+          <p
+            key={period.id}
+            className="text-[0.6875rem] font-semibold tracking-[0.14em] text-primary uppercase"
+          >
+            {t('timeline.periodStarts', { name: period.name })}
+          </p>
+        ))}
+        {slot.events.length > 1 ? (
+          <p className="text-[0.6875rem] tracking-[0.14em] text-muted-foreground uppercase">
+            {t('timeline.simultaneous')}
+          </p>
+        ) : null}
+        <div className="flex flex-wrap gap-x-6 gap-y-3">
+          {slot.events.map((event, index) => (
+            <div key={event.id} className={cn('flex', index > 0 && 'border-l border-border pl-6')}>
+              <EventEntry event={event} calendars={calendars} eventCategoryId={eventCategoryId} />
+            </div>
+          ))}
+        </div>
+      </div>
+    </li>
+  );
+});
 
 function Warnings({ warnings }: { warnings: TimelineWarning[] }) {
   const { t } = useTranslation();

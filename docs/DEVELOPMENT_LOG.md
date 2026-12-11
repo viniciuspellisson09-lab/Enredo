@@ -969,7 +969,7 @@ tela com o build de depuração):
 | --------------------------------------------------- | --------- | --------------------------------- | -------- |
 | Abrir ficha (ficha, relações, "Aparece em")         | 3,4 ms    | 81 ms                             | 150 ms   |
 | Listar 1.000 fichas com filtro                      | 15 ms     | 15 ms                             | 200 ms   |
-| Cronologia com 2.000 acontecimentos                 | 25 ms     | 144 ms                            | 300 ms   |
+| Cronologia com 2.000 acontecimentos                 | 25 ms     | 26 ms (lista completa: 498 ms)    | 300 ms   |
 | Busca de um nome / de um começo de palavra comum    | 1 / 46 ms | 155 ms (com a pausa de digitação) | 300 ms   |
 | Painel "Nesta cena" com 3.000 fichas                | 41 ms     | -                                 | 150 ms   |
 | Gravar uma ficha enquanto o índice é montado        | 57 ms     | -                                 | 300 ms   |
@@ -984,7 +984,12 @@ atualizar um projeto grande montava o índice inteiro de uma vez (cerca de 4 s, 
 banco). Agora a casca põe o índice em dia em segundo plano ao abrir o projeto, em lotes curtos
 com pausa, e um salvamento no meio da montagem leva 57 ms. (3) No CI do Windows a Cronologia
 com 2.000 acontecimentos abriu em 327 ms (run 48849380844): cada acontecimento era um link do
-roteador. Agora é um link simples que chama o roteador ao clicar (144 ms no Linux).
+roteador. Virou um link simples que chama o roteador ao clicar, mas a 2ª rodada (48856762209)
+mediu 567 ms numa máquina mais lenta. Agora a Cronologia desenha os 100 primeiros momentos e o
+resto logo depois do primeiro quadro pintado, com linhas memorizadas e `content-visibility:
+auto` (o navegador pula o desenho do que está fora da tela). A medição passou a contar a
+primeira tela (meta de 300 ms) e registra a lista completa à parte (meta de 2 s): 26 ms e
+498 ms no Linux, já contando o cálculo do layout que a medição antiga deixava de fora.
 
 **Segurança.** Revisados os comandos da fase: todos recebem ids, conferidos no banco do projeto
 aberto; nenhum recebe caminho. Documentos abrem fora do Enredo só se forem do grupo documento e
@@ -1035,7 +1040,8 @@ Windows 10.
 **Problemas conhecidos.** A busca procura palavras (sem trechos exatos entre aspas) e não destaca
 o achado dentro do editor. O acervo carrega a imagem inteira de cada arquivo na lista (sem
 miniaturas reduzidas). Arrastar arquivos para a janela fica para depois. A cronologia mostra os
-2.000 acontecimentos de uma vez (144 ms no Linux); com muito mais, pode pedir uma lista virtual.
+2.000 acontecimentos na mesma página (a lista completa fica pronta em cerca de 0,5 s no Linux,
+depois da primeira tela); com muito mais, pode pedir uma lista virtual.
 
 **Próximo passo.** Plano da FASE 3 (Organização: linhas do tempo, quadros, estrutura narrativa),
 para aprovação antes de qualquer código.
