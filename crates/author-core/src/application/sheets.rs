@@ -461,6 +461,13 @@ impl Sheets {
         Ok(records.into_iter().map(EntityRecord::summary).collect())
     }
 
+    /// Todas as fichas fora da lixeira, de todas as categorias, por nome.
+    pub async fn all_entities(&self) -> CoreResult<Vec<EntitySummary>> {
+        let mut tx = self.read().await?;
+        let records = store::all_live_entities(&mut tx).await?;
+        Ok(records.into_iter().map(EntityRecord::summary).collect())
+    }
+
     /// Cria uma ficha com o modelo atual da categoria.
     pub async fn create_entity(&self, category_id: &str, name: &str) -> CoreResult<EntitySheet> {
         let name = validated_name(name)?;

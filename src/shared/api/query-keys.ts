@@ -25,4 +25,13 @@ export const queryKeys = {
     ['book-search', projectId, bookId, query] as const,
   cover: (projectId: string, file: string) => ['cover', projectId, file] as const,
   previousSession: (projectId: string) => ['previous-session', projectId] as const,
+  // Fichas: tudo sob `sheets` + projeto, para atualizar de uma vez depois de uma alteração.
+  sheets: (projectId: string) => ['sheets', projectId] as const,
+  categories: (projectId: string) => ['sheets', projectId, 'categories'] as const,
+  entities: (projectId: string, categoryId: string) =>
+    ['sheets', projectId, 'entities', categoryId] as const,
+  allEntities: (projectId: string) => ['sheets', projectId, 'all'] as const,
+  entity: (projectId: string, id: string) => ['sheets', projectId, 'entity', id] as const,
+  entityHistory: (projectId: string, id: string) => ['sheets', projectId, 'history', id] as const,
+  entityTrash: (projectId: string) => ['sheets', projectId, 'trash'] as const,
 } as const;

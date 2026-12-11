@@ -38,8 +38,8 @@ export function DialogContent({
         data-slot="dialog-content"
         className={cn(
           'fixed top-1/2 left-1/2 z-50 flex max-h-[calc(100vh-4rem)] w-full max-w-lg -translate-x-1/2 -translate-y-1/2 flex-col gap-5',
-          'overflow-y-auto rounded-lg border border-border bg-popover p-6 text-popover-foreground shadow-lg outline-none',
-          'data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95',
+          'overflow-y-auto rounded-md border border-border bg-popover p-6 text-popover-foreground shadow-lg outline-none',
+          'data-[state=open]:animate-in data-[state=open]:fade-in-0',
           className,
         )}
         // Sem descrição, evita o aviso do Radix sobre `aria-describedby` ausente.
@@ -47,7 +47,7 @@ export function DialogContent({
         {...props}
       >
         <div className="flex flex-col gap-1.5 pr-8">
-          <DialogPrimitive.Title className="text-base font-semibold text-foreground">
+          <DialogPrimitive.Title className="font-serif text-[1.25rem] leading-snug font-semibold text-foreground">
             {title}
           </DialogPrimitive.Title>
           {description ? (

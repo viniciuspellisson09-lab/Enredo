@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-entity-history"
+description = "Enables the entity_history command without any pre-configured scope."
+commands.allow = ["entity_history"]
+
+[[permission]]
+identifier = "deny-entity-history"
+description = "Denies the entity_history command without any pre-configured scope."
+commands.deny = ["entity_history"]

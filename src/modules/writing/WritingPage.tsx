@@ -298,12 +298,12 @@ export function WritingPage() {
         ) : (
           <header className="flex items-start justify-between gap-4 px-8 pt-6 pb-4">
             <div className="flex min-w-0 flex-col gap-0.5">
-              <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
+              <p className="text-[0.6875rem] font-semibold tracking-[0.14em] text-primary uppercase">
                 {t(`structure.kinds.${node.kind}`)}
               </p>
               <h1
                 className={cn(
-                  'text-xl font-semibold tracking-tight break-words',
+                  'font-serif text-[1.5rem] leading-tight font-semibold tracking-[-0.01em] break-words',
                   node.title ? 'text-foreground' : 'text-muted-foreground italic',
                 )}
               >

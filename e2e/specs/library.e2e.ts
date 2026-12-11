@@ -82,7 +82,7 @@ describe('biblioteca de projetos', () => {
     await expect($('#livros')).toHaveText(expect.stringContaining('Nenhum livro neste projeto'));
     await capture('projeto');
 
-    await $('main a[href$="#/"]').click();
+    await $('nav a[href$="#/"]').click();
     await expect($('h1')).toHaveText('Biblioteca');
     await expect(card('A Casa das Marés')).toHaveText(expect.stringContaining('Aberto em'));
   });
@@ -143,7 +143,7 @@ describe('biblioteca de projetos', () => {
     await goToSettings();
     await goToLibrary();
     const missing = card('Marés, outra versão');
-    await expect(missing).toHaveText(expect.stringContaining('Pasta não encontrada'));
+    await expect(missing).toHaveText(expect.stringMatching(/pasta não encontrada/i));
     await expect(missing.$('h3 a')).not.toBeExisting();
     await capture('biblioteca-pasta-ausente');
 
@@ -152,7 +152,7 @@ describe('biblioteca de projetos', () => {
     await goToLibrary();
     await expect(card('Marés, outra versão').$('h3 a')).toBeExisting();
     await expect(card('Marés, outra versão')).not.toHaveText(
-      expect.stringContaining('Pasta não encontrada'),
+      expect.stringMatching(/pasta não encontrada/i),
     );
   });
 

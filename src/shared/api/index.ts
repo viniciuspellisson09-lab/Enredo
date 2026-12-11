@@ -43,6 +43,20 @@ export type {
   SearchQuery,
   SearchSnippet,
   TextMatches,
+  Category,
+  CategoryGroup,
+  ChangeTarget,
+  ChoiceOption,
+  EntityChange,
+  EntitySheet,
+  EntitySummary,
+  FieldOptions,
+  FieldType,
+  FieldValue,
+  OutsideValue,
+  Template,
+  TemplateField,
+  TemplateSection,
 } from './bindings';
 export { useBootstrap } from './hooks';
 export { onCloseRequested } from './lifecycle';

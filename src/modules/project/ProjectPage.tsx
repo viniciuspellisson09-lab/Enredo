@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
-import { Link, useNavigate, useParams } from '@tanstack/react-router';
-import { Archive, ArrowLeft, Pencil, Trash2 } from 'lucide-react';
+import { useNavigate, useParams } from '@tanstack/react-router';
+import { Archive, Pencil, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -10,26 +10,12 @@ import { BooksSection, MaintenanceSection } from '@/modules/manuscript';
 import { DailyGoalSection } from '@/modules/writing';
 import { commands, queryKeys, type ProjectSummary } from '@/shared/api';
 import { formatDate } from '@/shared/lib/format';
-import { Badge } from '@/shared/ui/badge';
 import { Button } from '@/shared/ui/button';
 import { Page, PageSection } from '@/shared/ui/page';
 import { ErrorState, LoadingState } from '@/shared/ui/states';
 
 import { PreviousSessionNotice } from './PreviousSessionNotice';
 import { ProjectCoverSection } from './ProjectCoverSection';
-
-function BackToLibrary() {
-  const { t } = useTranslation();
-  return (
-    <Link
-      to="/"
-      className="inline-flex items-center gap-1.5 self-start rounded-sm text-[0.8125rem] text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
-    >
-      <ArrowLeft aria-hidden="true" className="size-3.5" />
-      {t('project.back')}
-    </Link>
-  );
-}
 
 function ProjectDetailsView({ project }: { project: ProjectSummary }) {
   const { t } = useTranslation();
@@ -40,9 +26,9 @@ function ProjectDetailsView({ project }: { project: ProjectSummary }) {
 
   return (
     <>
-      <header className="flex flex-col gap-4">
+      <header className="flex flex-col gap-3">
         <div className="flex items-start justify-between gap-6">
-          <h1 className="min-w-0 text-2xl font-semibold tracking-tight break-words text-foreground">
+          <h1 className="min-w-0 font-serif text-[1.75rem] leading-tight font-semibold tracking-[-0.015em] break-words text-foreground">
             {project.name}
           </h1>
           <Button
@@ -55,19 +41,26 @@ function ProjectDetailsView({ project }: { project: ProjectSummary }) {
             {t('project.edit')}
           </Button>
         </div>
-        <p className="max-w-prose break-words whitespace-pre-line text-muted-foreground">
-          {project.description || t('project.noDescription')}
-        </p>
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-[0.8125rem] text-muted-foreground">
-          {project.genre ? <Badge>{project.genre}</Badge> : null}
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.8125rem] text-muted-foreground">
+          {project.genre ? (
+            <>
+              <span className="font-serif text-[0.875rem] text-foreground/80 italic">
+                {project.genre}
+              </span>
+              <span aria-hidden="true">·</span>
+            </>
+          ) : null}
           <span>{t('project.created', { date: formatDate(project.createdAt) })}</span>
           <span aria-hidden="true">·</span>
           <span>{t('project.updated', { date: formatDate(project.updatedAt) })}</span>
         </div>
+        <p className="max-w-prose font-serif text-[1.0625rem] leading-relaxed break-words whitespace-pre-line text-foreground/85">
+          {project.description || t('project.noDescription')}
+        </p>
       </header>
 
       {project.archivedAt !== null ? (
-        <div className="flex items-center justify-between gap-4 rounded-lg border border-border bg-muted/50 px-4 py-3">
+        <div className="flex items-center justify-between gap-4 border-l-2 border-muted-foreground/60 py-1 pl-4">
           <p className="flex items-center gap-2 text-foreground">
             <Archive aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
             {t('project.archivedNotice')}
@@ -139,7 +132,6 @@ export function ProjectPage() {
 
   return (
     <Page>
-      <BackToLibrary />
       {project.data ? (
         // A chave recomeça a tela ao trocar de projeto (por exemplo, depois
         // de restaurar um backup como projeto novo).

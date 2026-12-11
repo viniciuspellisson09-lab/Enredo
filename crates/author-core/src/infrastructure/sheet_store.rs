@@ -615,6 +615,18 @@ pub async fn live_entities(
     rows.iter().map(entity_from_row).collect()
 }
 
+/// Todas as fichas fora da lixeira, por nome (para escolher referências).
+pub async fn all_live_entities(conn: &mut SqliteConnection) -> CoreResult<Vec<EntityRecord>> {
+    let rows = sqlx::query(concat!(
+        "SELECT ",
+        entity_columns!(),
+        " FROM entities e WHERE e.deleted_at IS NULL ORDER BY e.name COLLATE NOCASE, e.id"
+    ))
+    .fetch_all(conn)
+    .await?;
+    rows.iter().map(entity_from_row).collect()
+}
+
 /// Fichas na lixeira, da excluída mais recentemente à mais antiga.
 pub async fn trashed_entities(conn: &mut SqliteConnection) -> CoreResult<Vec<EntityRecord>> {
     let rows = sqlx::query(concat!(

@@ -103,3 +103,22 @@ export function editorExtensions(placeholder: string) {
     Placeholder.configure({ placeholder }),
   ];
 }
+
+/**
+ * Recursos dos campos de texto longo das fichas: parágrafos, citação, listas,
+ * negrito, itálico e sublinhado. É um subconjunto do manuscrito, então o
+ * núcleo aceita o resultado com a mesma validação.
+ */
+export function fieldExtensions(placeholder: string) {
+  return [
+    StarterKit.configure({
+      heading: false,
+      code: false,
+      codeBlock: false,
+      strike: false,
+      horizontalRule: false,
+      link: false,
+    }),
+    Placeholder.configure({ placeholder }),
+  ];
+}

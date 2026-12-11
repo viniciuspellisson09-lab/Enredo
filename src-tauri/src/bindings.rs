@@ -21,6 +21,10 @@ use author_core::domain::search::{
 };
 use author_core::domain::session::{ChangedText, PreviousSession};
 use author_core::domain::settings::{AppearanceSettings, BackupOptions, BackupSettingsView, Theme};
+use author_core::domain::sheet::{
+    Category, CategoryGroup, ChangeTarget, ChoiceOption, EntityChange, EntitySheet, EntitySummary,
+    FieldOptions, FieldType, FieldValue, OutsideValue, Template, TemplateField, TemplateSection,
+};
 use author_core::domain::version::{DocumentVersion, VersionContent, VersionKind};
 use ts_rs::{Config, TS};
 
@@ -86,6 +90,20 @@ fn generate() -> String {
         BookSearch::decl(&config),
         ReplacedText::decl(&config),
         BookReplace::decl(&config),
+        FieldType::decl(&config),
+        CategoryGroup::decl(&config),
+        Category::decl(&config),
+        ChoiceOption::decl(&config),
+        FieldOptions::decl(&config),
+        TemplateField::decl(&config),
+        TemplateSection::decl(&config),
+        Template::decl(&config),
+        EntitySummary::decl(&config),
+        FieldValue::decl(&config),
+        OutsideValue::decl(&config),
+        EntitySheet::decl(&config),
+        ChangeTarget::decl(&config),
+        EntityChange::decl(&config),
     ];
 
     let mut output = String::from(HEADER);

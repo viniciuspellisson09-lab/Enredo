@@ -64,7 +64,10 @@ function ProjectProgress({ project }: { project: ProjectSummary }) {
   );
 }
 
-/** Cartão de um projeto na Biblioteca. O cartão inteiro abre o projeto. */
+/**
+ * Um projeto no catálogo da Biblioteca: uma linha com título, gênero, data,
+ * sinopse e progresso. A linha inteira abre o projeto.
+ */
 export function ProjectCard({
   project,
   actions,
@@ -82,29 +85,72 @@ export function ProjectCard({
   return (
     <li
       data-project-id={project.id}
-      className="relative flex min-h-36 flex-col gap-2 rounded-lg border border-border bg-card p-4 text-card-foreground transition-colors focus-within:border-input hover:border-input"
+      className="relative grid grid-cols-[1fr_auto] gap-x-6 border-b border-border py-5 transition-colors focus-within:bg-accent/40 hover:bg-accent/40"
     >
-      <div className="flex items-start justify-between gap-2">
-        <h3 className="min-w-0 pt-1 leading-snug font-medium break-words text-foreground">
+      <div className="flex min-w-0 gap-5 px-1">
+        {project.available && project.cover !== null ? (
+          <Cover
+            projectId={project.id}
+            file={project.cover}
+            alt={t('covers.projectAlt', { name: project.name })}
+            className="w-12 shrink-0"
+          />
+        ) : null}
+        <div className="flex min-w-0 flex-col gap-1.5">
+          <h3 className="font-serif text-[1.25rem] leading-snug font-semibold break-words text-foreground">
+            {project.available ? (
+              // O `after` estende a área do link à linha toda, sem aninhar botões nele.
+              <Link
+                to="/projects/$projectId"
+                params={{ projectId: project.id }}
+                className="rounded-sm outline-none after:absolute after:inset-0 focus-visible:after:ring-2 focus-visible:after:ring-ring"
+              >
+                {project.name}
+              </Link>
+            ) : (
+              project.name
+            )}
+          </h3>
+          <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.8125rem] text-muted-foreground">
+            {project.available ? null : (
+              <Badge variant="warning">
+                <TriangleAlert aria-hidden="true" />
+                {t('library.card.missingBadge')}
+              </Badge>
+            )}
+            {project.genre ? (
+              <>
+                <span className="font-serif text-[0.875rem] text-foreground/80 italic">
+                  {project.genre}
+                </span>
+                <span aria-hidden="true">·</span>
+              </>
+            ) : null}
+            <span>{date}</span>
+          </p>
           {project.available ? (
-            // O `after` estende a área do link ao cartão todo, sem aninhar botões nele.
-            <Link
-              to="/projects/$projectId"
-              params={{ projectId: project.id }}
-              className="rounded-sm outline-none after:absolute after:inset-0 after:rounded-lg focus-visible:after:ring-2 focus-visible:after:ring-ring"
-            >
-              {project.name}
-            </Link>
+            <>
+              {project.description ? (
+                <p className="line-clamp-2 max-w-[62ch] break-words text-muted-foreground">
+                  {project.description}
+                </p>
+              ) : null}
+              <div className="max-w-xs pt-1 empty:hidden">
+                <ProjectProgress project={project} />
+              </div>
+            </>
           ) : (
-            project.name
+            <p className="max-w-[62ch] text-muted-foreground">{t('library.card.missingHint')}</p>
           )}
-        </h3>
+        </div>
+      </div>
+      <div className="pr-1">
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button
               variant="ghost"
               size="icon"
-              className="relative z-10 -mt-1 -mr-2 size-8 text-muted-foreground"
+              className="relative z-10 size-8 text-muted-foreground"
               aria-label={t('library.card.actions', { name: project.name })}
             >
               <EllipsisVertical aria-hidden="true" />
@@ -175,40 +221,6 @@ export function ProjectCard({
             )}
           </DropdownMenuContent>
         </DropdownMenu>
-      </div>
-
-      {project.available ? (
-        <div className="flex items-start gap-3">
-          {project.cover !== null ? (
-            <Cover
-              projectId={project.id}
-              file={project.cover}
-              alt={t('covers.projectAlt', { name: project.name })}
-              className="w-14"
-            />
-          ) : null}
-          <div className="flex min-w-0 flex-1 flex-col gap-2">
-            {project.description ? (
-              <p className="line-clamp-3 break-words text-muted-foreground">
-                {project.description}
-              </p>
-            ) : null}
-            <ProjectProgress project={project} />
-          </div>
-        </div>
-      ) : (
-        <p className="text-muted-foreground">{t('library.card.missingHint')}</p>
-      )}
-
-      <div className="mt-auto flex flex-wrap items-center gap-2 pt-2 text-[0.8125rem] text-muted-foreground">
-        {project.available ? null : (
-          <Badge variant="warning">
-            <TriangleAlert aria-hidden="true" />
-            {t('library.card.missingBadge')}
-          </Badge>
-        )}
-        {project.genre ? <Badge>{project.genre}</Badge> : null}
-        <span>{date}</span>
       </div>
     </li>
   );

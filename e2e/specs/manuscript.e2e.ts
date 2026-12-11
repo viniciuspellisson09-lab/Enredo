@@ -355,7 +355,7 @@ describe('livros, estrutura e lixeira', () => {
   });
 
   it('a verificação de estrutura não encontra problemas depois de tudo isso', async () => {
-    await $('a=Voltar ao projeto').click();
+    await $('ul[aria-label="Seções do projeto"]').$('a=Manuscrito').click();
     await expect($('h1')).toHaveText('A Casa das Marés');
     await expect(bookRow('Livro Um')).toHaveText(
       expect.stringContaining('1 parte · 4 capítulos · 1 cena'),

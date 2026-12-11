@@ -80,7 +80,7 @@ describe('backups', () => {
     expect(manual).toHaveLength(1);
     original = manual[0] ?? '';
     expect(original).toMatch(/^diario_\d{4}-\d{2}-\d{2}_\d{4}\.enredo$/);
-    await expect(backupItem(original)).toHaveText(expect.stringContaining('Manual'));
+    await expect(backupItem(original)).toHaveText(expect.stringMatching(/manual/i));
     await backupsSection().scrollIntoView();
     await capture('fase1-backups');
   });

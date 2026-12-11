@@ -16,7 +16,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import type { Book } from '@/shared/api';
-import { Badge } from '@/shared/ui/badge';
+import { cn } from '@/shared/lib/utils';
 import { Button } from '@/shared/ui/button';
 import { Cover } from '@/shared/ui/cover';
 import { GoalProgress } from '@/shared/ui/goal-progress';
@@ -41,7 +41,7 @@ import {
   useRestoreFromTrash,
   useSetBookArchived,
 } from './queries';
-import { UndoNotice } from './UndoNotice';
+import { UndoNotice } from '@/shared/ui/undo-notice';
 
 interface BookRowActions {
   onEdit: (book: Book) => void;
@@ -79,39 +79,46 @@ function BookRow({
   return (
     <li
       data-book-id={book.id}
-      className="relative flex items-start gap-4 rounded-lg border border-border bg-card p-4 text-card-foreground transition-colors focus-within:border-input hover:border-input"
+      className="relative flex items-start gap-5 border-b border-border px-1 py-4 transition-colors focus-within:bg-accent/40 hover:bg-accent/40"
     >
       {book.cover !== null ? (
         <Cover
           projectId={projectId}
           file={book.cover}
           alt={t('covers.bookAlt', { title: book.title })}
-          className="w-12"
+          className="w-10 shrink-0"
         />
       ) : null}
       <div className="flex min-w-0 flex-1 flex-col gap-1">
-        <h3 className="leading-snug font-medium break-words text-foreground">
+        <h3 className="font-serif text-[1.125rem] leading-snug font-semibold break-words text-foreground">
           <Link
             {...destination}
-            className="rounded-sm outline-none after:absolute after:inset-0 after:rounded-lg focus-visible:after:ring-2 focus-visible:after:ring-ring"
+            className="rounded-sm outline-none after:absolute after:inset-0 focus-visible:after:ring-2 focus-visible:after:ring-ring"
           >
             {book.title}
           </Link>
         </h3>
         {book.subtitle ? (
-          <p className="break-words text-muted-foreground">{book.subtitle}</p>
+          <p className="font-serif break-words text-foreground/80 italic">{book.subtitle}</p>
         ) : null}
-        <div className="flex flex-wrap items-center gap-2 pt-1 text-[0.8125rem] text-muted-foreground">
-          {book.genre ? <Badge>{book.genre}</Badge> : null}
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 pt-0.5 text-[0.8125rem] text-muted-foreground">
+          {book.genre ? (
+            <>
+              <span>{book.genre}</span>
+              <span aria-hidden="true">·</span>
+            </>
+          ) : null}
           <span>{counts(book)}</span>
         </div>
         {book.wordGoal !== null ? (
-          <GoalProgress
-            done={book.wordCount}
-            goal={book.wordGoal}
-            label={t('books.goalLabel')}
-            text={goalText(book) ?? ''}
-          />
+          <div className="max-w-xs pt-1">
+            <GoalProgress
+              done={book.wordCount}
+              goal={book.wordGoal}
+              label={t('books.goalLabel')}
+              text={goalText(book) ?? ''}
+            />
+          </div>
         ) : null}
       </div>
       <DropdownMenu>
@@ -119,7 +126,7 @@ function BookRow({
           <Button
             variant="ghost"
             size="icon"
-            className="relative z-10 -mt-1 -mr-2 size-8 text-muted-foreground"
+            className="relative z-10 size-8 text-muted-foreground"
             aria-label={t('books.card.actions', { title: book.title })}
           >
             <EllipsisVertical aria-hidden="true" />
@@ -251,8 +258,8 @@ export function BooksSection({ projectId }: { projectId: string }) {
     setDialog({});
   };
 
-  const list = (items: Book[]) => (
-    <ul className="flex flex-col gap-3">
+  const list = (items: Book[], className?: string) => (
+    <ul className={cn('flex flex-col', className)}>
       {items.map((book, index) => (
         <BookRow
           key={book.id}
@@ -318,13 +325,13 @@ export function BooksSection({ projectId }: { projectId: string }) {
         />
       ) : (
         <>
-          {active.length > 0 ? list(active) : null}
+          {active.length > 0 ? list(active, '-mt-4') : null}
           {archived.length > 0 ? (
-            <div className="flex flex-col gap-3">
-              <h3 className="text-[0.8125rem] font-medium text-muted-foreground">
+            <div className="flex flex-col gap-1">
+              <h3 className="pt-2 text-[0.8125rem] font-medium text-muted-foreground">
                 {t('books.archivedTitle')}
               </h3>
-              {list(archived)}
+              {list(archived, 'border-t border-border')}
             </div>
           ) : null}
         </>

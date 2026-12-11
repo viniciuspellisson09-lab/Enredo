@@ -38,6 +38,10 @@ import type {
   BookReplace,
   BookSearch,
   SearchQuery,
+  Category,
+  EntityChange,
+  EntitySheet,
+  EntitySummary,
 } from './bindings';
 
 /** Erro de um comando, com o código estável que a interface traduz. */
@@ -208,4 +212,34 @@ export const commands = {
   settingsChooseBackupFolder: () =>
     call<BackupSettingsView | null>('settings_choose_backup_folder'),
   settingsResetBackupFolder: () => call<BackupSettingsView>('settings_reset_backup_folder'),
+
+  categoriesList: (projectId: string) => call<Category[]>('categories_list', { projectId }),
+  entitiesList: (projectId: string, categoryId: string) =>
+    call<EntitySummary[]>('entities_list', { projectId, categoryId }),
+  entitiesAll: (projectId: string) => call<EntitySummary[]>('entities_all', { projectId }),
+  entityGet: (projectId: string, id: string) => call<EntitySheet>('entity_get', { projectId, id }),
+  entityCreate: (projectId: string, categoryId: string, name: string) =>
+    call<EntitySheet>('entity_create', { projectId, categoryId, name }),
+  entityRename: (projectId: string, id: string, name: string) =>
+    call<EntitySheet>('entity_rename', { projectId, id, name }),
+  entitySetSummary: (projectId: string, id: string, summary: string) =>
+    call<EntitySheet>('entity_set_summary', { projectId, id, summary }),
+  entitySetAliases: (projectId: string, id: string, aliases: string[]) =>
+    call<EntitySheet>('entity_set_aliases', { projectId, id, aliases }),
+  /** `null` retira o valor do campo. */
+  entitySetValue: (projectId: string, id: string, fieldId: string, value: unknown) =>
+    call<EntitySheet>('entity_set_value', { projectId, id, fieldId, value }),
+  entitySetSectionHidden: (projectId: string, id: string, sectionId: string, hidden: boolean) =>
+    call<EntitySheet>('entity_set_section_hidden', { projectId, id, sectionId, hidden }),
+  entityDuplicate: (projectId: string, id: string) =>
+    call<EntitySheet>('entity_duplicate', { projectId, id }),
+  entityDelete: (projectId: string, id: string) => call<null>('entity_delete', { projectId, id }),
+  entitiesTrash: (projectId: string) => call<EntitySummary[]>('entities_trash', { projectId }),
+  entityRestore: (projectId: string, id: string) =>
+    call<EntitySheet>('entity_restore', { projectId, id }),
+  entityPurge: (projectId: string, id: string) => call<null>('entity_purge', { projectId, id }),
+  entityHistory: (projectId: string, id: string) =>
+    call<EntityChange[]>('entity_history', { projectId, id }),
+  entityChangeRestore: (projectId: string, changeId: string) =>
+    call<EntitySheet>('entity_change_restore', { projectId, changeId }),
 } as const;

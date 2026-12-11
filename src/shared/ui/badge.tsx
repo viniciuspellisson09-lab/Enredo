@@ -4,11 +4,11 @@ import type { ComponentProps } from 'react';
 import { cn } from '@/shared/lib/utils';
 
 const badgeVariants = cva(
-  'inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[0.75rem] font-medium whitespace-nowrap [&_svg]:size-3',
+  'inline-flex items-center gap-1 rounded-sm border px-1.5 py-px text-[0.6875rem] font-medium tracking-[0.06em] whitespace-nowrap uppercase [&_svg]:size-3',
   {
     variants: {
       variant: {
-        neutral: 'border-border bg-muted text-muted-foreground',
+        neutral: 'border-border text-muted-foreground',
         warning: 'border-destructive/40 bg-destructive/5 text-foreground',
       },
     },

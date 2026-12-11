@@ -1,7 +1,7 @@
 import { X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
-import { Button } from '@/shared/ui/button';
+import { Button } from './button';
 
 /**
  * Aviso de que algo foi para a lixeira, com o caminho de volta ao lado.
@@ -22,7 +22,7 @@ export function UndoNotice({
   return (
     <div
       role="status"
-      className="flex items-center gap-3 rounded-lg border border-border bg-muted/50 py-2 pr-2 pl-4"
+      className="flex items-center gap-3 rounded-sm border-l-2 border-primary bg-muted/60 py-2 pr-2 pl-4"
     >
       <p className="min-w-0 flex-1 break-words text-foreground">{message}</p>
       <Button variant="outline" size="sm" onClick={onUndo}>

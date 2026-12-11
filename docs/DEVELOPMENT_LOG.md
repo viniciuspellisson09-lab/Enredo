@@ -764,3 +764,35 @@ de fichas e do histórico.
 
 **Problemas conhecidos.** Nenhum novo. A escolha de imagem para fichas ainda não existe; quando
 existir (etapa 2.6), apagar uma ficha de vez deve também tirar da pasta os arquivos sem uso.
+
+## FASE 2, etapa 2.2: Personagens, Mundo e identidade visual (2026-12-11)
+
+**Feito.** 17 comandos de fichas na casca (`commands/sheets.rs`) e tipos gerados para a interface.
+Módulo `modules/sheets`: tela Personagens (elenco com apelidos e resumo + ficha) e tela Mundo
+(índice das categorias agrupado + lista + ficha), editor de ficha com um controle por tipo de
+campo (texto curto, número, data, sim/não, escolha, várias escolhas, lista, referência a outra
+ficha, texto longo com o editor), seções ocultáveis por ficha, valores fora do modelo, histórico
+com "Voltar ao valor anterior", duplicar e lixeira (seção "Fichas" da Lixeira do projeto). Barra
+lateral com as seções do projeto. No núcleo, `Sheets::all_entities`.
+
+**Identidade visual** (pedido do autor, padrão permanente): regras em `docs/DESIGN.md`. Fontes
+Literata e IBM Plex Sans no lugar da Inter, paleta papel/tinta com destaque lacre, cabeças de
+seção em versal sobre fio, listas em linhas no lugar de cartões (Biblioteca, livros, lixeira,
+backups, diagnóstico), avisos com fio lateral, sem animações de zoom, controles silenciosos nas
+fichas. O comando `/anti-ui-slop` não está instalado no ambiente; os princípios vieram do texto do
+pedido.
+
+| Verificação                                         | Onde   | Resultado    |
+| --------------------------------------------------- | ------ | ------------ |
+| `cargo test --workspace`                            | Linux  | Passaram     |
+| clippy (workspace e `x86_64-pc-windows-gnu`)        | Linux  | Sem avisos   |
+| `cargo fmt`, `cargo deny check`                     | Linux  | Passaram     |
+| `pnpm format:check`, `lint`, `typecheck`            | Linux  | Passaram     |
+| `pnpm test`                                         | Linux  | 286 passaram |
+| E2E (11 roteiros, inclui `sheets` e acessibilidade) | Linux  | Passaram     |
+| CI em Linux e Windows                               | GitHub | A conferir   |
+
+**Problemas conhecidos.** Valores de escolha fora do modelo aparecem com o identificador da
+opção, porque a opção removida não vem junto. Datas sem calendário próprio até a etapa 2.5;
+campos de imagem só com aviso até a 2.6. As fontes novas aumentam o instalador em cerca de
+1 MB (a conferir no CI).

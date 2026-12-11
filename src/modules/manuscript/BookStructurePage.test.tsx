@@ -422,7 +422,11 @@ describe('Estrutura do livro', () => {
     await screen.findByRole('region', { name: 'Livros' });
     expect(callsTo('project_close')).toHaveLength(0);
 
-    await user.click(within(screen.getByRole('main')).getByRole('link', { name: 'Biblioteca' }));
+    await user.click(
+      within(screen.getByRole('navigation', { name: 'Navegação principal' })).getByRole('link', {
+        name: 'Biblioteca',
+      }),
+    );
     await screen.findByRole('heading', { level: 1, name: 'Biblioteca' });
     expect(callsTo('project_close')).toHaveLength(1);
   });

@@ -564,6 +564,20 @@ async fn sheets_are_listed_duplicated_trashed_and_restored() {
     assert_eq!(names, ["bento", "Inês", "Inês (cópia)"]);
     let categories = fixture.sheets.categories().await.unwrap();
     assert_eq!(categories[0].entity_count, 3);
+    fixture
+        .sheets
+        .create_entity("category-city", "Aldeia")
+        .await
+        .unwrap();
+    let all: Vec<String> = fixture
+        .sheets
+        .all_entities()
+        .await
+        .unwrap()
+        .into_iter()
+        .map(|entity| entity.name)
+        .collect();
+    assert_eq!(all, ["Aldeia", "bento", "Inês", "Inês (cópia)"]);
 
     fixture.sheets.delete_entity(&ines.id).await.unwrap();
     assert_eq!(

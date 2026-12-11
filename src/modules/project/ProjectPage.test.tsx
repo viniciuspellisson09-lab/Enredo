@@ -22,14 +22,20 @@ describe('Projeto', () => {
     expect(callsTo('project_open')).toHaveLength(1);
   });
 
-  it('mantém a Biblioteca marcada na navegação', async () => {
+  it('troca a navegação pelas seções do projeto, com o Manuscrito marcado', async () => {
     renderApp({ path, core: { projects: [mares] } });
 
     const nav = await screen.findByRole('navigation', { name: 'Navegação principal' });
-    expect(within(nav).getByRole('link', { name: 'Biblioteca' })).toHaveAttribute(
+    expect(await within(nav).findByText('A Casa das Marés')).toBeInTheDocument();
+    const sections = within(nav).getByRole('list', { name: 'Seções do projeto' });
+    expect(within(sections).getByRole('link', { name: 'Manuscrito' })).toHaveAttribute(
       'aria-current',
-      'true',
+      'page',
     );
+    expect(within(sections).getByRole('link', { name: 'Personagens' })).not.toHaveAttribute(
+      'aria-current',
+    );
+    expect(within(nav).getByRole('link', { name: 'Biblioteca' })).toHaveAttribute('href', '/');
     expect(within(nav).getByRole('link', { name: 'Configurações' })).not.toHaveAttribute(
       'aria-current',
     );
@@ -84,7 +90,11 @@ describe('Projeto', () => {
     expect(alert).toHaveTextContent('O item não foi encontrado');
     expect(alert).toHaveTextContent('NOT_FOUND');
 
-    await user.click(within(screen.getByRole('main')).getByRole('link', { name: 'Biblioteca' }));
+    await user.click(
+      within(screen.getByRole('navigation', { name: 'Navegação principal' })).getByRole('link', {
+        name: 'Biblioteca',
+      }),
+    );
     expect(
       await screen.findByRole('heading', { level: 1, name: 'Biblioteca' }),
     ).toBeInTheDocument();
@@ -94,7 +104,11 @@ describe('Projeto', () => {
     const { user, callsTo } = renderApp({ path, core: { projects: [mares] } });
 
     await screen.findByRole('heading', { level: 1, name: 'A Casa das Marés' });
-    await user.click(within(screen.getByRole('main')).getByRole('link', { name: 'Biblioteca' }));
+    await user.click(
+      within(screen.getByRole('navigation', { name: 'Navegação principal' })).getByRole('link', {
+        name: 'Biblioteca',
+      }),
+    );
 
     expect(await screen.findByText(/Aberto em 10 de dez\. de 2026/)).toBeInTheDocument();
     expect(callsTo('project_close')).toHaveLength(1);

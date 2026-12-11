@@ -87,6 +87,11 @@ Plano da FASE 2 aprovado pelo autor do projeto em 2026-12-10, com as cinco recom
 | 2.1   | Campos e seções removidos de um modelo continuam no banco (`removed_at`); os valores aparecem na ficha como "fora do modelo" e só podem ser apagados. O tipo de um campo não muda depois de criado, e uma opção de escolha em uso não pode ser removida (o rótulo pode mudar).                      |
 | 2.1   | Categorias prontas podem ser ocultadas, não excluídas. Uma categoria do autor só é excluída sem nenhuma ficha, nem na lixeira. Sem modelo escolhido, a categoria nova ganha um modelo com o nome dela, a seção "Geral" e o campo "Descrição". Apagar uma ficha de vez esvazia as referências a ela. |
 
+| 2.2 | Padrão visual permanente pedido pelo autor (princípios "anti UI slop"): identidade editorial descrita em `docs/DESIGN.md`. Fontes Literata (texto e títulos) e IBM Plex Sans (interface), ambas OFL-1.1, no lugar da Inter. Paleta papel/tinta com um só destaque (lacre), raio de 0,25 rem, listas em linhas com fio no lugar de grades de cartões, sem animações de zoom. |
+| 2.2 | Com um projeto aberto, a barra lateral mostra as seções do projeto (Manuscrito, Personagens, Mundo, Lixeira). Os links "Voltar à Biblioteca" e "Voltar ao projeto" das telas do projeto e da lixeira saíram, porque repetiam a barra. |
+| 2.2 | Fichas na lixeira aparecem numa seção "Fichas" da Lixeira do projeto, ao lado do manuscrito; a integração completa das duas lixeiras no núcleo fica para quando houver mais tipos (notas, arquivos). |
+| 2.2 | Campos de data mostram dia, mês e ano do calendário comum; eras e calendários próprios entram na etapa 2.5. Campos de imagem mostram um aviso até a etapa 2.6. |
+
 ## Premissas adotadas (ambiguidades da especificação)
 
 Valem até decisão em contrário.

@@ -56,7 +56,7 @@ export function PreviousSessionNotice({ projectId }: { projectId: string }) {
   return (
     <section
       aria-labelledby="sessao-anterior"
-      className="flex flex-col gap-3 rounded-lg border border-primary/40 bg-primary/5 p-4"
+      className="flex flex-col gap-3 border-l-2 border-primary py-1 pl-4"
     >
       <div className="flex items-start gap-3">
         <TriangleAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-primary" />

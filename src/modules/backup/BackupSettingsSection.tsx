@@ -33,7 +33,7 @@ function FolderSetting({ settings }: { settings: BackupSettingsView }) {
   const error = choose.error ?? reset.error;
 
   return (
-    <div className="flex flex-col gap-3 rounded-lg border border-border bg-card p-4">
+    <div className="flex flex-col gap-3 border-b border-border pb-5">
       <div className="flex flex-col gap-1">
         <p className="font-medium text-foreground">{t('settings.backup.folder')}</p>
         <p className="font-mono text-[0.8125rem] break-all text-foreground select-text">
@@ -109,7 +109,7 @@ function AutoSetting({ settings }: { settings: BackupSettingsView }) {
   }
 
   return (
-    <div className="flex flex-col gap-4 rounded-lg border border-border bg-card p-4">
+    <div className="flex flex-col gap-4">
       <div className="flex items-start gap-3">
         <input
           id={autoId}

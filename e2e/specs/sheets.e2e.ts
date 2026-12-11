@@ -1,0 +1,161 @@
+import path from 'node:path';
+
+import { $, browser, expect } from '@wdio/globals';
+
+/** Captura opcional, para revisão visual fora do teste (ENREDO_E2E_SCREENSHOTS=pasta). */
+async function capture(name: string): Promise<void> {
+  const directory = process.env.ENREDO_E2E_SCREENSHOTS;
+  if (directory) {
+    await browser.saveScreenshot(path.join(directory, `${name}.png`));
+  }
+}
+
+const isDark = () => browser.execute(() => document.documentElement.classList.contains('dark'));
+
+/** Captura nos dois temas, voltando ao escuro. */
+async function captureBothThemes(name: string): Promise<void> {
+  if (!process.env.ENREDO_E2E_SCREENSHOTS) return;
+  await capture(`${name}-escuro`);
+  await browser.execute(() => {
+    document.documentElement.classList.remove('dark');
+  });
+  await browser.waitUntil(async () => !(await isDark()));
+  await browser.pause(600);
+  await capture(`${name}-claro`);
+  await browser.execute(() => {
+    document.documentElement.classList.add('dark');
+  });
+  await browser.pause(600);
+}
+
+const dialog = () => $('[role="dialog"]');
+const projectNav = () => $('ul[aria-label="Seções do projeto"]');
+const sheet = (name: string) => $(`article[aria-label="${name}"]`);
+
+/** O controle ligado ao rótulo de um campo da ficha. */
+async function field(label: string) {
+  const id = await $(`//main//label[normalize-space()="${label}"]`).getAttribute('for');
+  return $(`[id="${id}"]`);
+}
+
+async function createSheet(name: string): Promise<void> {
+  await $('main').$('button*=Nova ficha').click();
+  const input = $('input[aria-label="Nome da nova ficha"]');
+  await input.waitForDisplayed();
+  await input.setValue(name);
+  await $('main').$('button=Criar').click();
+  await expect(sheet(name)).toBeDisplayed();
+}
+
+/** Grava um campo de texto curto: digita e sai do campo. */
+async function fillShortText(label: string, value: string): Promise<void> {
+  const control = await field(label);
+  await control.setValue(value);
+  await browser.keys('Tab');
+}
+
+describe('personagens e mundo', () => {
+  it('cria um projeto e mostra as seções dele na navegação', async () => {
+    await $('button=Criar o primeiro projeto').click();
+    await dialog().waitForDisplayed();
+    await dialog().$('[name="name"]').setValue('Vale das Brumas');
+    await dialog().$('button[type="submit"]').click();
+    await dialog().waitForExist({ reverse: true });
+    await $('li[data-project-id] h3 a').click();
+    await expect($('h1')).toHaveText('Vale das Brumas');
+
+    const labels = await browser.execute(() =>
+      Array.from(
+        document.querySelectorAll('ul[aria-label="Seções do projeto"] a'),
+        (link) => link.textContent,
+      ),
+    );
+    expect(labels).toEqual(['Manuscrito', 'Personagens', 'Mundo', 'Lixeira']);
+    await expect(projectNav().$('a=Manuscrito')).toHaveAttribute('aria-current', 'page');
+  });
+
+  it('cria uma cidade no Mundo', async () => {
+    await projectNav().$('a=Mundo').click();
+    const categories = $('nav[aria-label="Categorias do mundo"]');
+    await categories.waitForDisplayed();
+    await categories.$('button*=Cidade').click();
+    await expect(categories.$('button*=Cidade')).toHaveAttribute('aria-current', 'true');
+
+    await createSheet('Porto Velho');
+    await $('main').$('button[aria-label="Editar Descrição"]').click();
+    const description = $('[role="textbox"][aria-label="Descrição"]');
+    await description.waitForDisplayed();
+    await description.addValue('Cidade de pedra cinzenta à beira do estuário.');
+    await $('main').$('button=Concluir').click();
+    await expect($('main')).toHaveText(expect.stringContaining('Cidade de pedra cinzenta'));
+    await expect(categories.$('button*=Cidade')).toHaveText(expect.stringContaining('1'));
+    await captureBothThemes('fase2-mundo');
+  });
+
+  it('cria uma personagem, preenche campos e liga o local de nascimento', async () => {
+    await projectNav().$('a=Personagens').click();
+    await expect($('main')).toHaveText(expect.stringContaining('Elenco'));
+    await expect(projectNav().$('a=Personagens')).toHaveAttribute('aria-current', 'page');
+    await expect(projectNav().$('a=Manuscrito')).not.toHaveAttribute('aria-current');
+    await createSheet('Inês Duarte');
+
+    await $('textarea[aria-label="Resumo"]').setValue('Faroleira que guarda o segredo da avó.');
+    await browser.keys('Tab');
+    await fillShortText('Nome completo', 'Inês Maria Duarte');
+    await fillShortText('Ocupação', 'Faroleira');
+
+    const birthplace = await field('Local de nascimento');
+    await birthplace.selectByVisibleText('Porto Velho');
+    await expect(sheet('Inês Duarte').$('a[aria-label="Abrir Porto Velho"]')).toBeDisplayed();
+    await captureBothThemes('fase2-personagens');
+  });
+
+  it('o que foi gravado volta depois de reabrir o aplicativo', async () => {
+    await browser.reloadSession();
+    await $('li[data-project-id] h3 a').click();
+    await projectNav().$('a=Personagens').click();
+    await $('main').$('button*=Inês Duarte').click();
+
+    await expect(await field('Nome completo')).toHaveValue('Inês Maria Duarte');
+    await expect(await field('Ocupação')).toHaveValue('Faroleira');
+    await expect($('textarea[aria-label="Resumo"]')).toHaveValue(
+      'Faroleira que guarda o segredo da avó.',
+    );
+
+    // O vínculo leva à ficha da cidade, no Mundo.
+    await sheet('Inês Duarte').$('a[aria-label="Abrir Porto Velho"]').click();
+    await expect(sheet('Porto Velho')).toBeDisplayed();
+    await expect(sheet('Porto Velho')).toHaveText(
+      expect.stringContaining('Cidade de pedra cinzenta'),
+    );
+  });
+
+  it('o histórico mostra a mudança e devolve o valor anterior', async () => {
+    await projectNav().$('a=Personagens').click();
+    await $('main').$('button*=Inês Duarte').click();
+    await fillShortText('Ocupação', 'Pescadora');
+    await expect(await field('Ocupação')).toHaveValue('Pescadora');
+
+    await sheet('Inês Duarte').$('button*=Histórico').click();
+    await dialog().waitForDisplayed();
+    await expect(dialog()).toHaveText(expect.stringContaining('Ocupação'));
+    await capture('fase2-historico');
+    await browser.keys('Escape');
+    await dialog().waitForExist({ reverse: true });
+  });
+
+  it('mover para a lixeira tira a ficha da lista; a Lixeira do projeto devolve', async () => {
+    await sheet('Inês Duarte').$('button[aria-label="Ações da ficha"]').click();
+    await $('[role="menuitem"]*=Mover para a lixeira').click();
+    await expect($('main').$('button*=Inês Duarte')).not.toBeExisting();
+
+    await projectNav().$('a=Lixeira').click();
+    await expect($('h1')).toHaveText('Lixeira');
+    await expect($('main')).toHaveText(expect.stringContaining('Inês Duarte'));
+    await capture('fase2-lixeira');
+    await $('main').$('button*=Restaurar').click();
+
+    await projectNav().$('a=Personagens').click();
+    await expect($('main').$('button*=Inês Duarte')).toBeDisplayed();
+  });
+});

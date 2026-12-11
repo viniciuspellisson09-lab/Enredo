@@ -69,6 +69,23 @@ const APP_COMMANDS: &[&str] = &[
     "book_cover_choose",
     "book_cover_remove",
     "cover_get",
+    "categories_list",
+    "entities_list",
+    "entities_all",
+    "entity_get",
+    "entity_create",
+    "entity_rename",
+    "entity_set_summary",
+    "entity_set_aliases",
+    "entity_set_value",
+    "entity_set_section_hidden",
+    "entity_duplicate",
+    "entity_delete",
+    "entities_trash",
+    "entity_restore",
+    "entity_purge",
+    "entity_history",
+    "entity_change_restore",
 ];
 
 fn main() {

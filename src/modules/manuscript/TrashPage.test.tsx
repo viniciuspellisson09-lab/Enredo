@@ -190,7 +190,7 @@ describe('Lixeira do projeto', () => {
     await app.user.click(within(list).getByRole('button', { name: 'Restaurar A Casa das Marés' }));
     await screen.findByText('A lixeira está vazia.');
 
-    await app.user.click(screen.getByRole('link', { name: 'Voltar ao projeto' }));
+    await app.user.click(screen.getByRole('link', { name: 'Manuscrito' }));
     const books = await screen.findByRole('region', { name: 'Livros' });
     const row = (await within(books).findByRole('link', { name: 'A Casa das Marés' })).closest(
       'li',

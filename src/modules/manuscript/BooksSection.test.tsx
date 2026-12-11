@@ -202,7 +202,7 @@ describe('Livros do projeto', () => {
       expect(bookTitles(region)).toEqual(['Contos do Farol']);
     });
     // A lixeira do projeto passa a contar o livro.
-    const trash = screen.getByRole('link', { name: /Lixeira/ });
+    const trash = within(screen.getByRole('main')).getByRole('link', { name: /Lixeira/ });
     await waitFor(() => {
       expect(trash).toHaveTextContent('1 item');
     });

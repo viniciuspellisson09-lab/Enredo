@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 
 import type { BackupCheck, ProjectSummary } from '@/shared/api';
 import { Button } from '@/shared/ui/button';
-import { Page } from '@/shared/ui/page';
+import { Page, PageHeader, PageSection } from '@/shared/ui/page';
 import { EmptyState, ErrorState, LoadingState } from '@/shared/ui/states';
 
 import { DeleteProjectDialog } from './DeleteProjectDialog';
@@ -23,7 +23,7 @@ type OpenDialog =
   | { kind: 'delete'; project: ProjectSummary }
   | { kind: 'restore'; check: BackupCheck };
 
-function ProjectGrid({
+function ProjectList({
   id,
   title,
   description,
@@ -36,21 +36,14 @@ function ProjectGrid({
   projects: ProjectSummary[];
   actions: ProjectCardActions;
 }) {
-  const headingId = `${id}-heading`;
   return (
-    <section id={id} aria-labelledby={headingId} className="flex flex-col gap-4">
-      <div className="flex flex-col gap-1">
-        <h2 id={headingId} className="text-base font-semibold text-foreground">
-          {title}
-        </h2>
-        {description ? <p className="text-muted-foreground">{description}</p> : null}
-      </div>
-      <ul className="grid grid-cols-[repeat(auto-fill,minmax(16rem,1fr))] gap-4">
+    <PageSection id={id} title={title} description={description}>
+      <ul className="-mt-4 flex flex-col">
         {projects.map((project) => (
           <ProjectCard key={project.id} project={project} actions={actions} />
         ))}
       </ul>
-    </section>
+    </PageSection>
   );
 }
 
@@ -104,24 +97,22 @@ export function LibraryPage() {
   };
 
   return (
-    <Page className="max-w-5xl">
-      <header className="flex items-start justify-between gap-6">
-        <div className="flex flex-col gap-2">
-          <h1 className="text-2xl font-semibold tracking-tight text-foreground">
-            {t('library.title')}
-          </h1>
-          <p className="text-muted-foreground">{t('library.description')}</p>
-        </div>
-        {projects.length > 0 ? (
-          <div className="flex shrink-0 items-center gap-2">
-            {importButton}
-            <Button onClick={openCreate}>
-              <Plus aria-hidden="true" />
-              {t('library.newProject')}
-            </Button>
-          </div>
-        ) : null}
-      </header>
+    <Page className="max-w-4xl">
+      <PageHeader
+        title={t('library.title')}
+        description={t('library.description')}
+        actions={
+          projects.length > 0 ? (
+            <>
+              {importButton}
+              <Button onClick={openCreate}>
+                <Plus aria-hidden="true" />
+                {t('library.newProject')}
+              </Button>
+            </>
+          ) : undefined
+        }
+      />
 
       {setArchived.error ? (
         <ErrorState error={setArchived.error} title={t('library.actionError')} />
@@ -145,7 +136,7 @@ export function LibraryPage() {
           title={t('library.emptyTitle')}
           description={t('library.emptyDescription')}
           action={
-            <div className="flex flex-wrap items-center justify-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <Button onClick={openCreate}>
                 <Plus aria-hidden="true" />
                 {t('library.emptyAction')}
@@ -157,7 +148,7 @@ export function LibraryPage() {
       ) : (
         <>
           {active.length > 0 ? (
-            <ProjectGrid
+            <ProjectList
               id="projetos"
               title={t('library.activeTitle')}
               projects={active}
@@ -167,7 +158,7 @@ export function LibraryPage() {
             <p className="text-muted-foreground">{t('library.noActive')}</p>
           )}
           {archived.length > 0 ? (
-            <ProjectGrid
+            <ProjectList
               id="arquivados"
               title={t('library.archivedTitle')}
               description={t('library.archivedDescription')}

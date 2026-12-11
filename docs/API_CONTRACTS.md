@@ -432,3 +432,31 @@ espaços nas pontas contam.
 | `book_cover_choose({ projectId, bookId })` | `Book \| null`           | Como `project_cover_choose`, para um livro. Livro inexistente ou na lixeira: `NOT_FOUND`.                                                                                    |
 | `book_cover_remove({ projectId, bookId })` | `Book`                   | Tira a capa do livro.                                                                                                                                                        |
 | `cover_get({ projectId, file })`           | bytes (`ArrayBuffer`)    | Os bytes da imagem, como resposta binária. Nome fora do padrão ou arquivo ausente: `NOT_FOUND`. A interface cria um endereço `blob:` e o libera quando a imagem sai da tela. |
+
+### Fichas: Personagens e Mundo (FASE 2, etapa 2.2)
+
+Tipos em `src/shared/api/bindings.ts` (gerados de `domain/sheet.rs`): `Category`, `Template`,
+`TemplateSection`, `TemplateField`, `FieldType`, `FieldOptions`, `ChoiceOption`, `EntitySummary`,
+`EntitySheet`, `FieldValue`, `OutsideValue`, `EntityChange`, `ChangeTarget`. Todos os comandos
+recebem `projectId` (o projeto aberto) e devolvem `NOT_FOUND` para ficha, campo, seção ou categoria
+inexistente; ficha na lixeira só aceita `entity_restore` e `entity_purge`.
+
+| Comando                                                           | Devolve           | Efeito                                                                                                                    |
+| ----------------------------------------------------------------- | ----------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `categories_list({ projectId })`                                  | `Category[]`      | Categorias visíveis, com grupo (`characters` ou `world`) e contagem de fichas vivas.                                      |
+| `entities_list({ projectId, categoryId })`                        | `EntitySummary[]` | Fichas vivas da categoria, por nome.                                                                                      |
+| `entities_all({ projectId })`                                     | `EntitySummary[]` | Todas as fichas vivas do projeto, por nome (para escolher referências).                                                   |
+| `entity_get({ projectId, id })`                                   | `EntitySheet`     | A ficha com o modelo, os valores, as seções ocultas e os valores fora do modelo.                                          |
+| `entity_create({ projectId, categoryId, name })`                  | `EntitySheet`     | Cria a ficha. Nome vazio ou acima de 200 caracteres: `VALIDATION`.                                                        |
+| `entity_rename({ projectId, id, name })`                          | `EntitySheet`     | Troca o nome (mesmas regras).                                                                                             |
+| `entity_set_summary({ projectId, id, summary })`                  | `EntitySheet`     | Troca o resumo (até 2.000 caracteres).                                                                                    |
+| `entity_set_aliases({ projectId, id, aliases })`                  | `EntitySheet`     | Troca os apelidos; vazios e repetidos são descartados.                                                                    |
+| `entity_set_value({ projectId, id, fieldId, value })`             | `EntitySheet`     | Grava um valor (`null` apaga). O núcleo confere o tipo do campo; valor fora do tipo ou referência inválida: `VALIDATION`. |
+| `entity_set_section_hidden({ projectId, id, sectionId, hidden })` | `EntitySheet`     | Oculta ou mostra uma seção só nesta ficha.                                                                                |
+| `entity_duplicate({ projectId, id })`                             | `EntitySheet`     | Cópia com "(cópia)" no nome, valores e apelidos; sem histórico.                                                           |
+| `entity_delete({ projectId, id })`                                | `null`            | Move para a lixeira.                                                                                                      |
+| `entities_trash({ projectId })`                                   | `EntitySummary[]` | Fichas na lixeira.                                                                                                        |
+| `entity_restore({ projectId, id })`                               | `EntitySheet`     | Tira da lixeira.                                                                                                          |
+| `entity_purge({ projectId, id })`                                 | `null`            | Apaga de vez a ficha e o histórico dela; referências a ela em outras fichas ficam vazias.                                 |
+| `entity_history({ projectId, id })`                               | `EntityChange[]`  | Histórico da ficha, do mais recente ao mais antigo.                                                                       |
+| `entity_change_restore({ projectId, changeId })`                  | `EntitySheet`     | Volta o alvo do registro ao valor anterior, como uma alteração nova.                                                      |

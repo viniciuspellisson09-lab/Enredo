@@ -58,7 +58,7 @@ import {
   type MoveDirection,
   type Placement,
 } from './structure';
-import { UndoNotice } from './UndoNotice';
+import { UndoNotice } from '@/shared/ui/undo-notice';
 
 const KIND_ICONS: Record<NodeKind, LucideIcon> = {
   part: Layers,
@@ -413,11 +413,13 @@ export function BookStructurePage() {
               />
             ) : null}
             <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-              <h1 className="text-2xl font-semibold tracking-tight break-words text-foreground">
+              <h1 className="font-serif text-[1.75rem] leading-tight font-semibold tracking-[-0.015em] break-words text-foreground">
                 {outline.data.book.title}
               </h1>
               {outline.data.book.subtitle ? (
-                <p className="break-words text-muted-foreground">{outline.data.book.subtitle}</p>
+                <p className="font-serif text-[1.0625rem] break-words text-foreground/80 italic">
+                  {outline.data.book.subtitle}
+                </p>
               ) : null}
               <p className="text-[0.8125rem] text-muted-foreground">{counts(outline.data.book)}</p>
               {outline.data.book.wordGoal !== null ? (
@@ -475,7 +477,10 @@ export function BookStructurePage() {
             />
           ) : (
             <section aria-labelledby="estrutura-heading" className="flex flex-col gap-3">
-              <h2 id="estrutura-heading" className="text-base font-semibold text-foreground">
+              <h2
+                id="estrutura-heading"
+                className="border-b border-foreground/70 pb-1.5 text-[0.6875rem] font-semibold tracking-[0.14em] text-foreground uppercase"
+              >
                 {t('structure.heading')}
               </h2>
               <DndContext

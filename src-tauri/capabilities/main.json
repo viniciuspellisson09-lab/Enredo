@@ -67,6 +67,23 @@
     "allow-project-cover-remove",
     "allow-book-cover-choose",
     "allow-book-cover-remove",
-    "allow-cover-get"
+    "allow-cover-get",
+    "allow-categories-list",
+    "allow-entities-list",
+    "allow-entities-all",
+    "allow-entity-get",
+    "allow-entity-create",
+    "allow-entity-rename",
+    "allow-entity-set-summary",
+    "allow-entity-set-aliases",
+    "allow-entity-set-value",
+    "allow-entity-set-section-hidden",
+    "allow-entity-duplicate",
+    "allow-entity-delete",
+    "allow-entities-trash",
+    "allow-entity-restore",
+    "allow-entity-purge",
+    "allow-entity-history",
+    "allow-entity-change-restore"
   ]
 }

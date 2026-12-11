@@ -88,7 +88,19 @@ Mudanças visíveis de cada versão. O formato segue o
 - Os cartões da Biblioteca mostram a capa e o progresso: palavras escritas e, se os livros têm
   metas, a barra da soma delas.
 
+- Personagens e Mundo: fichas para personagens e para 18 categorias do mundo (lugares,
+  sociedades, seres, coisas, ideias e acontecimentos), cada uma com o seu modelo de campos.
+  Apelidos, resumo, seções que podem ser ocultadas em cada ficha, ligação entre fichas (por
+  exemplo, o local de nascimento de uma personagem), histórico de cada campo com volta ao valor
+  anterior, duplicar e lixeira.
+- Com um projeto aberto, a barra lateral mostra as seções dele: Manuscrito, Personagens, Mundo e
+  Lixeira.
+
 ### Alterado
+
+- Visual novo, mais editorial e calmo para longas sessões: fontes Literata (texto e títulos) e
+  IBM Plex Sans (interface), cores de papel e tinta com um só destaque, listas em linhas no lugar
+  de cartões e sem animações de zoom.
 
 - A tela "Início" deu lugar à Biblioteca. A versão do aplicativo continua em Configurações,
   Diagnóstico.

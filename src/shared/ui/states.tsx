@@ -35,14 +35,11 @@ export function EmptyState({
   className?: string;
 }) {
   return (
-    <div
-      className={cn(
-        'flex flex-col items-center gap-2 rounded-lg border border-dashed border-border px-6 py-10 text-center',
-        className,
-      )}
-    >
-      <p className="font-medium text-foreground">{title}</p>
-      {description ? <p className="max-w-prose text-muted-foreground">{description}</p> : null}
+    <div className={cn('flex flex-col items-start gap-1.5 py-2', className)}>
+      <p className="font-serif text-[1.0625rem] text-foreground italic">{title}</p>
+      {description ? (
+        <p className="max-w-prose text-[0.8125rem] text-muted-foreground">{description}</p>
+      ) : null}
       {action ? <div className="mt-2">{action}</div> : null}
     </div>
   );
@@ -70,7 +67,7 @@ export function ErrorState({
     <div
       role="alert"
       className={cn(
-        'flex flex-col gap-3 rounded-lg border border-destructive/40 bg-destructive/5 p-4',
+        'flex flex-col gap-3 rounded-sm border-l-2 border-destructive bg-destructive/5 py-3 pr-4 pl-4',
         className,
       )}
     >

@@ -154,14 +154,27 @@ O crate não depende do Tauri, então compila e é testado em qualquer sistema, 
   `AppError`. Uma regra de lint proíbe `invoke` fora daqui.
 - `shared/ui`: design system. Componentes no padrão do shadcn/ui (Radix + Tailwind), escritos no
   repositório. Tokens de cor em `styles/globals.css`, com contraste AA verificado por teste.
+  Identidade visual e regras de interface em [`DESIGN.md`](DESIGN.md). Compartilhados entre
+  módulos: `page.tsx` (página, cabeçalho e seção), `confirm-dialog.tsx` (confirmação de ação
+  destrutiva) e `undo-notice.tsx` (aviso com "Desfazer").
 - `shared/i18n`: textos em `locales/pt-BR.ts`, com chaves tipadas.
 - `app/`: provedores, portão de inicialização, sincronização de tema, rotas e shell.
 - `app/modules.ts`: registro de módulos. A barra lateral mostra só o que está registrado.
 - `modules/<nome>/`: telas e hooks de cada módulo. Hoje: `library` (Biblioteca, tela inicial),
   `project` (tela de um projeto, dentro da Biblioteca na navegação), `manuscript` (livros do
-  projeto, estrutura de um livro e lixeira), `writing` (tela de escrita) e `settings`.
+  projeto, estrutura de um livro e lixeira), `writing` (tela de escrita), `sheets` (Personagens
+  e Mundo) e `settings`.
+- Navegação: com um projeto aberto, a barra lateral troca os módulos do aplicativo pelas seções
+  do projeto (Manuscrito, Personagens, Mundo, Lixeira) e um link de volta à Biblioteca.
+- Fichas (`modules/sheets`): `CharactersPage` (elenco + ficha) e `WorldPage` (índice de
+  categorias + lista + ficha) usam os mesmos `EntityIndex` e `EntitySheetView`. A ficha
+  escolhida fica no endereço (`?entity=`, e `?category=` no Mundo). Cada campo é um editor do seu
+  tipo (`SheetField.tsx`) que grava ao sair do campo; a resposta do núcleo (a ficha inteira)
+  substitui a do cache. Texto longo abre um Tiptap só enquanto é editado. As fichas na lixeira
+  aparecem como uma seção da Lixeira do projeto (`EntityTrashSection`).
 - Rotas do projeto: `/projects/$projectId` (projeto), `.../books/$bookId` (estrutura do livro),
-  `.../books/$bookId/write/$nodeId` (escrita) e `.../trash` (lixeira). Todas ficam sob uma
+  `.../books/$bookId/write/$nodeId` (escrita), `.../characters`, `.../world` e `.../trash`
+  (lixeira). Todas ficam sob uma
   rota-mãe; `project_close` só é chamado ao sair
   dela, não ao trocar de tela dentro do projeto.
 - Estrutura do livro: as regras de movimento (para onde um item vai com cada comando ou ao ser

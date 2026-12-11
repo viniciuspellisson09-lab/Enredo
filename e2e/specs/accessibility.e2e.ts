@@ -128,6 +128,24 @@ describe('acessibilidade', () => {
     await auditBothThemes('Escrita');
   });
 
+  it('Personagens e Mundo', async () => {
+    const sections = $('ul[aria-label="Seções do projeto"]');
+    await sections.$('a=Personagens').click();
+    await $('main').$('button*=Nova ficha').click();
+    await $('input[aria-label="Nome da nova ficha"]').setValue('Inês');
+    await $('main').$('button=Criar').click();
+    await $('article[aria-label="Inês"]').waitForDisplayed();
+    await auditBothThemes('Personagens');
+
+    await sections.$('a=Mundo').click();
+    await $('nav[aria-label="Categorias do mundo"]').waitForDisplayed();
+    await auditBothThemes('Mundo');
+
+    await sections.$('a=Lixeira').click();
+    await expect($('h1')).toHaveText('Lixeira');
+    await auditBothThemes('Lixeira');
+  });
+
   it('Configurações', async () => {
     await $('nav[aria-label="Navegação principal"]').$('a*=Configurações').click();
     await expect($('h1')).toHaveText('Configurações');

@@ -38,10 +38,7 @@ function BackupItem({
   const moment = useBackupMoment();
   const when = moment(backup);
   return (
-    <li
-      data-backup-file={backup.fileName}
-      className="flex items-center gap-4 px-4 py-3 first:rounded-t-lg last:rounded-b-lg"
-    >
+    <li data-backup-file={backup.fileName} className="flex items-center gap-4 px-1 py-3">
       <Archive aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <div className="flex flex-wrap items-center gap-2">
@@ -137,7 +134,7 @@ export function ProjectBackupsSection({ projectId }: { projectId: string }) {
       ) : (
         <ul
           aria-label={t('backup.project.listLabel')}
-          className="divide-y divide-border rounded-lg border border-border bg-card"
+          className="divide-y divide-border border-y border-border"
         >
           {backups.data.map((backup) => (
             <BackupItem

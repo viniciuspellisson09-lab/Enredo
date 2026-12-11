@@ -82,7 +82,7 @@ export function DailyGoalSection({ projectId }: { projectId: string }) {
       title={t('writing.today.title')}
       description={t('writing.today.description')}
     >
-      <div className="flex flex-col gap-4 rounded-lg border border-border bg-card p-4">
+      <div className="flex flex-col gap-4">
         <TodayProgress projectId={projectId} />
         <form onSubmit={submit} noValidate className="max-w-md">
           <Field

@@ -25,8 +25,10 @@ import type {
 } from '@/shared/api';
 
 import { type BookSeed, FakeManuscript } from './fake-manuscript';
+import { type EntitySeed, FakeSheets } from './fake-sheets';
 
 export type { BookSeed, NodeSeed, VersionSeed } from './fake-manuscript';
+export type { EntitySeed } from './fake-sheets';
 
 export const diagnosticsFixture: DiagnosticsReport = {
   appVersion: '0.1.0',
@@ -129,6 +131,8 @@ export interface FakeCore {
   comments?: Comment[];
   /** Meta diária de palavras do projeto simulado. */
   dailyGoal?: number | null;
+  /** Fichas já existentes no projeto simulado. */
+  entities?: EntitySeed[];
   /** Comandos que falham com o erro indicado, como o núcleo falharia. */
   failures?: Partial<Record<string, CommandError>>;
 }
@@ -168,6 +172,7 @@ export function renderApp({
   manuscript.comments = (core.comments ?? []).map((comment) => ({ ...comment }));
   manuscript.structureProblems = core.structureProblems ?? [];
   manuscript.chosenImage = core.chosenImage === undefined ? coverFile() : core.chosenImage;
+  const sheets = new FakeSheets(FAKE_NOW, core.entities ?? []);
 
   // Biblioteca em memória com as mesmas regras visíveis do núcleo: textos
   // aparados, projeto inexistente devolve NOT_FOUND.
@@ -366,7 +371,10 @@ export function renderApp({
         };
         return { ...state.backupSettings };
       default: {
-        const result = manuscript.handle(command, (args ?? {}) as Record<string, unknown>);
+        const input = (args ?? {}) as Record<string, unknown>;
+        const fromManuscript = manuscript.handle(command, input);
+        const result =
+          fromManuscript === undefined ? sheets.handle(command, input) : fromManuscript;
         if (result === undefined) throw new Error(`comando inesperado: ${command}`);
         return result;
       }
@@ -384,6 +392,7 @@ export function renderApp({
     user: userEvent.setup(),
     calls,
     manuscript,
+    sheets,
     callsTo: (command: string) => calls.filter((call) => call.command === command),
   };
 }

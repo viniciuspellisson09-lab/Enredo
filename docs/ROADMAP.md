@@ -8,7 +8,7 @@ da nova fase é aprovado.
 | ---- | ------------------------------------------------------------------------------------ | -------------------------------- |
 | 0    | Fundação: repositório, núcleo, banco, casca Tauri, interface base, testes, CI        | Concluída e aceita em 2026-12-10 |
 | 1    | Núcleo de escrita: biblioteca, livros, árvore do manuscrito, editor, versões, backup | Concluída                        |
-| 2    | Mundo: entidades, fichas, relações, notas e pesquisa, acervo de arquivos             | Em andamento: etapa 2.1          |
+| 2    | Mundo: entidades, fichas, relações, notas e pesquisa, acervo de arquivos             | Em andamento: etapa 2.2          |
 | 3    | Organização: linhas do tempo, quadros, estrutura narrativa                           | Não iniciada                     |
 | 4    | IA: adaptadores de provedores, contexto do projeto, cânone                           | Não iniciada                     |
 | 5    | Publicação: revisão, exportação e formatos de saída                                  | Não iniciada                     |
@@ -219,16 +219,16 @@ Ficam para conferência manual: escolher uma capa no seletor do Windows e instal
 Plano aprovado em 2026-12-10 (decisões em `DECISIONS.md`, "FASE 2: decisões do plano"). Trabalho
 no branch `fase-2/mundo`.
 
-| Etapa | Escopo                                                                              | Estado       |
-| ----- | ----------------------------------------------------------------------------------- | ------------ |
-| 2.1   | Motor de fichas no núcleo: categorias, modelos, fichas, valores, histórico, lixeira | Concluída    |
-| 2.2   | Telas de Personagens e Mundo, navegação do projeto                                  | Não iniciada |
-| 2.3   | Personalização de categorias e modelos. Instalador para teste                       | Não iniciada |
-| 2.4   | Relações entre fichas, com tipos do autor e pontos de evolução                      | Não iniciada |
-| 2.5   | Linha do tempo e calendários                                                        | Não iniciada |
-| 2.6   | Notas e acervo de arquivos. Instalador para teste                                   | Não iniciada |
-| 2.7   | Participação nas cenas e busca do projeto (Ctrl+K)                                  | Não iniciada |
-| 2.8   | Fechamento: desempenho, acessibilidade, segurança, documentação e relatório         | Não iniciada |
+| Etapa | Escopo                                                                              | Estado         |
+| ----- | ----------------------------------------------------------------------------------- | -------------- |
+| 2.1   | Motor de fichas no núcleo: categorias, modelos, fichas, valores, histórico, lixeira | Concluída      |
+| 2.2   | Telas de Personagens e Mundo, navegação do projeto                                  | Em verificação |
+| 2.3   | Personalização de categorias e modelos. Instalador para teste                       | Não iniciada   |
+| 2.4   | Relações entre fichas, com tipos do autor e pontos de evolução                      | Não iniciada   |
+| 2.5   | Linha do tempo e calendários                                                        | Não iniciada   |
+| 2.6   | Notas e acervo de arquivos. Instalador para teste                                   | Não iniciada   |
+| 2.7   | Participação nas cenas e busca do projeto (Ctrl+K)                                  | Não iniciada   |
+| 2.8   | Fechamento: desempenho, acessibilidade, segurança, documentação e relatório         | Não iniciada   |
 
 ### Etapa 2.1: verificação
 
@@ -242,3 +242,17 @@ no branch `fase-2/mundo`.
 | Imagens de fichas não são apagadas enquanto em uso ou no histórico            | Testes do núcleo                | Passou                   |
 | Projeto da etapa 1.7 atualizado sem perda e sem contar como alteração         | Teste de migração               | Passou                   |
 | CI em Linux e Windows                                                         | GitHub Actions                  | Passou (run 48663026056) |
+
+### Etapa 2.2: verificação
+
+| Item                                                                      | Verificação                                 | Resultado      |
+| ------------------------------------------------------------------------- | ------------------------------------------- | -------------- |
+| Criar ficha, preencher campos de cada tipo, gravar ao sair do campo       | Testes de interface; E2E `sheets.e2e.ts`    | Passou (Linux) |
+| Referência a outra ficha só aceita as categorias do campo e leva à ficha  | Testes de interface; E2E                    | Passou (Linux) |
+| O que foi gravado volta depois de reabrir o aplicativo                    | E2E                                         | Passou (Linux) |
+| Histórico da ficha mostra a mudança e volta ao valor anterior             | Testes de interface; E2E                    | Passou (Linux) |
+| Lixeira de fichas: mover, restaurar, apagar de vez com confirmação        | Testes de interface; E2E                    | Passou (Linux) |
+| Navegação do projeto marca só a seção aberta                              | Teste de interface (regressão); E2E         | Passou (Linux) |
+| Personagens, Mundo e Lixeira sem violações WCAG 2.1 A e AA nos dois temas | Auditoria axe-core (`accessibility.e2e.ts`) | Passou (Linux) |
+| Identidade visual aplicada às telas existentes, sem perder função         | Toda a suíte de interface e E2E; capturas   | Passou (Linux) |
+| CI em Linux e Windows                                                     | GitHub Actions                              | A conferir     |

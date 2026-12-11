@@ -15,66 +15,68 @@
 @custom-variant dark (&:is(.dark *));
 
 :root {
-  --radius: 0.5rem;
+  /* Cantos quase retos: a interface lembra papel e régua, não cartões. */
+  --radius: 0.25rem;
 
-  /* Tema claro: papel quente e tinta. */
-  --background: oklch(0.985 0.004 85);
-  --foreground: oklch(0.22 0.01 60);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.22 0.01 60);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.22 0.01 60);
-  --primary: oklch(0.45 0.09 55);
-  --primary-foreground: oklch(0.985 0.004 85);
-  --secondary: oklch(0.95 0.006 85);
-  --secondary-foreground: oklch(0.25 0.01 60);
-  --muted: oklch(0.955 0.005 85);
-  --muted-foreground: oklch(0.47 0.012 60);
-  --accent: oklch(0.93 0.008 85);
-  --accent-foreground: oklch(0.22 0.01 60);
+  /* Tema claro, "papel": creme quente, tinta castanha, lacre como único acento. */
+  --background: oklch(0.975 0.008 85);
+  --foreground: oklch(0.21 0.012 55);
+  --card: oklch(0.99 0.005 85);
+  --card-foreground: oklch(0.21 0.012 55);
+  --popover: oklch(0.99 0.005 85);
+  --popover-foreground: oklch(0.21 0.012 55);
+  --primary: oklch(0.5 0.15 33);
+  --primary-foreground: oklch(0.985 0.006 85);
+  --secondary: oklch(0.94 0.01 85);
+  --secondary-foreground: oklch(0.24 0.012 55);
+  --muted: oklch(0.945 0.01 85);
+  --muted-foreground: oklch(0.46 0.014 60);
+  --accent: oklch(0.925 0.012 82);
+  --accent-foreground: oklch(0.21 0.012 55);
   --destructive: oklch(0.5 0.19 27);
   --success: oklch(0.47 0.11 150);
-  --border: oklch(0.89 0.006 85);
-  --input: oklch(0.62 0.01 70);
-  --ring: oklch(0.45 0.09 55);
-  --sidebar: oklch(0.965 0.005 85);
-  --sidebar-foreground: oklch(0.3 0.01 60);
-  --sidebar-accent: oklch(0.92 0.008 85);
-  --sidebar-accent-foreground: oklch(0.22 0.01 60);
-  --sidebar-border: oklch(0.89 0.006 85);
+  --border: oklch(0.87 0.012 80);
+  --input: oklch(0.6 0.014 65);
+  --ring: oklch(0.5 0.15 33);
+  --sidebar: oklch(0.95 0.011 84);
+  --sidebar-foreground: oklch(0.3 0.012 55);
+  --sidebar-accent: oklch(0.91 0.013 82);
+  --sidebar-accent-foreground: oklch(0.2 0.012 55);
+  --sidebar-border: oklch(0.87 0.012 80);
 }
 
 .dark {
-  /* Tema escuro: tinta profunda, texto em tom de papel, ocre como único acento. */
-  --background: oklch(0.17 0.006 70);
-  --foreground: oklch(0.93 0.008 80);
-  --card: oklch(0.2 0.006 70);
-  --card-foreground: oklch(0.93 0.008 80);
-  --popover: oklch(0.22 0.006 70);
-  --popover-foreground: oklch(0.93 0.008 80);
-  --primary: oklch(0.78 0.09 65);
-  --primary-foreground: oklch(0.2 0.02 65);
-  --secondary: oklch(0.26 0.006 70);
-  --secondary-foreground: oklch(0.93 0.008 80);
-  --muted: oklch(0.24 0.006 70);
-  --muted-foreground: oklch(0.72 0.01 75);
-  --accent: oklch(0.28 0.008 70);
-  --accent-foreground: oklch(0.95 0.008 80);
+  /* Tema escuro, "tinta": preto quente, texto cor de papel, lacre como único acento. */
+  --background: oklch(0.165 0.007 60);
+  --foreground: oklch(0.92 0.012 82);
+  --card: oklch(0.19 0.007 60);
+  --card-foreground: oklch(0.92 0.012 82);
+  --popover: oklch(0.21 0.008 60);
+  --popover-foreground: oklch(0.92 0.012 82);
+  --primary: oklch(0.72 0.13 40);
+  --primary-foreground: oklch(0.17 0.02 40);
+  --secondary: oklch(0.25 0.008 60);
+  --secondary-foreground: oklch(0.92 0.012 82);
+  --muted: oklch(0.23 0.007 60);
+  --muted-foreground: oklch(0.71 0.014 75);
+  --accent: oklch(0.27 0.009 60);
+  --accent-foreground: oklch(0.95 0.01 82);
   --destructive: oklch(0.72 0.16 25);
   --success: oklch(0.76 0.12 150);
-  --border: oklch(0.3 0.006 70);
-  --input: oklch(0.55 0.008 70);
-  --ring: oklch(0.78 0.09 65);
-  --sidebar: oklch(0.145 0.006 70);
-  --sidebar-foreground: oklch(0.82 0.008 80);
-  --sidebar-accent: oklch(0.24 0.008 70);
-  --sidebar-accent-foreground: oklch(0.95 0.008 80);
-  --sidebar-border: oklch(0.25 0.006 70);
+  --border: oklch(0.29 0.008 60);
+  --input: oklch(0.55 0.01 65);
+  --ring: oklch(0.72 0.13 40);
+  --sidebar: oklch(0.14 0.007 60);
+  --sidebar-foreground: oklch(0.8 0.012 80);
+  --sidebar-accent: oklch(0.23 0.009 60);
+  --sidebar-accent-foreground: oklch(0.95 0.01 82);
+  --sidebar-border: oklch(0.24 0.008 60);
 }
 
 @theme inline {
-  --font-sans: 'Inter Variable', ui-sans-serif, system-ui, 'Segoe UI', sans-serif;
-  --font-serif: Georgia, Cambria, 'Times New Roman', serif;
+  /* Interface em IBM Plex Sans; títulos e manuscrito em Literata, feita para leitura longa. */
+  --font-sans: 'IBM Plex Sans Variable', ui-sans-serif, system-ui, 'Segoe UI', sans-serif;
+  --font-serif: 'Literata Variable', Georgia, Cambria, 'Times New Roman', serif;
   --font-mono: ui-monospace, 'Cascadia Mono', 'Consolas', monospace;
 
   --radius-sm: calc(var(--radius) - 4px);
@@ -129,7 +131,9 @@
 
   body {
     @apply bg-background text-foreground font-sans text-sm leading-normal antialiased;
-    font-feature-settings: 'cv11', 'ss01';
+    font-feature-settings:
+      'kern',
+      'tnum' 0;
     /* Aplicativo desktop: a janela não rola, apenas as áreas internas. */
     overflow: hidden;
   }
@@ -154,8 +158,53 @@
     @apply min-h-[50vh] font-serif text-foreground outline-none;
     font-size: 1.0625rem;
     line-height: 1.75;
+    font-optical-sizing: auto;
     overflow-wrap: break-word;
     hyphens: manual;
+  }
+
+  /*
+   * Lista de escolha silenciosa: sem o botão cinza do sistema, só o texto e
+   * uma seta fina desenhada na cor do texto secundário.
+   */
+  .enredo-select {
+    appearance: none;
+    padding-right: 1.75rem;
+    background-image:
+      linear-gradient(45deg, transparent 50%, var(--muted-foreground) 50%),
+      linear-gradient(135deg, var(--muted-foreground) 50%, transparent 50%);
+    background-position:
+      calc(100% - 0.95rem) 55%,
+      calc(100% - 0.65rem) 55%;
+    background-size: 0.3rem 0.3rem;
+    background-repeat: no-repeat;
+  }
+
+  /* Texto longo dentro de uma ficha: a mesma voz do manuscrito, mais compacta. */
+  .enredo-field-prose {
+    @apply min-h-16 font-serif text-foreground outline-none;
+    line-height: 1.65;
+  }
+
+  .enredo-field-prose > * + * {
+    margin-top: 0.6em;
+  }
+
+  .enredo-field-prose ul {
+    @apply list-disc pl-5;
+  }
+
+  .enredo-field-prose ol {
+    @apply list-decimal pl-5;
+  }
+
+  .enredo-field-prose blockquote {
+    @apply border-l-2 border-border pl-3 text-muted-foreground italic;
+  }
+
+  .enredo-field-prose p.is-editor-empty:first-child::before {
+    @apply pointer-events-none float-left h-0 text-muted-foreground;
+    content: attr(data-placeholder);
   }
 
   .enredo-prose > * + * {
@@ -165,7 +214,8 @@
   .enredo-prose h1,
   .enredo-prose h2,
   .enredo-prose h3 {
-    @apply font-sans font-semibold tracking-tight;
+    @apply font-serif font-semibold;
+    letter-spacing: -0.01em;
     line-height: 1.3;
     margin-top: 1.6em;
   }

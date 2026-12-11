@@ -279,3 +279,75 @@ export type ReplacedText = { nodeId: string,
 revision: number, replaced: number, wordCount: number, charCount: number, };
 
 export type BookReplace = { texts: Array<ReplacedText>, total: number, };
+
+export type FieldType = "shortText" | "longText" | "number" | "boolean" | "date" | "choice" | "multiChoice" | "textList" | "entityRef" | "image";
+
+export type CategoryGroup = "characters" | "world";
+
+export type Category = { id: string, name: string, 
+/**
+ * Chave das categorias prontas (`character`, `city`…); nula nas do autor.
+ */
+builtInKey: string | null, group: CategoryGroup, 
+/**
+ * Modelo das fichas novas.
+ */
+templateId: string, position: number, hidden: boolean, 
+/**
+ * Fichas fora da lixeira.
+ */
+entityCount: number, };
+
+export type ChoiceOption = { 
+/**
+ * Vazio numa opção nova: o núcleo cria o id.
+ */
+id: string, label: string, };
+
+export type FieldOptions = { 
+/**
+ * Escolha única ou múltipla.
+ */
+choices: Array<ChoiceOption>, 
+/**
+ * Referência a ficha: categorias aceitas (vazio = todas).
+ */
+categories: Array<string>, };
+
+export type TemplateField = { id: string, 
+/**
+ * Chave estável dos campos prontos (`birth_date`…); nula nos do autor.
+ */
+key: string | null, label: string, fieldType: FieldType, options: FieldOptions, position: number, };
+
+export type TemplateSection = { id: string, key: string | null, title: string, position: number, 
+/**
+ * Oculta em todas as fichas do modelo.
+ */
+hidden: boolean, fields: Array<TemplateField>, };
+
+export type Template = { id: string, name: string, builtInKey: string | null, sections: Array<TemplateSection>, };
+
+export type EntitySummary = { id: string, categoryId: string, name: string, summary: string, aliases: Array<string>, updatedAt: string, };
+
+export type FieldValue = { fieldId: string, value: unknown, };
+
+export type OutsideValue = { fieldId: string, label: string, fieldType: FieldType, value: unknown, };
+
+export type EntitySheet = { id: string, categoryId: string, name: string, summary: string, aliases: Array<string>, template: Template, values: Array<FieldValue>, 
+/**
+ * Seções ocultas só nesta ficha.
+ */
+hiddenSections: Array<string>, outsideValues: Array<OutsideValue>, createdAt: string, updatedAt: string, };
+
+export type ChangeTarget = "name" | "summary" | "aliases" | "field";
+
+export type EntityChange = { id: string, target: ChangeTarget, fieldId: string | null, 
+/**
+ * Rótulo do campo (mesmo que ele tenha saído do modelo).
+ */
+fieldLabel: string | null, 
+/**
+ * Nulo quando estava vazio.
+ */
+oldValue: unknown, newValue: unknown, changedAt: string, };

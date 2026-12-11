@@ -15,14 +15,14 @@ function Group({ title, children }: { title: string; children: ReactNode }) {
   return (
     <div className="flex flex-col gap-2">
       <h3 className="text-[0.8125rem] font-medium text-muted-foreground">{title}</h3>
-      <dl className="divide-y divide-border rounded-lg border border-border bg-card">{children}</dl>
+      <dl className="divide-y divide-border border-y border-border">{children}</dl>
     </div>
   );
 }
 
 function Field({ label, children, mono }: { label: string; children: ReactNode; mono?: boolean }) {
   return (
-    <div className="grid grid-cols-[11rem_1fr] gap-4 px-4 py-2.5">
+    <div className="grid grid-cols-[11rem_1fr] gap-4 px-1 py-2.5">
       <dt className="text-muted-foreground">{label}</dt>
       <dd
         className={cn(
