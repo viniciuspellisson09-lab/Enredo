@@ -286,15 +286,15 @@ no branch `fase-2/mundo`.
 
 ### Etapa 2.5: verificação
 
-| Item                                                                                 | Verificação                             | Resultado      |
-| ------------------------------------------------------------------------------------ | --------------------------------------- | -------------- |
-| Gregoriano com dias reais (bissextos, a.C., dia da semana); calendários inventados   | Testes do núcleo                        | Passou         |
-| Conversão entre calendários, eras e horas proporcionais                              | Testes do núcleo                        | Passou         |
-| Projeto da etapa 2.4 atualizado: datas ganham o gregoriano sem contar como alteração | Teste de migração                       | Passou         |
-| Acontecimento com data, participante com papel e capítulo ligado; volta ao reabrir   | Testes do núcleo e de interface; E2E    | Passou (Linux) |
-| Cronologia em ordem, simultâneos juntos, sem data reordenáveis, filtros              | Testes do núcleo e de interface; E2E    | Passou (Linux) |
-| Períodos: criar, editar, excluir; marcam os acontecimentos que cobrem                | Testes do núcleo e de interface; E2E    | Passou (Linux) |
-| Avisos: fim antes do início, dois lugares, antes de nascer, depois de morrer, fora   | Testes do núcleo; E2E (antes de nascer) | Passou         |
-| Calendário do autor em Ajustes; mudar e excluir com as regras; conversão na tela     | Testes do núcleo e de interface; E2E    | Passou (Linux) |
-| Acontecimento, Cronologia e editor de calendário sem violações WCAG 2.1 A e AA       | Auditoria axe-core                      | Passou (Linux) |
-| CI em Linux e Windows                                                                | GitHub Actions                          | Aguardando     |
+| Item                                                                                 | Verificação                             | Resultado                |
+| ------------------------------------------------------------------------------------ | --------------------------------------- | ------------------------ |
+| Gregoriano com dias reais (bissextos, a.C., dia da semana); calendários inventados   | Testes do núcleo                        | Passou                   |
+| Conversão entre calendários, eras e horas proporcionais                              | Testes do núcleo                        | Passou                   |
+| Projeto da etapa 2.4 atualizado: datas ganham o gregoriano sem contar como alteração | Teste de migração                       | Passou                   |
+| Acontecimento com data, participante com papel e capítulo ligado; volta ao reabrir   | Testes do núcleo e de interface; E2E    | Passou (Linux)           |
+| Cronologia em ordem, simultâneos juntos, sem data reordenáveis, filtros              | Testes do núcleo e de interface; E2E    | Passou (Linux)           |
+| Períodos: criar, editar, excluir; marcam os acontecimentos que cobrem                | Testes do núcleo e de interface; E2E    | Passou (Linux)           |
+| Avisos: fim antes do início, dois lugares, antes de nascer, depois de morrer, fora   | Testes do núcleo; E2E (antes de nascer) | Passou                   |
+| Calendário do autor em Ajustes; mudar e excluir com as regras; conversão na tela     | Testes do núcleo e de interface; E2E    | Passou (Linux)           |
+| Acontecimento, Cronologia e editor de calendário sem violações WCAG 2.1 A e AA       | Auditoria axe-core                      | Passou (Linux)           |
+| CI em Linux e Windows                                                                | GitHub Actions                          | Passou (run 48777027749) |

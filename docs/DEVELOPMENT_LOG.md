@@ -873,15 +873,15 @@ simultâneos e cinco avisos. 17 comandos na casca (`commands/timeline.rs`). Inte
 calendários nos Ajustes e um campo de data por partes usado também nas fichas. O fake de testes
 ganhou uma cronologia simples (`src/test/fake-timeline.ts`).
 
-| Verificação                                                                                      | Onde   | Resultado                         |
-| ------------------------------------------------------------------------------------------------ | ------ | --------------------------------- |
-| `cargo test --workspace`                                                                         | Linux  | Passaram (227 do núcleo)          |
-| clippy (workspace e `x86_64-pc-windows-gnu`)                                                     | Linux  | Sem avisos                        |
-| `cargo fmt`, `cargo deny check`                                                                  | Linux  | Passaram                          |
-| `pnpm format:check`, `lint`, `typecheck`                                                         | Linux  | Passaram                          |
-| `pnpm test`                                                                                      | Linux  | 318 passaram (8 novos)            |
-| E2E (`timeline.e2e.ts` novo; acessibilidade de acontecimento, Cronologia e editor de calendário) | Linux  | Passaram (12 roteiros, 73 testes) |
-| CI em Linux e Windows                                                                            | GitHub | Aguardando                        |
+| Verificação                                                                                      | Onde   | Resultado                                            |
+| ------------------------------------------------------------------------------------------------ | ------ | ---------------------------------------------------- |
+| `cargo test --workspace`                                                                         | Linux  | Passaram (227 do núcleo)                             |
+| clippy (workspace e `x86_64-pc-windows-gnu`)                                                     | Linux  | Sem avisos                                           |
+| `cargo fmt`, `cargo deny check`                                                                  | Linux  | Passaram                                             |
+| `pnpm format:check`, `lint`, `typecheck`                                                         | Linux  | Passaram                                             |
+| `pnpm test`                                                                                      | Linux  | 318 passaram (8 novos)                               |
+| E2E (`timeline.e2e.ts` novo; acessibilidade de acontecimento, Cronologia e editor de calendário) | Linux  | Passaram (12 roteiros, 73 testes)                    |
+| CI em Linux e Windows                                                                            | GitHub | Passou (run 48777027749; 12 roteiros E2E no Windows) |
 
 **Problemas conhecidos.** O WebDriver do WebKit devolve o texto em versal (CSS `uppercase`) já
 em maiúsculas; o E2E compara sem diferença de caixa. Na coluna estreita da ficha, a era e a hora
