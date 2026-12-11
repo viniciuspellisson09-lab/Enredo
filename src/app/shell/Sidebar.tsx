@@ -52,7 +52,8 @@ function ProjectLink({
     | '/projects/$projectId'
     | '/projects/$projectId/characters'
     | '/projects/$projectId/world'
-    | '/projects/$projectId/trash';
+    | '/projects/$projectId/trash'
+    | '/projects/$projectId/setup';
   projectId: string;
   active: boolean;
   children: ReactNode;
@@ -84,7 +85,7 @@ function ProjectNav({ projectId }: { projectId: string }) {
   const base = `/projects/${projectId}`;
   const under = (path: string) =>
     pathname === `${base}/${path}` || pathname.startsWith(`${base}/${path}/`);
-  const inManuscript = !under('characters') && !under('world') && !under('trash');
+  const inManuscript = !['characters', 'world', 'trash', 'setup'].some(under);
 
   return (
     <div className="flex flex-col gap-4">
@@ -114,6 +115,9 @@ function ProjectNav({ projectId }: { projectId: string }) {
         </ProjectLink>
         <ProjectLink to="/projects/$projectId/trash" projectId={projectId} active={under('trash')}>
           {t('nav.trash')}
+        </ProjectLink>
+        <ProjectLink to="/projects/$projectId/setup" projectId={projectId} active={under('setup')}>
+          {t('nav.setup')}
         </ProjectLink>
       </ul>
     </div>

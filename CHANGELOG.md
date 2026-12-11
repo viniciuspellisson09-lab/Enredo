@@ -93,8 +93,14 @@ Mudanças visíveis de cada versão. O formato segue o
   Apelidos, resumo, seções que podem ser ocultadas em cada ficha, ligação entre fichas (por
   exemplo, o local de nascimento de uma personagem), histórico de cada campo com volta ao valor
   anterior, duplicar e lixeira.
-- Com um projeto aberto, a barra lateral mostra as seções dele: Manuscrito, Personagens, Mundo e
-  Lixeira.
+- Com um projeto aberto, a barra lateral mostra as seções dele: Manuscrito, Personagens, Mundo,
+  Lixeira e Ajustes.
+- Ajustes do projeto: criar, renomear, ocultar, ordenar e excluir categorias de fichas; criar,
+  duplicar e renomear modelos. Editor de modelo com seções e campos (acrescentar, renomear, mover,
+  ocultar, remover) e opções dos campos de escolha. Nada que já foi escrito se perde: o que sai
+  do modelo fica em "Fora do modelo" na ficha.
+- Na ficha: editar o modelo, trocar de modelo e criar um modelo a partir dela.
+- Personagens aceita mais de uma categoria (por exemplo, "Deuses" ao lado de "Personagem").
 
 ### Alterado
 

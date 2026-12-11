@@ -70,7 +70,7 @@ describe('personagens e mundo', () => {
         (link) => link.textContent,
       ),
     );
-    expect(labels).toEqual(['Manuscrito', 'Personagens', 'Mundo', 'Lixeira']);
+    expect(labels).toEqual(['Manuscrito', 'Personagens', 'Mundo', 'Lixeira', 'Ajustes']);
     await expect(projectNav().$('a=Manuscrito')).toHaveAttribute('aria-current', 'page');
   });
 
@@ -157,5 +157,55 @@ describe('personagens e mundo', () => {
 
     await projectNav().$('a=Personagens').click();
     await expect($('main').$('button*=Inês Duarte')).toBeDisplayed();
+  });
+
+  it('um campo novo no modelo Personagem aparece na ficha', async () => {
+    await projectNav().$('a=Ajustes').click();
+    await expect($('h1')).toHaveText('Ajustes do projeto');
+    await expect(projectNav().$('a=Ajustes')).toHaveAttribute('aria-current', 'page');
+    await captureBothThemes('fase2-ajustes');
+
+    await $('ul[aria-label="Modelos"]').$('a=Personagem').click();
+    await expect($('h1')).toHaveText('Personagem');
+    await $('button[aria-label="Novo campo em Identidade"]').click();
+    const label = $('input[aria-label="Rótulo do novo campo"]');
+    await label.waitForDisplayed();
+    await label.setValue('Signo');
+    await $('main').$('button=Acrescentar campo').click();
+    await expect($('input[aria-label="Rótulo do campo Signo"]')).toBeDisplayed();
+    await captureBothThemes('fase2-modelo');
+
+    await projectNav().$('a=Personagens').click();
+    await $('main').$('button*=Inês Duarte').click();
+    await fillShortText('Signo', 'Peixes');
+    await expect(await field('Signo')).toHaveValue('Peixes');
+  });
+
+  it('uma categoria nova do autor aparece no Mundo', async () => {
+    await projectNav().$('a=Ajustes').click();
+    await $('main').$('button*=Nova categoria').click();
+    await dialog().waitForDisplayed();
+    await dialog().$('[name="name"]').setValue('Navios');
+    await dialog().$('button[type="submit"]').click();
+    await dialog().waitForExist({ reverse: true });
+    await expect($('ul[aria-label="Mundo"]')).toHaveText(expect.stringContaining('Navios'));
+
+    await projectNav().$('a=Mundo').click();
+    const categories = $('nav[aria-label="Categorias do mundo"]');
+    await categories.$('button*=Navios').click();
+    await createSheet('Gaivota');
+  });
+
+  it('modelo, valor e categoria novos continuam depois de reabrir', async () => {
+    await browser.reloadSession();
+    await $('li[data-project-id] h3 a').click();
+    await projectNav().$('a=Personagens').click();
+    await $('main').$('button*=Inês Duarte').click();
+    await expect(await field('Signo')).toHaveValue('Peixes');
+
+    await projectNav().$('a=Mundo').click();
+    const categories = $('nav[aria-label="Categorias do mundo"]');
+    await categories.$('button*=Navios').click();
+    await expect($('main').$('button*=Gaivota')).toBeDisplayed();
   });
 });

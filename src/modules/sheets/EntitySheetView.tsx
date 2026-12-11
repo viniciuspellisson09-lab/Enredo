@@ -1,9 +1,10 @@
+import { Link, useNavigate } from '@tanstack/react-router';
 import { Copy, EyeOff, History, MoreHorizontal, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import type { Category, EntitySheet, EntitySummary, TemplateSection } from '@/shared/api';
-import { AppError } from '@/shared/api';
+import { AppError, commands } from '@/shared/api';
 import { cn } from '@/shared/lib/utils';
 import { Button } from '@/shared/ui/button';
 import {
@@ -16,7 +17,9 @@ import {
 import { ErrorState } from '@/shared/ui/states';
 
 import { EntityHistoryDialog } from './EntityHistoryDialog';
+import { NameDialog } from './NameDialog';
 import {
+  useChangeTemplate,
   useDeleteEntity,
   useDuplicateEntity,
   useRenameEntity,
@@ -26,7 +29,9 @@ import {
   useSetValue,
 } from './queries';
 import { quietControl } from './controls';
+import { useSetupMutation, useTemplates } from './setup-queries';
 import { SheetField, type SheetContext } from './SheetField';
+import { TemplatePickDialog } from './TemplatePickDialog';
 import { useValueText } from './value-text';
 import { valueOf } from './values';
 
@@ -232,6 +237,13 @@ export function EntitySheetView({
 }) {
   const { t } = useTranslation();
   const [historyOpen, setHistoryOpen] = useState(false);
+  const [dialog, setDialog] = useState<'change' | 'saveAs' | null>(null);
+  const navigate = useNavigate();
+  const templates = useTemplates(projectId);
+  const changeTemplate = useChangeTemplate(projectId);
+  const saveAsTemplate = useSetupMutation(projectId, (name: string) =>
+    commands.templateCreate(projectId, name, sheet.template.id),
+  );
   const duplicate = useDuplicateEntity(projectId);
   const remove = useDeleteEntity(projectId);
   const setHidden = useSetSectionHidden(projectId);
@@ -287,6 +299,31 @@ export function EntitySheetView({
                 >
                   <Copy aria-hidden="true" />
                   {t('sheets.duplicate')}
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem asChild>
+                  <Link
+                    to="/projects/$projectId/setup/templates/$templateId"
+                    params={{ projectId, templateId: sheet.template.id }}
+                  >
+                    {t('sheets.editTemplate')}
+                  </Link>
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  onSelect={() => {
+                    changeTemplate.reset();
+                    setDialog('change');
+                  }}
+                >
+                  {t('sheets.changeTemplate')}
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  onSelect={() => {
+                    saveAsTemplate.reset();
+                    setDialog('saveAs');
+                  }}
+                >
+                  {t('sheets.saveAsTemplate')}
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem
@@ -397,6 +434,55 @@ export function EntitySheetView({
         sheet={sheet}
         projectId={projectId}
         entities={entities}
+      />
+      <TemplatePickDialog
+        open={dialog === 'change'}
+        title={t('setup.changeTemplate.title', { name: sheet.name })}
+        description={t('setup.changeTemplate.description')}
+        templates={templates.data ?? []}
+        initial={sheet.template.id}
+        submitLabel={t('setup.changeTemplate.submit')}
+        pending={changeTemplate.isPending}
+        error={changeTemplate.error}
+        onSubmit={(templateId) => {
+          changeTemplate.mutate(
+            { id: sheet.id, templateId },
+            {
+              onSuccess: () => {
+                setDialog(null);
+              },
+            },
+          );
+        }}
+        onClose={() => {
+          setDialog(null);
+        }}
+      />
+      <NameDialog
+        open={dialog === 'saveAs'}
+        title={t('setup.templates.fromSheetTitle', { name: sheet.name })}
+        description={t('setup.templates.fromSheetDescription')}
+        label={t('setup.name')}
+        initial={sheet.name}
+        submitLabel={t('setup.create')}
+        pendingLabel={t('setup.creating')}
+        pending={saveAsTemplate.isPending}
+        error={saveAsTemplate.error}
+        errorTitle={t('setup.actionError')}
+        onSubmit={(name) => {
+          saveAsTemplate.mutate(name, {
+            onSuccess: (template) => {
+              setDialog(null);
+              void navigate({
+                to: '/projects/$projectId/setup/templates/$templateId',
+                params: { projectId, templateId: template.id },
+              });
+            },
+          });
+        }}
+        onClose={() => {
+          setDialog(null);
+        }}
       />
     </article>
   );

@@ -328,6 +328,20 @@ hidden: boolean, fields: Array<TemplateField>, };
 
 export type Template = { id: string, name: string, builtInKey: string | null, sections: Array<TemplateSection>, };
 
+export type TemplateSummary = { id: string, name: string, builtInKey: string | null, 
+/**
+ * Fichas (fora da lixeira) que usam o modelo.
+ */
+entityCount: number, };
+
+export type NewCategory = { name: string, group: CategoryGroup, 
+/**
+ * Modelo a usar; sem modelo, a categoria ganha um modelo novo e curto.
+ */
+templateId: string | null, };
+
+export type NewField = { label: string, fieldType: FieldType, options: FieldOptions, };
+
 export type EntitySummary = { id: string, categoryId: string, name: string, summary: string, aliases: Array<string>, updatedAt: string, };
 
 export type FieldValue = { fieldId: string, value: unknown, };

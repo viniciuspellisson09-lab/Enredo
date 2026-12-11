@@ -23,7 +23,8 @@ use author_core::domain::session::{ChangedText, PreviousSession};
 use author_core::domain::settings::{AppearanceSettings, BackupOptions, BackupSettingsView, Theme};
 use author_core::domain::sheet::{
     Category, CategoryGroup, ChangeTarget, ChoiceOption, EntityChange, EntitySheet, EntitySummary,
-    FieldOptions, FieldType, FieldValue, OutsideValue, Template, TemplateField, TemplateSection,
+    FieldOptions, FieldType, FieldValue, NewCategory, NewField, OutsideValue, Template,
+    TemplateField, TemplateSection, TemplateSummary,
 };
 use author_core::domain::version::{DocumentVersion, VersionContent, VersionKind};
 use ts_rs::{Config, TS};
@@ -98,6 +99,9 @@ fn generate() -> String {
         TemplateField::decl(&config),
         TemplateSection::decl(&config),
         Template::decl(&config),
+        TemplateSummary::decl(&config),
+        NewCategory::decl(&config),
+        NewField::decl(&config),
         EntitySummary::decl(&config),
         FieldValue::decl(&config),
         OutsideValue::decl(&config),

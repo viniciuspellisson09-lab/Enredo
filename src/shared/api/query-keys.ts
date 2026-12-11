@@ -34,4 +34,6 @@ export const queryKeys = {
   entity: (projectId: string, id: string) => ['sheets', projectId, 'entity', id] as const,
   entityHistory: (projectId: string, id: string) => ['sheets', projectId, 'history', id] as const,
   entityTrash: (projectId: string) => ['sheets', projectId, 'trash'] as const,
+  templates: (projectId: string) => ['sheets', projectId, 'templates'] as const,
+  template: (projectId: string, id: string) => ['sheets', projectId, 'template', id] as const,
 } as const;

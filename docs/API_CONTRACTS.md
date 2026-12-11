@@ -443,7 +443,7 @@ inexistente; ficha na lixeira só aceita `entity_restore` e `entity_purge`.
 
 | Comando                                                           | Devolve           | Efeito                                                                                                                    |
 | ----------------------------------------------------------------- | ----------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| `categories_list({ projectId })`                                  | `Category[]`      | Categorias visíveis, com grupo (`characters` ou `world`) e contagem de fichas vivas.                                      |
+| `categories_list({ projectId })`                                  | `Category[]`      | Todas as categorias, ocultas inclusive (`hidden`), com grupo (`characters` ou `world`) e contagem de fichas vivas.        |
 | `entities_list({ projectId, categoryId })`                        | `EntitySummary[]` | Fichas vivas da categoria, por nome.                                                                                      |
 | `entities_all({ projectId })`                                     | `EntitySummary[]` | Todas as fichas vivas do projeto, por nome (para escolher referências).                                                   |
 | `entity_get({ projectId, id })`                                   | `EntitySheet`     | A ficha com o modelo, os valores, as seções ocultas e os valores fora do modelo.                                          |
@@ -460,3 +460,31 @@ inexistente; ficha na lixeira só aceita `entity_restore` e `entity_purge`.
 | `entity_purge({ projectId, id })`                                 | `null`            | Apaga de vez a ficha e o histórico dela; referências a ela em outras fichas ficam vazias.                                 |
 | `entity_history({ projectId, id })`                               | `EntityChange[]`  | Histórico da ficha, do mais recente ao mais antigo.                                                                       |
 | `entity_change_restore({ projectId, changeId })`                  | `EntitySheet`     | Volta o alvo do registro ao valor anterior, como uma alteração nova.                                                      |
+
+### Categorias e modelos (FASE 2, etapa 2.3)
+
+Tipos novos: `NewCategory`, `NewField`, `TemplateSummary`. Mesmas regras de `projectId` e
+`NOT_FOUND` da seção anterior. Rótulos e nomes vazios ou longos demais: `VALIDATION`. Nada aqui
+apaga valores de fichas: campos e seções removidos guardam os valores em "Fora do modelo".
+
+| Comando                                                 | Devolve             | Efeito                                                                                                                             |
+| ------------------------------------------------------- | ------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `category_create({ projectId, category: NewCategory })` | `Category`          | Cria a categoria no fim do grupo. Com `templateId: null`, ganha um modelo novo com o nome dela (seção "Geral", campo "Descrição"). |
+| `category_rename({ projectId, id, name })`              | `Category`          | Troca o nome (prontas inclusive).                                                                                                  |
+| `category_set_hidden({ projectId, id, hidden })`        | `Category`          | Oculta ou mostra a categoria em Personagens e no Mundo; as fichas ficam guardadas.                                                 |
+| `category_set_template({ projectId, id, templateId })`  | `Category`          | Modelo das fichas novas da categoria; as que já existem continuam no modelo delas.                                                 |
+| `category_move({ projectId, id, index })`               | `Category[]`        | Muda a posição dentro do grupo e devolve o grupo na ordem nova.                                                                    |
+| `category_delete({ projectId, id })`                    | `null`              | Exclui categoria criada pelo autor e sem fichas, lixeira inclusive; senão `CONFLICT`.                                              |
+| `templates_list({ projectId })`                         | `TemplateSummary[]` | Modelos, com a contagem de fichas vivas que usam cada um.                                                                          |
+| `template_get({ projectId, id })`                       | `Template`          | O modelo com seções e campos, na ordem.                                                                                            |
+| `template_create({ projectId, name, copyFrom })`        | `Template`          | Modelo novo, vazio ou cópia das seções e campos de `copyFrom` (sem valores).                                                       |
+| `template_rename({ projectId, id, name })`              | `Template`          | Troca o nome.                                                                                                                      |
+| `section_add({ projectId, templateId, title })`         | `Template`          | Seção nova no fim.                                                                                                                 |
+| `section_update({ projectId, id, title, hidden })`      | `Template`          | Troca o título e/ou oculta em todas as fichas (`null` mantém).                                                                     |
+| `section_move({ projectId, id, index })`                | `Template`          | Muda a posição da seção.                                                                                                           |
+| `section_remove({ projectId, id })`                     | `Template`          | Tira a seção e os campos dela do modelo.                                                                                           |
+| `field_add({ projectId, sectionId, field: NewField })`  | `Template`          | Campo novo no fim da seção. Opções novas vêm com `id` vazio e o núcleo cria o id.                                                  |
+| `field_update({ projectId, id, label, options })`       | `Template`          | Troca rótulo e opções; o tipo não muda. Tirar opção em uso em alguma ficha: `CONFLICT`.                                            |
+| `field_move({ projectId, id, sectionId, index })`       | `Template`          | Muda a posição, também para outra seção do mesmo modelo.                                                                           |
+| `field_remove({ projectId, id })`                       | `Template`          | Tira o campo do modelo.                                                                                                            |
+| `entity_change_template({ projectId, id, templateId })` | `EntitySheet`       | Troca o modelo de uma ficha. Os valores antigos vão para "Fora do modelo" e voltam se a ficha voltar ao modelo de antes.           |

@@ -22,6 +22,17 @@ export function Input({ className, type, ...props }: ComponentProps<'input'>) {
   );
 }
 
+/** Lista de escolha nativa (teclado e leitor de tela do sistema), com a seta do Enredo. */
+export function Select({ className, ...props }: ComponentProps<'select'>) {
+  return (
+    <select
+      data-slot="select"
+      className={cn(controlClasses, 'enredo-select h-9 cursor-pointer', className)}
+      {...props}
+    />
+  );
+}
+
 export function Textarea({ className, ...props }: ComponentProps<'textarea'>) {
   return (
     <textarea

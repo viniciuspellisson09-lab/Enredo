@@ -805,3 +805,28 @@ ações repetidas por linha em botão fantasma (histórico de fichas, backups), 
 lateral no lugar de caixa, "Criar ficha" no lugar de "Criar", Configurações sem separadores a
 mais. Regras acrescentadas a `docs/DESIGN.md`. Linux: 286 testes de interface e 11 roteiros E2E
 (acessibilidade nos dois temas) passaram.
+
+## FASE 2, etapa 2.3: categorias e modelos (2026-12-11)
+
+**Feito.** 19 comandos na casca (`commands/sheet_models.rs`) para categorias, modelos, seções,
+campos e troca de modelo de uma ficha, com tipos gerados (`NewCategory`, `NewField`,
+`TemplateSummary`). Tela "Ajustes do projeto" (categorias por grupo, com modelo, contagem, ordem,
+ocultar, renomear, trocar o modelo, excluir as do autor; modelos com criar, duplicar, renomear) e
+editor de modelo (seções e campos com rótulo editável no lugar, mover, mover para outra seção,
+ocultar seção em todas as fichas, remover com confirmação, opções de escolha, categorias aceitas
+nas referências). Na ficha: "Editar o modelo", "Trocar de modelo…" e "Criar modelo a partir desta
+ficha…". Personagens com abas quando há mais de uma categoria; Personagens e Mundo com aviso e
+link quando todas as categorias estão ocultas. O fake de testes ganhou as mesmas regras.
+
+| Verificação                                                                         | Onde   | Resultado                |
+| ----------------------------------------------------------------------------------- | ------ | ------------------------ |
+| `cargo test --workspace`                                                            | Linux  | Passaram (197 do núcleo) |
+| clippy (workspace e `x86_64-pc-windows-gnu`)                                        | Linux  | Sem avisos               |
+| `cargo fmt`, `cargo deny check`                                                     | Linux  | Passaram                 |
+| `pnpm format:check`, `lint`, `typecheck`                                            | Linux  | Passaram                 |
+| `pnpm test`                                                                         | Linux  | 300 passaram (14 novos)  |
+| E2E (inclui ajustes, campo novo gravado e reaberto, acessibilidade das telas novas) | Linux  | Passaram                 |
+| CI em Linux e Windows                                                               | GitHub | Pendente                 |
+
+**Problemas conhecidos.** Os mesmos da 2.2. Mover campos e seções é por botões (subir, descer,
+mover para outra seção), sem arrastar.

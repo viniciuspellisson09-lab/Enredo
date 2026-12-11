@@ -42,6 +42,11 @@ import type {
   EntityChange,
   EntitySheet,
   EntitySummary,
+  FieldOptions,
+  NewCategory,
+  NewField,
+  Template,
+  TemplateSummary,
 } from './bindings';
 
 /** Erro de um comando, com o código estável que a interface traduz. */
@@ -242,4 +247,46 @@ export const commands = {
     call<EntityChange[]>('entity_history', { projectId, id }),
   entityChangeRestore: (projectId: string, changeId: string) =>
     call<EntitySheet>('entity_change_restore', { projectId, changeId }),
+  entityChangeTemplate: (projectId: string, id: string, templateId: string) =>
+    call<EntitySheet>('entity_change_template', { projectId, id, templateId }),
+
+  // Personalização das fichas (FASE 2, etapa 2.3).
+  categoryCreate: (projectId: string, category: NewCategory) =>
+    call<Category>('category_create', { projectId, category }),
+  categoryRename: (projectId: string, id: string, name: string) =>
+    call<Category>('category_rename', { projectId, id, name }),
+  categorySetHidden: (projectId: string, id: string, hidden: boolean) =>
+    call<Category>('category_set_hidden', { projectId, id, hidden }),
+  categorySetTemplate: (projectId: string, id: string, templateId: string) =>
+    call<Category>('category_set_template', { projectId, id, templateId }),
+  categoryMove: (projectId: string, id: string, index: number) =>
+    call<Category[]>('category_move', { projectId, id, index }),
+  categoryDelete: (projectId: string, id: string) =>
+    call<null>('category_delete', { projectId, id }),
+  templatesList: (projectId: string) => call<TemplateSummary[]>('templates_list', { projectId }),
+  templateGet: (projectId: string, id: string) => call<Template>('template_get', { projectId, id }),
+  templateCreate: (projectId: string, name: string, copyFrom: string | null) =>
+    call<Template>('template_create', { projectId, name, copyFrom }),
+  templateRename: (projectId: string, id: string, name: string) =>
+    call<Template>('template_rename', { projectId, id, name }),
+  sectionAdd: (projectId: string, templateId: string, title: string) =>
+    call<Template>('section_add', { projectId, templateId, title }),
+  sectionUpdate: (projectId: string, id: string, change: { title?: string; hidden?: boolean }) =>
+    call<Template>('section_update', {
+      projectId,
+      id,
+      title: change.title ?? null,
+      hidden: change.hidden ?? null,
+    }),
+  sectionMove: (projectId: string, id: string, index: number) =>
+    call<Template>('section_move', { projectId, id, index }),
+  sectionRemove: (projectId: string, id: string) =>
+    call<Template>('section_remove', { projectId, id }),
+  fieldAdd: (projectId: string, sectionId: string, field: NewField) =>
+    call<Template>('field_add', { projectId, sectionId, field }),
+  fieldUpdate: (projectId: string, id: string, label: string, options: FieldOptions) =>
+    call<Template>('field_update', { projectId, id, label, options }),
+  fieldMove: (projectId: string, id: string, sectionId: string, index: number) =>
+    call<Template>('field_move', { projectId, id, sectionId, index }),
+  fieldRemove: (projectId: string, id: string) => call<Template>('field_remove', { projectId, id }),
 } as const;

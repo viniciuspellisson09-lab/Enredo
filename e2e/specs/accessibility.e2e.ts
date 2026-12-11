@@ -144,6 +144,14 @@ describe('acessibilidade', () => {
     await sections.$('a=Lixeira').click();
     await expect($('h1')).toHaveText('Lixeira');
     await auditBothThemes('Lixeira');
+
+    await sections.$('a=Ajustes').click();
+    await expect($('h1')).toHaveText('Ajustes do projeto');
+    await auditBothThemes('Ajustes do projeto');
+
+    await $('ul[aria-label="Modelos"]').$('a=Personagem').click();
+    await expect($('h1')).toHaveText('Personagem');
+    await auditBothThemes('Editor de modelo');
   });
 
   it('Configurações', async () => {

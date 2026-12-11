@@ -8,7 +8,7 @@ da nova fase é aprovado.
 | ---- | ------------------------------------------------------------------------------------ | -------------------------------- |
 | 0    | Fundação: repositório, núcleo, banco, casca Tauri, interface base, testes, CI        | Concluída e aceita em 2026-12-10 |
 | 1    | Núcleo de escrita: biblioteca, livros, árvore do manuscrito, editor, versões, backup | Concluída                        |
-| 2    | Mundo: entidades, fichas, relações, notas e pesquisa, acervo de arquivos             | Em andamento: etapa 2.2          |
+| 2    | Mundo: entidades, fichas, relações, notas e pesquisa, acervo de arquivos             | Em andamento: etapa 2.3          |
 | 3    | Organização: linhas do tempo, quadros, estrutura narrativa                           | Não iniciada                     |
 | 4    | IA: adaptadores de provedores, contexto do projeto, cânone                           | Não iniciada                     |
 | 5    | Publicação: revisão, exportação e formatos de saída                                  | Não iniciada                     |
@@ -223,7 +223,7 @@ no branch `fase-2/mundo`.
 | ----- | ----------------------------------------------------------------------------------- | ------------ |
 | 2.1   | Motor de fichas no núcleo: categorias, modelos, fichas, valores, histórico, lixeira | Concluída    |
 | 2.2   | Telas de Personagens e Mundo, navegação do projeto                                  | Concluída    |
-| 2.3   | Personalização de categorias e modelos. Instalador para teste                       | Não iniciada |
+| 2.3   | Personalização de categorias e modelos. Instalador para teste                       | Concluída    |
 | 2.4   | Relações entre fichas, com tipos do autor e pontos de evolução                      | Não iniciada |
 | 2.5   | Linha do tempo e calendários                                                        | Não iniciada |
 | 2.6   | Notas e acervo de arquivos. Instalador para teste                                   | Não iniciada |
@@ -256,3 +256,16 @@ no branch `fase-2/mundo`.
 | Personagens, Mundo e Lixeira sem violações WCAG 2.1 A e AA nos dois temas | Auditoria axe-core (`accessibility.e2e.ts`) | Passou (Linux)           |
 | Identidade visual aplicada às telas existentes, sem perder função         | Toda a suíte de interface e E2E; capturas   | Passou (Linux)           |
 | CI em Linux e Windows                                                     | GitHub Actions                              | Passou (run 48684590844) |
+
+### Etapa 2.3: verificação
+
+| Item                                                                               | Verificação                                 | Resultado      |
+| ---------------------------------------------------------------------------------- | ------------------------------------------- | -------------- |
+| Criar, renomear, ocultar, ordenar e excluir categorias (só as do autor, vazias)    | Testes de interface; E2E                    | Passou (Linux) |
+| Criar, duplicar e renomear modelos; trocar o modelo de uma categoria               | Testes de interface                         | Passou (Linux) |
+| Acrescentar, renomear, mover, ocultar e remover seções e campos; opções de escolha | Testes de interface; E2E                    | Passou (Linux) |
+| Campo novo aparece na ficha e o valor volta depois de reabrir                      | E2E `sheets.e2e.ts`                         | Passou (Linux) |
+| Remover campo ou trocar o modelo da ficha guarda os valores em "Fora do modelo"    | Testes de interface; testes do núcleo (2.1) | Passou (Linux) |
+| Mais de uma categoria de personagens; aviso quando todas estão ocultas             | Testes de interface                         | Passou (Linux) |
+| Ajustes e editor de modelo sem violações WCAG 2.1 A e AA nos dois temas            | Auditoria axe-core                          | Passou (Linux) |
+| CI em Linux e Windows; instalador                                                  | GitHub Actions                              | Pendente       |

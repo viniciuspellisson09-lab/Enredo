@@ -91,6 +91,9 @@ Plano da FASE 2 aprovado pelo autor do projeto em 2026-12-10, com as cinco recom
 | 2.2 | Com um projeto aberto, a barra lateral mostra as seções do projeto (Manuscrito, Personagens, Mundo, Lixeira). Os links "Voltar à Biblioteca" e "Voltar ao projeto" das telas do projeto e da lixeira saíram, porque repetiam a barra. |
 | 2.2 | Fichas na lixeira aparecem numa seção "Fichas" da Lixeira do projeto, ao lado do manuscrito; a integração completa das duas lixeiras no núcleo fica para quando houver mais tipos (notas, arquivos). |
 | 2.2 | Campos de data mostram dia, mês e ano do calendário comum; eras e calendários próprios entram na etapa 2.5. Campos de imagem mostram um aviso até a etapa 2.6. |
+| 2.3 | Categorias e modelos ficam numa seção própria do projeto, "Ajustes", na barra lateral, e não dentro de Personagens ou do Mundo: as duas partes usam os mesmos modelos, e um lugar só evita duas telas iguais. Personagens e Mundo têm um link discreto para lá. |
+| 2.3 | Trocar o modelo de uma ficha leva todos os valores antigos para "Fora do modelo" (os campos de outro modelo têm outros ids), e eles voltam se a ficha voltar ao modelo de antes. O diálogo explica isso antes da troca. |
+| 2.3 | Revisão com a taste-skill (pedido do autor): só as regras de sistema valem para um aplicativo de escrita (uma escala de cantos, botões com resposta ao clique, um só visual de link, sem ícones na navegação). As regras de sites de empresa (heróis, fotos, uma seção por tela) não se aplicam. |
 
 ## Premissas adotadas (ambiguidades da especificação)
 

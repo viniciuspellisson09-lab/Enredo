@@ -256,4 +256,40 @@ describe('Personagens', () => {
     await app.user.click(await screen.findByRole('menuitem', { name: 'Duplicar' }));
     expect(await screen.findByRole('article', { name: 'Inês (cópia)' })).toBeInTheDocument();
   });
+
+  it('com mais de uma categoria de personagens, troca entre elas', async () => {
+    const app = renderApp({
+      path: `/projects/${mares.id}/setup`,
+      core: { projects: [mares], entities: [ines] },
+    });
+
+    await app.user.click(await screen.findByRole('button', { name: 'Nova categoria' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Nova categoria' });
+    await app.user.type(within(dialog).getByRole('textbox', { name: 'Nome' }), 'Deuses');
+    await app.user.selectOptions(
+      within(dialog).getByRole('combobox', { name: 'Onde aparece' }),
+      'Personagens',
+    );
+    await app.user.selectOptions(
+      within(dialog).getByRole('combobox', { name: 'Modelo das fichas' }),
+      'Personagem',
+    );
+    await app.user.click(within(dialog).getByRole('button', { name: 'Criar' }));
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
+
+    await app.user.click(screen.getByRole('link', { name: 'Personagens' }));
+    const tabs = await screen.findByRole('navigation', { name: 'Categorias de personagens' });
+    expect(within(tabs).getByRole('button', { name: 'Personagem' })).toHaveAttribute(
+      'aria-current',
+      'true',
+    );
+    expect(await screen.findByRole('heading', { name: 'Personagem' })).toBeInTheDocument();
+
+    await app.user.click(within(tabs).getByRole('button', { name: 'Deuses' }));
+    expect(await screen.findByRole('heading', { name: 'Deuses' })).toBeInTheDocument();
+    expect(screen.getByText('Nenhum personagem ainda')).toBeInTheDocument();
+    expect(app.router.state.location.search).toHaveProperty('category');
+  });
 });

@@ -53,10 +53,13 @@ export type {
   FieldOptions,
   FieldType,
   FieldValue,
+  NewCategory,
+  NewField,
   OutsideValue,
   Template,
   TemplateField,
   TemplateSection,
+  TemplateSummary,
 } from './bindings';
 export { useBootstrap } from './hooks';
 export { onCloseRequested } from './lifecycle';

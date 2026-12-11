@@ -140,3 +140,9 @@ export function useRestoreChange(projectId: string) {
     commands.entityChangeRestore(projectId, changeId),
   );
 }
+
+export function useChangeTemplate(projectId: string) {
+  return useSheetMutation(projectId, ({ id, templateId }: { id: string; templateId: string }) =>
+    commands.entityChangeTemplate(projectId, id, templateId),
+  );
+}

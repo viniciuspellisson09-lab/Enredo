@@ -9,7 +9,13 @@ import type {
   EntityChange,
   EntitySheet,
   EntitySummary,
+  FieldOptions,
+  NewCategory,
+  NewField,
   Template,
+  TemplateField,
+  TemplateSection,
+  TemplateSummary,
 } from '@/shared/api';
 
 function fail(code: CommandError['code'], message: string): never {
@@ -163,6 +169,8 @@ export class FakeSheets {
   templates = new Map<string, Template>();
   entities = new Map<string, StoredEntity>();
   changes = new Map<string, EntityChange[]>();
+  /** Rótulo e tipo de todo campo que já existiu, para "Fora do modelo". */
+  private fieldInfo = new Map<string, { label: string; fieldType: TemplateField['fieldType'] }>();
   private created = 0;
   private readonly now: string;
 
@@ -171,7 +179,7 @@ export class FakeSheets {
     const positions = { characters: 0, world: 0 };
     this.categories = BUILT_IN.map(([key, name, group]) => {
       const template = key === 'character' ? CHARACTER_TEMPLATE : generalTemplate(key, name);
-      this.templates.set(template.id, template);
+      this.putTemplate(structuredClone(template));
       const position = positions[group];
       positions[group] += 1;
       return {
@@ -206,7 +214,297 @@ export class FakeSheets {
       updatedAt: this.now,
     };
     this.entities.set(id, { sheet, deletedAt: seed.deleted ? this.now : null });
-    return structuredClone(sheet);
+    return this.view(sheet);
+  }
+
+  private nextId(prefix: string): string {
+    this.created += 1;
+    return `${prefix}-${String(this.created)}`;
+  }
+
+  private putTemplate(template: Template) {
+    template.sections.sort((a, b) => a.position - b.position);
+    template.sections.forEach((section, index) => {
+      section.position = index;
+      section.fields.forEach((field, fieldIndex) => {
+        field.position = fieldIndex;
+        this.fieldInfo.set(field.id, { label: field.label, fieldType: field.fieldType });
+      });
+    });
+    this.templates.set(template.id, template);
+  }
+
+  /** A ficha como o núcleo devolve: modelo atual e valores fora dele à parte. */
+  private view(sheet: EntitySheet): EntitySheet {
+    const template = structuredClone(this.template(sheet.template.id));
+    const ids = new Set(template.sections.flatMap((s) => s.fields).map((f) => f.id));
+    const copy = structuredClone(sheet);
+    copy.template = template;
+    copy.values = sheet.values.filter((entry) => ids.has(entry.fieldId));
+    copy.outsideValues = sheet.values
+      .filter((entry) => !ids.has(entry.fieldId))
+      .map((entry) => {
+        const info = this.fieldInfo.get(entry.fieldId);
+        return {
+          fieldId: entry.fieldId,
+          label: info?.label ?? entry.fieldId,
+          fieldType: info?.fieldType ?? 'shortText',
+          value: entry.value,
+        };
+      });
+    return copy;
+  }
+
+  private sectionOf(id: string): { template: Template; section: TemplateSection } {
+    for (const template of this.templates.values()) {
+      const section = template.sections.find((candidate) => candidate.id === id);
+      if (section) return { template, section };
+    }
+    return fail('NOT_FOUND', `section \`${id}\` was not found`);
+  }
+
+  private fieldOf(id: string): {
+    template: Template;
+    section: TemplateSection;
+    field: TemplateField;
+  } {
+    for (const template of this.templates.values()) {
+      for (const section of template.sections) {
+        const field = section.fields.find((candidate) => candidate.id === id);
+        if (field) return { template, section, field };
+      }
+    }
+    return fail('NOT_FOUND', `field \`${id}\` was not found`);
+  }
+
+  private label(value: unknown, key = 'name'): string {
+    const label = typeof value === 'string' ? value.trim() : '';
+    if (label === '') fail('VALIDATION', `${key}: is empty`);
+    return label;
+  }
+
+  private options(options: FieldOptions): FieldOptions {
+    const choices = options.choices.map((choice) => ({
+      id: choice.id === '' ? this.nextId('choice') : choice.id,
+      label: this.label(choice.label, 'options'),
+    }));
+    return { choices, categories: [...options.categories] };
+  }
+
+  private usesTemplate(templateId: string): number {
+    return this.liveEntities().filter((stored) => stored.sheet.template.id === templateId).length;
+  }
+
+  private returnTemplate(template: Template): Template {
+    this.putTemplate(template);
+    return structuredClone(template);
+  }
+
+  private moveIn<T>(list: T[], item: T, index: number): T[] {
+    const rest = list.filter((candidate) => candidate !== item);
+    rest.splice(Math.max(0, Math.min(index, rest.length)), 0, item);
+    return rest;
+  }
+
+  private categoryView(category: Category): Category {
+    return {
+      ...category,
+      entityCount: this.liveEntities().filter((e) => e.sheet.categoryId === category.id).length,
+    };
+  }
+
+  /** Categorias, modelos, seções e campos (etapa 2.3). */
+  private handleModels(command: string, args: Record<string, unknown>): unknown {
+    const text = (key: string) => args[key] as string;
+    switch (command) {
+      case 'category_create': {
+        const input = args.category as NewCategory;
+        const name = this.label(input.name);
+        let templateId = input.templateId;
+        if (templateId === null) {
+          templateId = this.nextId('template');
+          this.putTemplate({
+            id: templateId,
+            name,
+            builtInKey: null,
+            sections: [
+              {
+                id: this.nextId('section'),
+                key: null,
+                title: 'Geral',
+                position: 0,
+                hidden: false,
+                fields: [
+                  {
+                    id: this.nextId('field'),
+                    key: null,
+                    label: 'Descrição',
+                    fieldType: 'longText',
+                    options: noOptions,
+                    position: 0,
+                  },
+                ],
+              },
+            ],
+          });
+        } else {
+          this.template(templateId);
+        }
+        const category: Category = {
+          id: this.nextId('category'),
+          name,
+          builtInKey: null,
+          group: input.group,
+          templateId,
+          position: this.categories.filter((c) => c.group === input.group).length,
+          hidden: false,
+          entityCount: 0,
+        };
+        this.categories.push(category);
+        return this.categoryView(category);
+      }
+      case 'category_rename': {
+        const category = this.category(text('id'));
+        category.name = this.label(args.name);
+        return this.categoryView(category);
+      }
+      case 'category_set_hidden': {
+        const category = this.category(text('id'));
+        category.hidden = args.hidden === true;
+        return this.categoryView(category);
+      }
+      case 'category_set_template': {
+        const category = this.category(text('id'));
+        this.template(text('templateId'));
+        category.templateId = text('templateId');
+        return this.categoryView(category);
+      }
+      case 'category_move': {
+        const category = this.category(text('id'));
+        const group = this.categories
+          .filter((c) => c.group === category.group)
+          .sort((a, b) => a.position - b.position);
+        this.moveIn(group, category, args.index as number).forEach((c, index) => {
+          c.position = index;
+        });
+        return this.categories
+          .filter((c) => c.group === category.group)
+          .sort((a, b) => a.position - b.position)
+          .map((c) => this.categoryView(c));
+      }
+      case 'category_delete': {
+        const category = this.category(text('id'));
+        const used = [...this.entities.values()].some((e) => e.sheet.categoryId === category.id);
+        if (category.builtInKey !== null || used) fail('CONFLICT', 'category is in use');
+        this.categories = this.categories.filter((c) => c !== category);
+        return null;
+      }
+      case 'templates_list':
+        return [...this.templates.values()]
+          .map((template): TemplateSummary => ({
+            id: template.id,
+            name: template.name,
+            builtInKey: template.builtInKey,
+            entityCount: this.usesTemplate(template.id),
+          }))
+          .sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
+      case 'template_get':
+        return structuredClone(this.template(text('id')));
+      case 'template_create': {
+        const name = this.label(args.name);
+        const source = args.copyFrom == null ? null : this.template(text('copyFrom'));
+        return this.returnTemplate({
+          id: this.nextId('template'),
+          name,
+          builtInKey: null,
+          sections: (source?.sections ?? []).map((section) => ({
+            ...structuredClone(section),
+            id: this.nextId('section'),
+            key: null,
+            fields: section.fields.map((field) => ({
+              ...structuredClone(field),
+              id: this.nextId('field'),
+              key: null,
+            })),
+          })),
+        });
+      }
+      case 'template_rename': {
+        const template = this.template(text('id'));
+        template.name = this.label(args.name);
+        return this.returnTemplate(template);
+      }
+      case 'section_add': {
+        const template = this.template(text('templateId'));
+        template.sections.push({
+          id: this.nextId('section'),
+          key: null,
+          title: this.label(args.title, 'title'),
+          position: template.sections.length,
+          hidden: false,
+          fields: [],
+        });
+        return this.returnTemplate(template);
+      }
+      case 'section_update': {
+        const { template, section } = this.sectionOf(text('id'));
+        if (args.title != null) section.title = this.label(args.title, 'title');
+        if (args.hidden != null) section.hidden = args.hidden === true;
+        return this.returnTemplate(template);
+      }
+      case 'section_move': {
+        const { template, section } = this.sectionOf(text('id'));
+        template.sections = this.moveIn(template.sections, section, args.index as number);
+        template.sections.forEach((s, index) => {
+          s.position = index;
+        });
+        return this.returnTemplate(template);
+      }
+      case 'section_remove': {
+        const { template, section } = this.sectionOf(text('id'));
+        template.sections = template.sections.filter((s) => s !== section);
+        return this.returnTemplate(template);
+      }
+      case 'field_add': {
+        const { template, section } = this.sectionOf(text('sectionId'));
+        const input = args.field as NewField;
+        section.fields.push({
+          id: this.nextId('field'),
+          key: null,
+          label: this.label(input.label, 'label'),
+          fieldType: input.fieldType,
+          options: this.options(input.options),
+          position: section.fields.length,
+        });
+        return this.returnTemplate(template);
+      }
+      case 'field_update': {
+        const { template, field } = this.fieldOf(text('id'));
+        field.label = this.label(args.label, 'label');
+        field.options = this.options(args.options as FieldOptions);
+        return this.returnTemplate(template);
+      }
+      case 'field_move': {
+        const { template, section, field } = this.fieldOf(text('id'));
+        const target = template.sections.find((s) => s.id === text('sectionId'));
+        if (!target) fail('NOT_FOUND', text('sectionId'));
+        section.fields = section.fields.filter((f) => f !== field);
+        target.fields = this.moveIn(target.fields, field, args.index as number);
+        return this.returnTemplate(template);
+      }
+      case 'field_remove': {
+        const { template, section, field } = this.fieldOf(text('id'));
+        section.fields = section.fields.filter((f) => f !== field);
+        return this.returnTemplate(template);
+      }
+      case 'entity_change_template': {
+        const { sheet } = this.live(text('id'));
+        sheet.template = structuredClone(this.template(text('templateId')));
+        return this.view(sheet);
+      }
+      default:
+        return undefined;
+    }
   }
 
   private category(id: string): Category {
@@ -267,8 +565,15 @@ export class FakeSheets {
 
   private setValue(id: string, fieldId: string, value: unknown): EntitySheet {
     const { sheet } = this.live(id);
-    const field = sheet.template.sections.flatMap((s) => s.fields).find((f) => f.id === fieldId);
-    if (!field) fail('NOT_FOUND', `field \`${fieldId}\` was not found`);
+    const inTemplate = this.template(sheet.template.id)
+      .sections.flatMap((s) => s.fields)
+      .some((f) => f.id === fieldId);
+    const field = this.fieldInfo.get(fieldId);
+    const old = sheet.values.find((entry) => entry.fieldId === fieldId);
+    // Fora do modelo só se pode apagar o valor guardado.
+    if (!field || (!inTemplate && !(old && value === null))) {
+      fail('NOT_FOUND', `field \`${fieldId}\` was not found`);
+    }
     const empty =
       value === null ||
       (typeof value === 'string' && value.trim() === '') ||
@@ -276,22 +581,21 @@ export class FakeSheets {
     if (field.fieldType === 'number' && !empty && typeof value !== 'number') {
       fail('VALIDATION', 'value: must be a number');
     }
-    const old = sheet.values.find((entry) => entry.fieldId === fieldId)?.value ?? null;
+    const previous = old?.value ?? null;
     sheet.values = sheet.values.filter((entry) => entry.fieldId !== fieldId);
     const stored = typeof value === 'string' ? value.trim() : value;
     if (!empty) sheet.values.push({ fieldId, value: stored });
-    this.record(sheet, 'field', fieldId, old, empty ? null : stored);
-    return structuredClone(sheet);
+    this.record(sheet, 'field', fieldId, previous, empty ? null : stored);
+    return this.view(sheet);
   }
 
   handle(command: string, args: Record<string, unknown>): unknown {
     const text = (key: string) => args[key] as string;
     switch (command) {
       case 'categories_list':
-        return this.categories.map((category) => ({
-          ...category,
-          entityCount: this.liveEntities().filter((e) => e.sheet.categoryId === category.id).length,
-        }));
+        return [...this.categories]
+          .sort((a, b) => a.group.localeCompare(b.group) || a.position - b.position)
+          .map((category) => this.categoryView(category));
       case 'entities_list':
         this.category(text('categoryId'));
         return this.liveEntities()
@@ -302,7 +606,7 @@ export class FakeSheets {
       case 'entity_get': {
         const stored = this.entities.get(text('id'));
         if (!stored) fail('NOT_FOUND', `entity \`${text('id')}\` was not found`);
-        return structuredClone(stored.sheet);
+        return this.view(stored.sheet);
       }
       case 'entity_create': {
         if (text('name').trim() === '') fail('VALIDATION', 'name: is empty');
@@ -314,18 +618,18 @@ export class FakeSheets {
         if (name === '') fail('VALIDATION', 'name: is empty');
         this.record(sheet, 'name', null, sheet.name, name);
         sheet.name = name;
-        return structuredClone(sheet);
+        return this.view(sheet);
       }
       case 'entity_set_summary': {
         const { sheet } = this.live(text('id'));
         this.record(sheet, 'summary', null, sheet.summary || null, text('summary').trim() || null);
         sheet.summary = text('summary').trim();
-        return structuredClone(sheet);
+        return this.view(sheet);
       }
       case 'entity_set_aliases': {
         const { sheet } = this.live(text('id'));
         sheet.aliases = (args.aliases as string[]).map((alias) => alias.trim()).filter(Boolean);
-        return structuredClone(sheet);
+        return this.view(sheet);
       }
       case 'entity_set_value':
         return this.setValue(text('id'), text('fieldId'), args.value);
@@ -334,7 +638,7 @@ export class FakeSheets {
         const sectionId = text('sectionId');
         sheet.hiddenSections = sheet.hiddenSections.filter((id) => id !== sectionId);
         if (args.hidden === true) sheet.hiddenSections.push(sectionId);
-        return structuredClone(sheet);
+        return this.view(sheet);
       }
       case 'entity_duplicate': {
         const { sheet } = this.live(text('id'));
@@ -346,7 +650,7 @@ export class FakeSheets {
         });
         const stored = this.live(copy.id);
         stored.sheet.values = structuredClone(sheet.values);
-        return structuredClone(stored.sheet);
+        return this.view(stored.sheet);
       }
       case 'entity_delete':
         this.live(text('id')).deletedAt = this.now;
@@ -359,7 +663,7 @@ export class FakeSheets {
         const stored = this.entities.get(text('id'));
         if (stored?.deletedAt == null) fail('NOT_FOUND', text('id'));
         stored.deletedAt = null;
-        return structuredClone(stored.sheet);
+        return this.view(stored.sheet);
       }
       case 'entity_purge': {
         const stored = this.entities.get(text('id'));
@@ -388,7 +692,7 @@ export class FakeSheets {
         return fail('NOT_FOUND', text('changeId'));
       }
       default:
-        return undefined;
+        return this.handleModels(command, args);
     }
   }
 }

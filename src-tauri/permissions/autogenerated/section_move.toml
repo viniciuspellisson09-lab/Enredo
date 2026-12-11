@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-section-move"
+description = "Enables the section_move command without any pre-configured scope."
+commands.allow = ["section_move"]
+
+[[permission]]
+identifier = "deny-section-move"
+description = "Denies the section_move command without any pre-configured scope."
+commands.deny = ["section_move"]

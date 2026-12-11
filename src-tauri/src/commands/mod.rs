@@ -9,4 +9,5 @@ pub mod history;
 pub mod library;
 pub mod manuscript;
 pub mod settings;
+pub mod sheet_models;
 pub mod sheets;

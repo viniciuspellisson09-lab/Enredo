@@ -172,9 +172,14 @@ O crate não depende do Tauri, então compila e é testado em qualquer sistema, 
   tipo (`SheetField.tsx`) que grava ao sair do campo; a resposta do núcleo (a ficha inteira)
   substitui a do cache. Texto longo abre um Tiptap só enquanto é editado. As fichas na lixeira
   aparecem como uma seção da Lixeira do projeto (`EntityTrashSection`).
+- Ajustes do projeto (etapa 2.3, `modules/sheets`): `ProjectSetupPage` (categorias por grupo e
+  modelos) e `TemplateEditorPage` (seções e campos). As mudanças passam por `useSetupMutation`
+  (`setup-queries.ts`): o modelo devolvido entra direto no cache e o resto das consultas de fichas
+  do projeto é relido. Personagens mostra abas quando há mais de uma categoria visível
+  (`?category=`); sem categorias visíveis, Personagens e Mundo levam aos ajustes.
 - Rotas do projeto: `/projects/$projectId` (projeto), `.../books/$bookId` (estrutura do livro),
-  `.../books/$bookId/write/$nodeId` (escrita), `.../characters`, `.../world` e `.../trash`
-  (lixeira). Todas ficam sob uma
+  `.../books/$bookId/write/$nodeId` (escrita), `.../characters`, `.../world`, `.../trash`
+  (lixeira), `.../setup` e `.../setup/templates/$templateId` (ajustes). Todas ficam sob uma
   rota-mãe; `project_close` só é chamado ao sair
   dela, não ao trocar de tela dentro do projeto.
 - Estrutura do livro: as regras de movimento (para onde um item vai com cada comando ou ao ser

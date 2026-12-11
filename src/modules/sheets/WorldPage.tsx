@@ -7,15 +7,18 @@ import { ErrorState, LoadingState } from '@/shared/ui/states';
 
 import { EntityIndex } from './EntityIndex';
 import { useCategories, useEntities } from './queries';
+import { NoCategories, SetupLink } from './SetupLink';
 import { SheetPane } from './SheetPane';
 import { worldIndex } from './world-groups';
 
 /** Índice de categorias como o de um atlas: grupos, nomes e contagens. */
 function CategoryIndex({
+  projectId,
   categories,
   selectedId,
   onSelect,
 }: {
+  projectId: string;
   categories: Category[];
   selectedId: string;
   onSelect: (id: string) => void;
@@ -64,6 +67,7 @@ function CategoryIndex({
           </ul>
         </div>
       ))}
+      <SetupLink projectId={projectId} className="mt-auto self-start pt-4 text-[0.75rem]" />
     </nav>
   );
 }
@@ -82,7 +86,8 @@ export function WorldPage() {
   const fallback = index[0]?.items[0];
   const category =
     categories.data?.find(
-      (candidate) => candidate.id === search.category && candidate.group === 'world',
+      (candidate) =>
+        candidate.id === search.category && candidate.group === 'world' && !candidate.hidden,
     ) ?? fallback;
   const entities = useEntities(projectId, category?.id);
 
@@ -100,8 +105,11 @@ export function WorldPage() {
       </div>
     );
   }
-  if (!categories.data || !category) {
+  if (!categories.data) {
     return <LoadingState className="p-10" label={t('sheets.loading')} />;
+  }
+  if (!category) {
+    return <NoCategories projectId={projectId} title={t('world.title')} />;
   }
 
   const select = (entity: string | undefined) => {
@@ -113,6 +121,7 @@ export function WorldPage() {
   return (
     <div className="flex h-full">
       <CategoryIndex
+        projectId={projectId}
         categories={categories.data}
         selectedId={category.id}
         onSelect={(id) => {

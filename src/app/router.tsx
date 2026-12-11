@@ -11,7 +11,7 @@ import { LibraryPage } from '@/modules/library';
 import { BookStructurePage, TrashPage } from '@/modules/manuscript';
 import { ProjectPage } from '@/modules/project';
 import { SettingsPage } from '@/modules/settings';
-import { CharactersPage, WorldPage } from '@/modules/sheets';
+import { CharactersPage, ProjectSetupPage, TemplateEditorPage, WorldPage } from '@/modules/sheets';
 import { WritingPage } from '@/modules/writing';
 import { closeProject } from '@/shared/api';
 import { isSettingsSection, type SettingsSection } from '@/shared/navigation';
@@ -68,8 +68,10 @@ const charactersRoute = createRoute({
   getParentRoute: () => projectRoute,
   path: 'characters',
   component: CharactersPage,
-  validateSearch: (search: Record<string, unknown>): { entity?: string } =>
-    typeof search.entity === 'string' ? { entity: search.entity } : {},
+  validateSearch: (search: Record<string, unknown>): { category?: string; entity?: string } => ({
+    ...(typeof search.category === 'string' ? { category: search.category } : {}),
+    ...(typeof search.entity === 'string' ? { entity: search.entity } : {}),
+  }),
 });
 
 const worldRoute = createRoute({
@@ -80,6 +82,18 @@ const worldRoute = createRoute({
     ...(typeof search.category === 'string' ? { category: search.category } : {}),
     ...(typeof search.entity === 'string' ? { entity: search.entity } : {}),
   }),
+});
+
+const setupRoute = createRoute({
+  getParentRoute: () => projectRoute,
+  path: 'setup',
+  component: ProjectSetupPage,
+});
+
+const templateEditorRoute = createRoute({
+  getParentRoute: () => projectRoute,
+  path: 'setup/templates/$templateId',
+  component: TemplateEditorPage,
 });
 
 const settingsRoute = createRoute({
@@ -100,6 +114,8 @@ const routeTree = rootRoute.addChildren([
     trashRoute,
     charactersRoute,
     worldRoute,
+    setupRoute,
+    templateEditorRoute,
   ]),
   settingsRoute,
 ]);

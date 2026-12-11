@@ -84,6 +84,25 @@
     "allow-entity-restore",
     "allow-entity-purge",
     "allow-entity-history",
-    "allow-entity-change-restore"
+    "allow-entity-change-restore",
+    "allow-category-create",
+    "allow-category-rename",
+    "allow-category-set-hidden",
+    "allow-category-set-template",
+    "allow-category-move",
+    "allow-category-delete",
+    "allow-templates-list",
+    "allow-template-get",
+    "allow-template-create",
+    "allow-template-rename",
+    "allow-section-add",
+    "allow-section-update",
+    "allow-section-move",
+    "allow-section-remove",
+    "allow-field-add",
+    "allow-field-update",
+    "allow-field-move",
+    "allow-field-remove",
+    "allow-entity-change-template"
   ]
 }
