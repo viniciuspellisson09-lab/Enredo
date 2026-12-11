@@ -94,7 +94,14 @@ describe('personagens e mundo', () => {
         (link) => link.textContent,
       ),
     );
-    expect(labels).toEqual(['Manuscrito', 'Personagens', 'Mundo', 'Lixeira', 'Ajustes']);
+    expect(labels).toEqual([
+      'Manuscrito',
+      'Personagens',
+      'Mundo',
+      'Cronologia',
+      'Lixeira',
+      'Ajustes',
+    ]);
     await expect(projectNav().$('a=Manuscrito')).toHaveAttribute('aria-current', 'page');
   });
 

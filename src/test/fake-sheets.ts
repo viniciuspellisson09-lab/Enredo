@@ -26,6 +26,8 @@ import type {
   TemplateSummary,
 } from '@/shared/api';
 
+import { FakeTimeline } from './fake-timeline';
+
 function fail(code: CommandError['code'], message: string): never {
   // eslint-disable-next-line @typescript-eslint/only-throw-error -- o Tauri rejeita com o objeto de erro do comando
   throw { code, message } satisfies CommandError;
@@ -222,6 +224,20 @@ export class FakeSheets {
   nodeAnchors: RelationshipAnchor[] = [];
   /** Rótulo e tipo de todo campo que já existiu, para "Fora do modelo". */
   private fieldInfo = new Map<string, { label: string; fieldType: TemplateField['fieldType'] }>();
+  /** Calendários, datas dos acontecimentos e períodos (etapa 2.5). */
+  timeline = new FakeTimeline({
+    related: (id) => {
+      const stored = this.entities.get(id);
+      if (stored?.deletedAt !== null) return null;
+      return { id, name: stored.sheet.name, categoryId: stored.sheet.categoryId };
+    },
+    summaryOf: (id) => this.entities.get(id)?.sheet.summary ?? '',
+    liveEventIds: () =>
+      this.liveEntities()
+        .filter((stored) => this.category(stored.sheet.categoryId).builtInKey === 'event')
+        .map((stored) => stored.sheet.id),
+    nodeAnchors: () => this.nodeAnchors,
+  });
   private created = 0;
   private readonly now: string;
 
@@ -770,7 +786,7 @@ export class FakeSheets {
       case 'relationship_anchors':
         return [...this.eventAnchors(), ...this.nodeAnchors];
       default:
-        return undefined;
+        return this.timeline.handle(command, args);
     }
   }
 

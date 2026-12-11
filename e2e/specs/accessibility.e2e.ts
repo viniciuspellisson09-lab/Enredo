@@ -1,6 +1,6 @@
 /**
  * Auditoria automática de acessibilidade (axe-core, regras WCAG 2.1 A e AA)
- * nas telas da FASE 1, com o aplicativo real, nos temas escuro e claro.
+ * nas telas do aplicativo, com o aplicativo real, nos temas escuro e claro.
  *
  * O axe entra pela sessão do WebDriver só durante o teste: ele não faz
  * parte do aplicativo.
@@ -161,6 +161,18 @@ describe('acessibilidade', () => {
     await $('nav[aria-label="Categorias do mundo"]').waitForDisplayed();
     await auditBothThemes('Mundo');
 
+    await sections.$('a=Cronologia').click();
+    await $('main').$('button*=Novo acontecimento').click();
+    await submitDialog({ name: 'O naufrágio' });
+    await $('article[aria-label="O naufrágio"]').waitForDisplayed();
+    await $('input[aria-label="Início: Ano"]').setValue('1890');
+    await $('h3[id^="participantes-"]').click();
+    await $('[role="group"][aria-label="Fim"]').waitForDisplayed();
+    await auditBothThemes('Acontecimento');
+    await sections.$('a=Cronologia').click();
+    await $('ol[aria-label="Acontecimentos em ordem"]').waitForDisplayed();
+    await auditBothThemes('Cronologia');
+
     await sections.$('a=Lixeira').click();
     await expect($('h1')).toHaveText('Lixeira');
     await auditBothThemes('Lixeira');
@@ -168,6 +180,11 @@ describe('acessibilidade', () => {
     await sections.$('a=Ajustes').click();
     await expect($('h1')).toHaveText('Ajustes do projeto');
     await auditBothThemes('Ajustes do projeto');
+    await $('section#calendarios').$('button*=Novo calendário').click();
+    await dialog().waitForDisplayed();
+    await auditBothThemes('Novo calendário (diálogo)');
+    await dialog().$('button=Cancelar').click();
+    await dialog().waitForExist({ reverse: true });
 
     await $('ul[aria-label="Modelos"]').$('a=Personagem').click();
     await expect($('h1')).toHaveText('Personagem');

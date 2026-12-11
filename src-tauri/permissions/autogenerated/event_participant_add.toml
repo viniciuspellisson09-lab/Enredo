@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-event-participant-add"
+description = "Enables the event_participant_add command without any pre-configured scope."
+commands.allow = ["event_participant_add"]
+
+[[permission]]
+identifier = "deny-event-participant-add"
+description = "Denies the event_participant_add command without any pre-configured scope."
+commands.deny = ["event_participant_add"]

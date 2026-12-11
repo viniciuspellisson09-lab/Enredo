@@ -445,3 +445,139 @@ export type PointDetails = {
  * Um acontecimento ou um item do manuscrito, nunca os dois.
  */
 eventId: string | null, nodeId: string | null, state: string, intensity: number | null, note: string, };
+
+export type CalendarMonth = { name: string, days: number, };
+
+export type CalendarEra = { 
+/**
+ * Vazio numa era nova: o núcleo cria o id. As datas guardam a era pelo id.
+ */
+id: string, name: string, abbreviation: string, 
+/**
+ * Conta os anos para trás ("500 a.C." vem antes de "400 a.C."). Só a primeira era.
+ */
+backward: boolean, 
+/**
+ * Anos que a era dura; obrigatório nas eras para a frente que não são a última.
+ */
+lengthYears: number | null, };
+
+export type LeapRule = { "kind": "none" } | { "kind": "gregorian" } | { "kind": "every", years: number, month: number, days: number, };
+
+export type Calendar = { id: string, name: string, 
+/**
+ * `gregorian` no calendário pronto, que não pode ser mudado nem excluído.
+ */
+builtInKey: string | null, 
+/**
+ * Calendário das datas que não dizem qual é o delas.
+ */
+isDefault: boolean, months: Array<CalendarMonth>, eras: Array<CalendarEra>, 
+/**
+ * Nomes dos dias da semana; vazio quando o calendário não tem semana.
+ */
+weekDays: Array<string>, 
+/**
+ * Dia da semana (posição em `week_days`) do primeiro dia do ano base.
+ */
+weekOffset: number, hoursPerDay: number, leap: LeapRule, 
+/**
+ * Dia da linha comum em que começa o ano base deste calendário.
+ */
+epochDay: number, 
+/**
+ * Dia do calendário gregoriano em que cai o 1º dia do ano 1 deste calendário.
+ */
+startsOn: DateParts, position: number, 
+/**
+ * Datas que usam este calendário (fichas, acontecimentos e períodos).
+ */
+dateCount: number, };
+
+export type CalendarDraft = { name: string, months: Array<CalendarMonth>, eras: Array<CalendarEra>, weekDays: Array<string>, weekOffset: number, hoursPerDay: number, leap: LeapRule, 
+/**
+ * Em que dia (de outro calendário) cai o 1º dia do ano 1 deste.
+ */
+startsOn: DateParts, };
+
+export type DatePrecision = "year" | "month" | "day" | "hour" | "minute";
+
+export type DateParts = { calendarId?: string | null, era?: string | null, year: number, month?: number | null, day?: number | null, hour?: number | null, minute?: number | null, };
+
+export type EventParticipant = { entity: RelatedEntity, role: string, };
+
+export type EventDetails = { entityId: string, start: DateParts | null, end: DateParts | null, participants: Array<EventParticipant>, 
+/**
+ * Capítulos e cenas ligados, na ordem do manuscrito.
+ */
+nodes: Array<RelationshipAnchor>, };
+
+export type EventDatesInput = { start: DateParts | null, end: DateParts | null, };
+
+export type TimelineEvent = { id: string, name: string, summary: string, 
+/**
+ * As datas como foram escritas.
+ */
+start: DateParts | null, end: DateParts | null, 
+/**
+ * As mesmas datas no calendário pedido, na mesma precisão.
+ */
+startShown: DateParts | null, endShown: DateParts | null, 
+/**
+ * Dia da semana do início, no calendário pedido (se ele tem semana e a data tem dia).
+ */
+startWeekDay: string | null, 
+/**
+ * Acontecimentos com o mesmo começo têm o mesmo número (simultâneos).
+ */
+slot: number, participants: Array<RelatedEntity>, 
+/**
+ * Períodos que cobrem o acontecimento.
+ */
+periodIds: Array<string>, };
+
+export type Period = { id: string, name: string, description: string, start: DateParts, 
+/**
+ * Sem fim, o período segue até hoje na história.
+ */
+end: DateParts | null, startShown: DateParts, endShown: DateParts | null, };
+
+export type PeriodInput = { name: string, description: string, start: DateParts, end: DateParts | null, };
+
+export type WarningKind = "endBeforeStart" | "twoPlacesAtOnce" | "beforeBirth" | "afterDeath" | "outsideCalendar";
+
+export type TimelineWarning = { kind: WarningKind, 
+/**
+ * O acontecimento do aviso.
+ */
+event: RelatedEntity | null, 
+/**
+ * O outro acontecimento (em `twoPlacesAtOnce`).
+ */
+otherEvent: RelatedEntity | null, 
+/**
+ * A ficha envolvida (personagem que participa).
+ */
+entity: RelatedEntity | null, 
+/**
+ * O período do aviso (em `endBeforeStart` e `outsideCalendar`).
+ */
+periodId: string | null, periodName: string | null, };
+
+export type Timeline = { 
+/**
+ * Calendário em que `startShown` e `endShown` estão escritos.
+ */
+calendarId: string, 
+/**
+ * Acontecimentos datados, em ordem.
+ */
+events: Array<TimelineEvent>, 
+/**
+ * Acontecimentos sem data, na ordem do autor.
+ */
+undated: Array<TimelineEvent>, 
+/**
+ * Períodos, pelo começo.
+ */
+periods: Array<Period>, warnings: Array<TimelineWarning>, };

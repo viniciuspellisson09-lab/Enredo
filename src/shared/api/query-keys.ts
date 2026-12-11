@@ -40,4 +40,9 @@ export const queryKeys = {
   relationships: (projectId: string, entityId: string) =>
     ['sheets', projectId, 'relationships', entityId] as const,
   relationshipAnchors: (projectId: string) => ['sheets', projectId, 'anchors'] as const,
+  calendars: (projectId: string) => ['sheets', projectId, 'calendars'] as const,
+  event: (projectId: string, entityId: string) => ['sheets', projectId, 'event', entityId] as const,
+  timelines: (projectId: string) => ['sheets', projectId, 'timeline'] as const,
+  timeline: (projectId: string, calendarId: string | null) =>
+    ['sheets', projectId, 'timeline', calendarId] as const,
 } as const;

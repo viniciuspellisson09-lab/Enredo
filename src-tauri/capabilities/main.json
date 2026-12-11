@@ -117,6 +117,23 @@
     "allow-relationship-point-update",
     "allow-relationship-point-move",
     "allow-relationship-point-remove",
-    "allow-relationship-anchors"
+    "allow-relationship-anchors",
+    "allow-calendars-list",
+    "allow-calendar-create",
+    "allow-calendar-update",
+    "allow-calendar-set-default",
+    "allow-calendar-delete",
+    "allow-event-get",
+    "allow-event-set-dates",
+    "allow-event-participant-add",
+    "allow-event-participant-update",
+    "allow-event-participant-remove",
+    "allow-event-node-link",
+    "allow-event-node-unlink",
+    "allow-event-move-undated",
+    "allow-timeline-get",
+    "allow-period-create",
+    "allow-period-update",
+    "allow-period-delete"
   ]
 }

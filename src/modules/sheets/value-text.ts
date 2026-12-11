@@ -1,12 +1,13 @@
 import { useTranslation } from 'react-i18next';
 
 import { plainText } from '@/modules/writing';
-import type { EntitySummary, TemplateField } from '@/shared/api';
+import { formatDate } from '@/modules/timeline/dates';
+import type { Calendar, EntitySummary, TemplateField } from '@/shared/api';
 
 import { choiceLabel, formatNumber, isDateParts } from './values';
 
 /** Texto curto de um valor, para o histórico e para valores fora do modelo. */
-export function useValueText() {
+export function useValueText(calendars: Calendar[] = []) {
   const { t } = useTranslation();
   return (
     field: Pick<TemplateField, 'fieldType' | 'options'> | null,
@@ -23,10 +24,16 @@ export function useValueText() {
     if (typeof value === 'boolean') return value ? t('sheets.yes') : t('sheets.no');
     if (typeof value === 'number') return formatNumber(value);
     if (isDateParts(value)) {
-      if (value.day !== undefined && value.month !== undefined) {
+      if (calendars.length > 0) return formatDate(value, calendars);
+      if (
+        value.day !== undefined &&
+        value.day !== null &&
+        value.month !== undefined &&
+        value.month !== null
+      ) {
         return t('sheets.date.full', { day: value.day, month: value.month, year: value.year });
       }
-      if (value.month !== undefined) {
+      if (value.month !== undefined && value.month !== null) {
         return t('sheets.date.monthYear', { month: value.month, year: value.year });
       }
       return t('sheets.date.year_only', { year: value.year });

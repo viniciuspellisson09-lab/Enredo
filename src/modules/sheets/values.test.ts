@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { Category, EntitySummary } from '@/shared/api';
 
 import { matchesFilter } from './filter';
-import { buildDate, isEmptyDocument, parseLines, parseNumber } from './values';
+import { isEmptyDocument, parseLines, parseNumber } from './values';
 import { worldIndex } from './world-groups';
 
 describe('valores das fichas', () => {
@@ -15,20 +15,6 @@ describe('valores das fichas', () => {
     expect(parseNumber('  ')).toBeNull();
     expect(parseNumber('doze')).toBeUndefined();
     expect(parseNumber('1,2,3')).toBeUndefined();
-  });
-
-  it('monta datas pelas partes e exige a parte anterior', () => {
-    expect(buildDate({ year: '302', month: '3', day: '5' })).toEqual({
-      year: 302,
-      month: 3,
-      day: 5,
-    });
-    expect(buildDate({ year: '-1200', month: '', day: '' })).toEqual({ year: -1200 });
-    expect(buildDate({ year: '', month: '', day: '' })).toBeNull();
-    expect(buildDate({ year: '302', month: '', day: '5' })).toBeUndefined();
-    expect(buildDate({ year: '', month: '3', day: '' })).toBeUndefined();
-    expect(buildDate({ year: '302', month: '0', day: '' })).toBeUndefined();
-    expect(buildDate({ year: 'ano', month: '', day: '' })).toBeUndefined();
   });
 
   it('reconhece texto longo vazio e listas de linhas', () => {

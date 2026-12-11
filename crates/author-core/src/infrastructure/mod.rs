@@ -10,4 +10,5 @@ pub mod project_store;
 pub mod relationship_store;
 pub mod settings_repository;
 pub mod sheet_store;
+pub mod timeline_store;
 pub mod version_store;

@@ -5,22 +5,7 @@
  */
 import type { EntitySheet, FieldOptions, FieldType } from '@/shared/api';
 
-/** Data guardada pelas partes, como o núcleo aceita. */
-export interface DateParts {
-  year: number;
-  month?: number;
-  day?: number;
-  hour?: number;
-  minute?: number;
-}
-
-export function isDateParts(value: unknown): value is DateParts {
-  return (
-    typeof value === 'object' &&
-    value !== null &&
-    typeof (value as { year?: unknown }).year === 'number'
-  );
-}
+export { isDateParts } from '@/modules/timeline/dates';
 
 /** Lê um número digitado em português (vírgula decimal, ponto de milhar). */
 export function parseNumber(text: string): number | null | undefined {
@@ -37,33 +22,6 @@ export function parseNumber(text: string): number | null | undefined {
 
 export function formatNumber(value: number): string {
   return new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 6 }).format(value);
-}
-
-/**
- * Monta a data a partir dos campos digitados. Ano vazio = sem data. Cada
- * parte exige a anterior; `undefined` indica uma data incompleta ou inválida.
- */
-export function buildDate(parts: {
-  year: string;
-  month: string;
-  day: string;
-}): DateParts | null | undefined {
-  const toInteger = (text: string) => {
-    const trimmed = text.trim();
-    if (trimmed === '') return null;
-    return /^-?\d+$/.test(trimmed) ? Number(trimmed) : undefined;
-  };
-  const year = toInteger(parts.year);
-  const month = toInteger(parts.month);
-  const day = toInteger(parts.day);
-  if (year === undefined || month === undefined || day === undefined) return undefined;
-  if (year === null) return month === null && day === null ? null : undefined;
-  if (day !== null && month === null) return undefined;
-  if ((month !== null && month < 1) || (day !== null && day < 1)) return undefined;
-  const date: DateParts = { year };
-  if (month !== null) date.month = month;
-  if (day !== null) date.day = day;
-  return date;
 }
 
 /** Valores que o editor de texto longo considera vazios. */

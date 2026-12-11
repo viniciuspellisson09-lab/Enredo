@@ -55,6 +55,13 @@ import type {
   RelationshipDetails,
   RelationshipType,
   RelationshipTypeLabels,
+  Calendar,
+  CalendarDraft,
+  EventDatesInput,
+  EventDetails,
+  Period,
+  PeriodInput,
+  Timeline,
 } from './bindings';
 
 /** Erro de um comando, com o código estável que a interface traduz. */
@@ -341,4 +348,40 @@ export const commands = {
     call<EntityRelationship[]>('relationship_point_remove', { projectId, entityId, id }),
   relationshipAnchors: (projectId: string) =>
     call<RelationshipAnchor[]>('relationship_anchors', { projectId }),
+  calendarsList: (projectId: string) => call<Calendar[]>('calendars_list', { projectId }),
+  calendarCreate: (projectId: string, calendar: CalendarDraft) =>
+    call<Calendar>('calendar_create', { projectId, calendar }),
+  calendarUpdate: (projectId: string, id: string, calendar: CalendarDraft) =>
+    call<Calendar>('calendar_update', { projectId, id, calendar }),
+  calendarSetDefault: (projectId: string, id: string) =>
+    call<Calendar[]>('calendar_set_default', { projectId, id }),
+  calendarDelete: (projectId: string, id: string) =>
+    call<null>('calendar_delete', { projectId, id }),
+  eventGet: (projectId: string, entityId: string) =>
+    call<EventDetails>('event_get', { projectId, entityId }),
+  eventSetDates: (projectId: string, entityId: string, dates: EventDatesInput) =>
+    call<EventDetails>('event_set_dates', { projectId, entityId, dates }),
+  eventParticipantAdd: (projectId: string, entityId: string, participantId: string, role: string) =>
+    call<EventDetails>('event_participant_add', { projectId, entityId, participantId, role }),
+  eventParticipantUpdate: (
+    projectId: string,
+    entityId: string,
+    participantId: string,
+    role: string,
+  ) => call<EventDetails>('event_participant_update', { projectId, entityId, participantId, role }),
+  eventParticipantRemove: (projectId: string, entityId: string, participantId: string) =>
+    call<EventDetails>('event_participant_remove', { projectId, entityId, participantId }),
+  eventNodeLink: (projectId: string, entityId: string, nodeId: string) =>
+    call<EventDetails>('event_node_link', { projectId, entityId, nodeId }),
+  eventNodeUnlink: (projectId: string, entityId: string, nodeId: string) =>
+    call<EventDetails>('event_node_unlink', { projectId, entityId, nodeId }),
+  eventMoveUndated: (projectId: string, entityId: string, index: number) =>
+    call<null>('event_move_undated', { projectId, entityId, index }),
+  timelineGet: (projectId: string, calendarId: string | null) =>
+    call<Timeline>('timeline_get', { projectId, calendarId }),
+  periodCreate: (projectId: string, period: PeriodInput) =>
+    call<Period>('period_create', { projectId, period }),
+  periodUpdate: (projectId: string, id: string, period: PeriodInput) =>
+    call<Period>('period_update', { projectId, id, period }),
+  periodDelete: (projectId: string, id: string) => call<null>('period_delete', { projectId, id }),
 } as const;

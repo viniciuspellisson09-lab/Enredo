@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-event-participant-update"
+description = "Enables the event_participant_update command without any pre-configured scope."
+commands.allow = ["event_participant_update"]
+
+[[permission]]
+identifier = "deny-event-participant-update"
+description = "Denies the event_participant_update command without any pre-configured scope."
+commands.deny = ["event_participant_update"]

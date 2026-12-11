@@ -895,3 +895,100 @@ async fn project_database_from_step_2_3_gains_relationship_types_and_keeps_its_s
     assert_eq!(backups_in(dir.path()).len(), 1);
     assert!(upgraded.integrity_check().await.unwrap().is_ok());
 }
+
+const PROJECT_STEP_2_4: [(&str, &str); 11] = [
+    PROJECT_STEP_2_3[0],
+    PROJECT_STEP_2_3[1],
+    PROJECT_STEP_2_3[2],
+    PROJECT_STEP_2_3[3],
+    PROJECT_STEP_2_3[4],
+    PROJECT_STEP_2_3[5],
+    PROJECT_STEP_2_3[6],
+    PROJECT_STEP_2_3[7],
+    PROJECT_STEP_2_3[8],
+    PROJECT_STEP_2_3[9],
+    (
+        "0011_relationships.sql",
+        include_str!("../../../migrations/project/0011_relationships.sql"),
+    ),
+];
+
+#[tokio::test]
+async fn project_database_from_step_2_4_gains_calendars_and_dates_keep_their_meaning() {
+    let dir = TempDir::new().unwrap();
+    let path = dir.path().join("project.db");
+
+    let step_2_4 = migrator_from(&dir.path().join("step-2-4"), &PROJECT_STEP_2_4).await;
+    let old = Database::open_with_migrator(&path, &step_2_4)
+        .await
+        .unwrap();
+    sqlx::query(
+        "INSERT INTO entities (id, category_id, template_id, name, created_at, updated_at) \
+         VALUES ('e-1', 'category-character', 'template-character', 'Inês', 'x', 'x')",
+    )
+    .execute(old.pool())
+    .await
+    .unwrap();
+    // Uma data da etapa 2.2, sem calendário, e o registro dela no histórico.
+    sqlx::query(
+        "INSERT INTO entity_values (entity_id, field_id, value, updated_at) VALUES \
+         ('e-1', 'field-character-birth_date', '{\"year\":302,\"month\":3}', 'x'), \
+         ('e-1', 'field-character-occupation', '\"Faroleira\"', 'x')",
+    )
+    .execute(old.pool())
+    .await
+    .unwrap();
+    sqlx::query(
+        "INSERT INTO entity_changes (id, entity_id, target, field_id, old_value, new_value, \
+         changed_at) VALUES ('c-1', 'e-1', 'field', 'field-character-birth_date', NULL, \
+         '{\"year\":302,\"month\":3}', 'x')",
+    )
+    .execute(old.pool())
+    .await
+    .unwrap();
+    sqlx::query("UPDATE project_changes SET backed_up = counter")
+        .execute(old.pool())
+        .await
+        .unwrap();
+    old.close().await;
+
+    let upgraded = Database::open(&path, DatabaseKind::Project).await.unwrap();
+    assert_eq!(
+        upgraded.schema_version().await.unwrap(),
+        upgraded.latest_known_version()
+    );
+    let calendars: (i64, i64, i64) = sqlx::query_as(
+        "SELECT (SELECT count(*) FROM calendars WHERE is_default = 1), \
+         (SELECT count(*) FROM calendar_months), (SELECT count(*) FROM calendar_eras)",
+    )
+    .fetch_one(upgraded.pool())
+    .await
+    .unwrap();
+    assert_eq!(calendars, (1, 12, 2));
+    let values: Vec<String> =
+        sqlx::query_scalar("SELECT value FROM entity_values ORDER BY field_id")
+            .fetch_all(upgraded.pool())
+            .await
+            .unwrap();
+    assert_eq!(
+        values,
+        [
+            "{\"year\":302,\"month\":3,\"calendarId\":\"calendar-gregorian\"}",
+            "\"Faroleira\""
+        ]
+    );
+    let change: (Option<String>, String) =
+        sqlx::query_as("SELECT old_value, new_value FROM entity_changes")
+            .fetch_one(upgraded.pool())
+            .await
+            .unwrap();
+    assert_eq!(change.0, None);
+    assert!(change.1.contains("calendar-gregorian"));
+    // Nada disso conta como alteração do autor.
+    let pending: i64 = sqlx::query_scalar("SELECT counter - backed_up FROM project_changes")
+        .fetch_one(upgraded.pool())
+        .await
+        .unwrap();
+    assert_eq!(pending, 0);
+    assert!(upgraded.integrity_check().await.unwrap().is_ok());
+}

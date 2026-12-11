@@ -515,3 +515,40 @@ intensidade fora de 1 a 5, a mesma ficha nos dois lados ou marco que não existe
 | `relationship_point_move({ projectId, entityId, id, index })`            | `EntityRelationship[]` | Muda a posição do momento.                                                                        |
 | `relationship_point_remove({ projectId, entityId, id })`                 | `EntityRelationship[]` | Tira o momento.                                                                                   |
 | `relationship_anchors({ projectId })`                                    | `RelationshipAnchor[]` | Marcos possíveis: fichas de Acontecimento e capítulos e cenas dos livros, na ordem do manuscrito. |
+
+### Cronologia (FASE 2, etapa 2.5)
+
+Tipos novos: `Calendar`, `CalendarDraft`, `CalendarMonth`, `CalendarEra`, `LeapRule`,
+`DateParts`, `DatePrecision`, `EventDetails`, `EventParticipant`, `EventDatesInput`,
+`TimelineEvent`, `Period`, `PeriodInput`, `WarningKind`, `TimelineWarning`, `Timeline`.
+
+`DateParts` é a data por partes (`calendarId`, `era`, `year`, `month`, `day`, `hour`, `minute`;
+só `year` é obrigatório; dia exige mês, hora exige dia, minuto exige hora). Sem `calendarId`, o
+núcleo grava o calendário padrão. Data que não existe no calendário (mês 13, dia 31 num mês de
+30, era de outro calendário): `VALIDATION`. Campos de ficha do tipo data passam pela mesma regra.
+Os comandos de acontecimento recebem `entityId`, uma ficha viva da categoria Acontecimento (senão
+`NOT_FOUND`), e devolvem `EventDetails`.
+
+| Comando                                                                             | Devolve        | Efeito                                                                                                                                                    |
+| ----------------------------------------------------------------------------------- | -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `calendars_list({ projectId })`                                                     | `Calendar[]`   | Calendários na ordem, com `startsOn` (no gregoriano) e a contagem de datas que usam cada um.                                                              |
+| `calendar_create({ projectId, calendar })`                                          | `Calendar`     | Calendário do autor. `startsOn` (data de outro calendário) diz onde cai o dia 1 do ano 1.                                                                 |
+| `calendar_update({ projectId, id, calendar })`                                      | `Calendar`     | Troca tudo; recusa o pronto e recusa (`VALIDATION`) se alguma data gravada deixaria de existir.                                                           |
+| `calendar_set_default({ projectId, id })`                                           | `Calendar[]`   | Novo padrão; só vale para datas novas.                                                                                                                    |
+| `calendar_delete({ projectId, id })`                                                | `null`         | Exclui calendário do autor que não é o padrão e não tem datas; senão `VALIDATION`.                                                                        |
+| `event_get({ projectId, entityId })`                                                | `EventDetails` | Início, fim, participantes (com papel) e capítulos e cenas ligados, na ordem do manuscrito.                                                               |
+| `event_set_dates({ projectId, entityId, dates })`                                   | `EventDetails` | Grava início e fim (fim exige início). Fim antes do início é aceito e vira aviso.                                                                         |
+| `event_participant_add({ projectId, entityId, participantId, role })`               | `EventDetails` | Qualquer ficha viva, menos o próprio acontecimento; repetida: `CONFLICT`.                                                                                 |
+| `event_participant_update({ projectId, entityId, participantId, role })`            | `EventDetails` | Troca o papel (até 200).                                                                                                                                  |
+| `event_participant_remove({ projectId, entityId, participantId })`                  | `EventDetails` | Tira o participante.                                                                                                                                      |
+| `event_node_link({ projectId, entityId, nodeId })` / `event_node_unlink`            | `EventDetails` | Liga ou desliga um capítulo ou cena fora da lixeira.                                                                                                      |
+| `event_move_undated({ projectId, entityId, index })`                                | `null`         | Muda a posição de um acontecimento sem data.                                                                                                              |
+| `timeline_get({ projectId, calendarId })`                                           | `Timeline`     | Datados em ordem (com `slot` igual nos simultâneos), sem data na ordem do autor, períodos e avisos; datas convertidas para `calendarId` (nulo: o padrão). |
+| `period_create({ projectId, period })` / `period_update({ projectId, id, period })` | `Period`       | Nome (1 a 120), descrição (até 2.000), início obrigatório e fim opcional.                                                                                 |
+| `period_delete({ projectId, id })`                                                  | `null`         | Apaga o período; os acontecimentos continuam.                                                                                                             |
+
+Avisos (`WarningKind`), que nunca bloqueiam: `endBeforeStart` (acontecimento ou período),
+`twoPlacesAtOnce` (personagem em dois acontecimentos do mesmo momento, com precisão de dia ou
+mais, em lugares diferentes que não ficam um dentro do outro por relações "Fica em"),
+`beforeBirth` / `afterDeath` (pelos campos `birth_date` e `death_date` da ficha) e
+`outsideCalendar` (data gravada que deixou de caber no calendário).

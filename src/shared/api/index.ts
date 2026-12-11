@@ -72,6 +72,22 @@ export type {
   RelationshipPoint,
   RelationshipType,
   RelationshipTypeLabels,
+  Calendar,
+  CalendarDraft,
+  CalendarEra,
+  CalendarMonth,
+  DateParts,
+  DatePrecision,
+  LeapRule,
+  EventDatesInput,
+  EventDetails,
+  EventParticipant,
+  Period,
+  PeriodInput,
+  Timeline,
+  TimelineEvent,
+  TimelineWarning,
+  WarningKind,
 } from './bindings';
 export { useBootstrap } from './hooks';
 export { onCloseRequested } from './lifecycle';

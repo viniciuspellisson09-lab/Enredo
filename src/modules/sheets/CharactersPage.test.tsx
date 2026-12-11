@@ -111,23 +111,24 @@ describe('Personagens', () => {
 
     const day = within(sheet).getByRole('textbox', { name: 'Data de nascimento: Dia' });
     await app.user.type(day, '5');
-    await app.user.type(
-      within(sheet).getByRole('textbox', { name: 'Data de nascimento: Mês' }),
-      '3',
+    await app.user.selectOptions(
+      within(sheet).getByRole('combobox', { name: 'Data de nascimento: Mês' }),
+      'Março',
     );
     await app.user.type(
       within(sheet).getByRole('textbox', { name: 'Data de nascimento: Ano' }),
       '302',
     );
-    await app.user.tab();
+    // A data grava quando o foco sai do grupo inteiro (dia, mês, ano, era, hora).
+    const phrases = within(sheet).getByRole('textbox', { name: 'Bordões' });
+    await app.user.click(phrases);
     await waitFor(() => {
       expect(app.callsTo('entity_set_value').at(-1)?.args).toMatchObject({
         fieldId: 'field-character-birth_date',
-        value: { year: 302, month: 3, day: 5 },
+        value: { calendarId: 'calendar-gregorian', year: 302, month: 3, day: 5 },
       });
     });
 
-    const phrases = within(sheet).getByRole('textbox', { name: 'Bordões' });
     await app.user.type(phrases, 'Que maré!{Enter}{Enter}Vai passar');
     await app.user.tab();
     await waitFor(() => {

@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-event-move-undated"
+description = "Enables the event_move_undated command without any pre-configured scope."
+commands.allow = ["event_move_undated"]
+
+[[permission]]
+identifier = "deny-event-move-undated"
+description = "Denies the event_move_undated command without any pre-configured scope."
+commands.deny = ["event_move_undated"]

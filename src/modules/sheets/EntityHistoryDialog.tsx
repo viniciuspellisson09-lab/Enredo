@@ -6,6 +6,8 @@ import { Button } from '@/shared/ui/button';
 import { Dialog, DialogContent } from '@/shared/ui/dialog';
 import { ErrorState, LoadingState } from '@/shared/ui/states';
 
+import { useCalendars } from '@/modules/timeline/queries';
+
 import { useEntityHistory, useRestoreChange } from './queries';
 import { useValueText } from './value-text';
 
@@ -31,7 +33,8 @@ function ChangeRow({
 }) {
   const { t } = useTranslation();
   const restore = useRestoreChange(projectId);
-  const valueText = useValueText();
+  const calendars = useCalendars(projectId);
+  const valueText = useValueText(calendars.data ?? []);
   const field = fieldOf(sheet, change.fieldId);
   const target =
     change.target === 'field'

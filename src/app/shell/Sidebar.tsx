@@ -52,6 +52,7 @@ function ProjectLink({
     | '/projects/$projectId'
     | '/projects/$projectId/characters'
     | '/projects/$projectId/world'
+    | '/projects/$projectId/timeline'
     | '/projects/$projectId/trash'
     | '/projects/$projectId/setup';
   projectId: string;
@@ -85,7 +86,7 @@ function ProjectNav({ projectId }: { projectId: string }) {
   const base = `/projects/${projectId}`;
   const under = (path: string) =>
     pathname === `${base}/${path}` || pathname.startsWith(`${base}/${path}/`);
-  const inManuscript = !['characters', 'world', 'trash', 'setup'].some(under);
+  const inManuscript = !['characters', 'world', 'timeline', 'trash', 'setup'].some(under);
 
   return (
     <div className="flex flex-col gap-4">
@@ -112,6 +113,13 @@ function ProjectNav({ projectId }: { projectId: string }) {
         </ProjectLink>
         <ProjectLink to="/projects/$projectId/world" projectId={projectId} active={under('world')}>
           {t('nav.world')}
+        </ProjectLink>
+        <ProjectLink
+          to="/projects/$projectId/timeline"
+          projectId={projectId}
+          active={under('timeline')}
+        >
+          {t('nav.timeline')}
         </ProjectLink>
         <ProjectLink to="/projects/$projectId/trash" projectId={projectId} active={under('trash')}>
           {t('nav.trash')}

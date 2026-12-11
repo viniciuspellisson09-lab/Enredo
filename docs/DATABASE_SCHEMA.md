@@ -349,6 +349,26 @@ projeto não conta como alteração. Gatilhos somam 1 a `project_changes.counter
 das três tabelas. Uma relação com um lado na lixeira não é mostrada nem contada; apagar a ficha de
 vez apaga as relações dela (`CASCADE`).
 
+### Cronologia (migração `project/0012_timeline`, etapa 2.5)
+
+| Tabela               | Conteúdo                                                                                                                                                                                                                                                               |
+| -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `calendars`          | `name`, `built_in_key` (`gregorian` no pronto), `is_default` (índice parcial: um só padrão), `week_days` (JSON), `week_offset`, `hours_per_day`, `leap_rule` (`none`/`gregorian`/`every`) com `leap_years`, `leap_month`, `leap_days`, `epoch_day`, `position`, datas. |
+| `calendar_months`    | `calendar_id` (`CASCADE`), `position`, `name`, `days` (1 a 1.000). Chave: calendário + posição.                                                                                                                                                                        |
+| `calendar_eras`      | `calendar_id` (`CASCADE`), `position`, `name`, `abbreviation`, `backward` (só a primeira), `length_years` (nulo na última).                                                                                                                                            |
+| `event_dates`        | `entity_id` (→ `entities`, `CASCADE`, chave), `start_value` e `end_value` (JSON da data por partes; `CHECK`: fim exige início), `sequence` (ordem dos sem data).                                                                                                       |
+| `event_participants` | `event_id` e `entity_id` (→ `entities`, `CASCADE`, chave dupla), `role` (até 200), datas.                                                                                                                                                                              |
+| `node_entities`      | `node_id` (→ `manuscript_nodes`) e `entity_id` (→ `entities`), ambos `CASCADE`. Hoje liga acontecimentos a capítulos e cenas; a etapa 2.7 usa a mesma tabela para a participação nas cenas.                                                                            |
+| `periods`            | `name` (1 a 120), `description` (até 2.000), `start_value` (JSON, obrigatório), `end_value` (JSON ou nulo: período aberto), datas.                                                                                                                                     |
+
+Uma data é guardada pelas partes, em JSON: `{ "calendarId", "era", "year", "month", "day",
+"hour", "minute" }` (só `year` é obrigatório). A posição na linha do tempo nunca é gravada: o
+núcleo a calcula ao ler. A migração cria o calendário gregoriano (`calendar-gregorian`, padrão,
+12 meses, eras `era-gregorian-bc` e `era-gregorian-ad`) e põe `calendarId: calendar-gregorian`
+nas datas que as fichas e o histórico já tinham, restaurando o contador de alterações: atualizar
+o projeto não conta como alteração do autor. Gatilhos somam 1 a `project_changes.counter` em
+toda alteração das sete tabelas.
+
 ## Arquivo de backup `.enredo` (etapa 1.5)
 
 Um zip comum, com exatamente estas entradas:

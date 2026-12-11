@@ -5,19 +5,20 @@ import { useId, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { fieldExtensions, plainText } from '@/modules/writing';
-import { AppError, type Category, type EntitySummary, type TemplateField } from '@/shared/api';
+import { DateInput } from '@/modules/timeline/DateInput';
+import { isDateParts } from '@/modules/timeline/dates';
+import {
+  AppError,
+  type Calendar,
+  type Category,
+  type EntitySummary,
+  type TemplateField,
+} from '@/shared/api';
 import { cn } from '@/shared/lib/utils';
 import { Button } from '@/shared/ui/button';
 
 import { quietControl, quietSelect } from './controls';
-import {
-  buildDate,
-  formatNumber,
-  isDateParts,
-  isEmptyDocument,
-  parseLines,
-  parseNumber,
-} from './values';
+import { formatNumber, isEmptyDocument, parseLines, parseNumber } from './values';
 
 export type Commit = (value: unknown) => Promise<unknown>;
 
@@ -132,62 +133,24 @@ function NumberField({ field, value, commit }: FieldProps) {
   );
 }
 
-function DateField({ field, value, commit }: FieldProps) {
+function DateField({ field, value, commit, context }: FieldProps) {
   const { t } = useTranslation();
-  const baseId = useId();
   const stored = isDateParts(value) ? value : null;
-  const initial = {
-    year: stored ? String(stored.year) : '',
-    month: stored?.month !== undefined ? String(stored.month) : '',
-    day: stored?.day !== undefined ? String(stored.day) : '',
-  };
-  const [draft, setDraft] = useState(initial);
   const { error, setError, run } = useCommitter(commit);
-
-  const save = (event: React.FocusEvent<HTMLDivElement>) => {
-    // Só grava quando o foco sai do grupo inteiro (ano, mês e dia).
-    if (event.currentTarget.contains(event.relatedTarget)) return;
-    if (draft.year === initial.year && draft.month === initial.month && draft.day === initial.day) {
-      return;
-    }
-    const date = buildDate(draft);
-    if (date === undefined) {
-      setError(t('sheets.invalidDate'));
-      return;
-    }
-    // A parte do calendário (e era) entra na etapa da linha do tempo.
-    void run(date);
-  };
-
-  const part = (key: 'day' | 'month' | 'year', width: string) => (
-    <input
-      id={`${baseId}-${key}`}
-      inputMode="numeric"
-      aria-label={t('sheets.date.label', { label: field.label, part: t(`sheets.date.${key}`) })}
-      placeholder={t(`sheets.date.${key}`)}
-      className={cn(quietControl, 'mx-0 text-center tabular-nums', width)}
-      value={draft[key]}
-      aria-invalid={Boolean(error)}
-      onChange={(event) => {
-        setDraft((current) => ({ ...current, [key]: event.target.value }));
-      }}
-      onKeyDown={blurOnEnter}
-    />
-  );
-
   return (
     <FieldRow label={field.label} error={error}>
-      <div role="group" aria-label={field.label} className="flex items-center gap-1" onBlur={save}>
-        {part('day', 'w-14')}
-        <span aria-hidden="true" className="text-muted-foreground">
-          /
-        </span>
-        {part('month', 'w-14')}
-        <span aria-hidden="true" className="text-muted-foreground">
-          /
-        </span>
-        {part('year', 'w-24')}
-      </div>
+      <DateInput
+        label={field.label}
+        value={stored}
+        calendars={context.calendars}
+        invalid={Boolean(error)}
+        onInvalid={() => {
+          setError(t('sheets.invalidDate'));
+        }}
+        onCommit={(date) => {
+          void run(date);
+        }}
+      />
     </FieldRow>
   );
 }
@@ -502,6 +465,7 @@ export interface SheetContext {
   selfId: string;
   entities: EntitySummary[];
   categories: Category[];
+  calendars: Calendar[];
 }
 
 interface FieldProps {

@@ -3,6 +3,8 @@ import { Copy, EyeOff, History, MoreHorizontal, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { EventSection } from '@/modules/timeline/EventSection';
+import { useCalendars } from '@/modules/timeline/queries';
 import type { Category, EntitySheet, EntitySummary, TemplateSection } from '@/shared/api';
 import { AppError, commands } from '@/shared/api';
 import { cn } from '@/shared/lib/utils';
@@ -249,9 +251,10 @@ export function EntitySheetView({
   const remove = useDeleteEntity(projectId);
   const setHidden = useSetSectionHidden(projectId);
   const setValue = useSetValue(projectId);
-  const valueText = useValueText();
+  const calendars = useCalendars(projectId).data ?? [];
+  const valueText = useValueText(calendars);
   const category = categories.find((candidate) => candidate.id === sheet.categoryId);
-  const context: SheetContext = { selfId: sheet.id, entities, categories };
+  const context: SheetContext = { selfId: sheet.id, entities, categories, calendars };
   const visible = sheet.template.sections.filter(
     (section) => !section.hidden && !sheet.hiddenSections.includes(section.id),
   );
@@ -353,6 +356,16 @@ export function EntitySheetView({
         <SummaryInput key={`summary:${sheet.summary}`} sheet={sheet} projectId={projectId} />
         {actionError ? <ErrorState error={actionError} title={t('sheets.saveError')} /> : null}
       </header>
+
+      {category?.builtInKey === 'event' ? (
+        <EventSection
+          sheet={sheet}
+          projectId={projectId}
+          categories={categories}
+          entities={entities}
+          calendars={calendars}
+        />
+      ) : null}
 
       {visible.map((section) => (
         <SectionBlock

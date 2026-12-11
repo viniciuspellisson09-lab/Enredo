@@ -119,6 +119,23 @@ const APP_COMMANDS: &[&str] = &[
     "relationship_point_move",
     "relationship_point_remove",
     "relationship_anchors",
+    "calendars_list",
+    "calendar_create",
+    "calendar_update",
+    "calendar_set_default",
+    "calendar_delete",
+    "event_get",
+    "event_set_dates",
+    "event_participant_add",
+    "event_participant_update",
+    "event_participant_remove",
+    "event_node_link",
+    "event_node_unlink",
+    "event_move_undated",
+    "timeline_get",
+    "period_create",
+    "period_update",
+    "period_delete",
 ];
 
 fn main() {

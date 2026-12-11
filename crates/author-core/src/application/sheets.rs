@@ -663,6 +663,7 @@ impl Sheets {
         )
         .await?;
         store::copy_entity_contents(&mut tx, id, &copy, &now).await?;
+        crate::infrastructure::timeline_store::copy_event_dates(&mut tx, id, &copy, &now).await?;
         let sheet = sheet(&mut tx, &copy).await?;
         tx.commit().await?;
         Ok(sheet)
@@ -871,6 +872,11 @@ async fn checked_value(
     value: &Value,
 ) -> CoreResult<Option<Value>> {
     let value = validated_value(field.field_type, &field.options, value)?;
+    if field.field_type == FieldType::Date
+        && let Some(date) = &value
+    {
+        return Ok(Some(timeline::checked_date_value(conn, date).await?));
+    }
     let Some(id) = value.as_ref().and_then(Value::as_str) else {
         return Ok(value);
     };
@@ -991,6 +997,7 @@ async fn sheet(conn: &mut SqliteConnection, id: &str) -> CoreResult<EntitySheet>
 }
 
 mod relationships;
+mod timeline;
 
 #[cfg(test)]
 mod tests;

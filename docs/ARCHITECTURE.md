@@ -94,6 +94,11 @@ própria.** Toda leitura e escrita passa por um comando declarado, que delega ao
   `domain/relationship.rs` e `infrastructure/relationship_store.rs`. Cada relação é gravada uma
   vez (origem → destino) e o núcleo a devolve lida a partir da ficha pedida (`outgoing` ou
   `incoming`), só quando os dois lados estão fora da lixeira.
+- Cronologia (etapa 2.5): `domain/calendar.rs` (calendários, datas por partes, posição em
+  minutos numa linha comum de dias, conversão entre calendários), `domain/timeline.rs` (tipos da
+  linha do tempo e avisos), `application/sheets/timeline.rs` (mais métodos de `Sheets`) e
+  `infrastructure/timeline_store.rs`. A posição de uma data é calculada ao ler, nunca gravada:
+  cada calendário tem `epoch_day`, o dia da linha comum em que começa o ano base dele.
 - A interface não informa caminhos. O núcleo deriva a pasta do projeto pelo `id` e recusa nomes de
   pasta fora do padrão, mesmo que venham de um catálogo adulterado.
 - `SettingsService<R: SettingsRepository>` lê e grava preferências. Um valor salvo ilegível nunca
@@ -185,8 +190,13 @@ O crate não depende do Tauri, então compila e é testado em qualquer sistema, 
   ficha, filtro por tipo, detalhes com evolução, diálogo de nova relação) e
   `RelationshipTypesSection` nos Ajustes. `useRelationshipMutation` (`relationship-queries.ts`)
   põe a resposta no cache da ficha aberta e relê as relações das outras fichas.
+- Cronologia (etapa 2.5, `modules/timeline`): `TimelinePage` (rota `.../timeline`),
+  `EventSection` (a parte a mais da ficha de um acontecimento), `CalendarsSection` (nos Ajustes)
+  e `DateInput`, usado também pelos campos de data das fichas. `dates.ts` só monta e escreve as
+  partes; conferir a data e ordenar é do núcleo. Os controles discretos das fichas passaram para
+  `shared/ui/quiet-controls.ts`.
 - Rotas do projeto: `/projects/$projectId` (projeto), `.../books/$bookId` (estrutura do livro),
-  `.../books/$bookId/write/$nodeId` (escrita), `.../characters`, `.../world`, `.../trash`
+  `.../books/$bookId/write/$nodeId` (escrita), `.../characters`, `.../world`, `.../timeline`, `.../trash`
   (lixeira), `.../setup` e `.../setup/templates/$templateId` (ajustes). Todas ficam sob uma
   rota-mãe; `project_close` só é chamado ao sair
   dela, não ao trocar de tela dentro do projeto.

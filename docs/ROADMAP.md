@@ -8,7 +8,7 @@ da nova fase é aprovado.
 | ---- | ------------------------------------------------------------------------------------ | -------------------------------- |
 | 0    | Fundação: repositório, núcleo, banco, casca Tauri, interface base, testes, CI        | Concluída e aceita em 2026-12-10 |
 | 1    | Núcleo de escrita: biblioteca, livros, árvore do manuscrito, editor, versões, backup | Concluída                        |
-| 2    | Mundo: entidades, fichas, relações, notas e pesquisa, acervo de arquivos             | Em andamento: etapa 2.4          |
+| 2    | Mundo: entidades, fichas, relações, notas e pesquisa, acervo de arquivos             | Em andamento: etapa 2.5          |
 | 3    | Organização: linhas do tempo, quadros, estrutura narrativa                           | Não iniciada                     |
 | 4    | IA: adaptadores de provedores, contexto do projeto, cânone                           | Não iniciada                     |
 | 5    | Publicação: revisão, exportação e formatos de saída                                  | Não iniciada                     |
@@ -225,7 +225,7 @@ no branch `fase-2/mundo`.
 | 2.2   | Telas de Personagens e Mundo, navegação do projeto                                  | Concluída    |
 | 2.3   | Personalização de categorias e modelos. Instalador para teste                       | Concluída    |
 | 2.4   | Relações entre fichas, com tipos do autor e pontos de evolução                      | Concluída    |
-| 2.5   | Linha do tempo e calendários                                                        | Não iniciada |
+| 2.5   | Linha do tempo e calendários                                                        | Concluída    |
 | 2.6   | Notas e acervo de arquivos. Instalador para teste                                   | Não iniciada |
 | 2.7   | Participação nas cenas e busca do projeto (Ctrl+K)                                  | Não iniciada |
 | 2.8   | Fechamento: desempenho, acessibilidade, segurança, documentação e relatório         | Não iniciada |
@@ -283,3 +283,18 @@ no branch `fase-2/mundo`.
 | Tipos do autor: criar, editar, ocultar e excluir (só sem relações)             | Testes do núcleo e de interface      | Passou                   |
 | Ficha com relações e diálogo de nova relação sem violações WCAG 2.1 A e AA     | Auditoria axe-core                   | Passou (Linux)           |
 | CI em Linux e Windows                                                          | GitHub Actions                       | Passou (run 48765523295) |
+
+### Etapa 2.5: verificação
+
+| Item                                                                                 | Verificação                             | Resultado      |
+| ------------------------------------------------------------------------------------ | --------------------------------------- | -------------- |
+| Gregoriano com dias reais (bissextos, a.C., dia da semana); calendários inventados   | Testes do núcleo                        | Passou         |
+| Conversão entre calendários, eras e horas proporcionais                              | Testes do núcleo                        | Passou         |
+| Projeto da etapa 2.4 atualizado: datas ganham o gregoriano sem contar como alteração | Teste de migração                       | Passou         |
+| Acontecimento com data, participante com papel e capítulo ligado; volta ao reabrir   | Testes do núcleo e de interface; E2E    | Passou (Linux) |
+| Cronologia em ordem, simultâneos juntos, sem data reordenáveis, filtros              | Testes do núcleo e de interface; E2E    | Passou (Linux) |
+| Períodos: criar, editar, excluir; marcam os acontecimentos que cobrem                | Testes do núcleo e de interface; E2E    | Passou (Linux) |
+| Avisos: fim antes do início, dois lugares, antes de nascer, depois de morrer, fora   | Testes do núcleo; E2E (antes de nascer) | Passou         |
+| Calendário do autor em Ajustes; mudar e excluir com as regras; conversão na tela     | Testes do núcleo e de interface; E2E    | Passou (Linux) |
+| Acontecimento, Cronologia e editor de calendário sem violações WCAG 2.1 A e AA       | Auditoria axe-core                      | Passou (Linux) |
+| CI em Linux e Windows                                                                | GitHub Actions                          | Aguardando     |

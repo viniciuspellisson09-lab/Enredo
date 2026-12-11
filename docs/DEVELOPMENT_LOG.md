@@ -860,3 +860,31 @@ estado na linha é truncado, e o WebDriver do WebKit não devolve esse texto: o 
 campo aberto. O grafo visual das relações fica para a FASE 3. A 1ª rodada do CI (48761145417) falhou só no
 Linux: o axe mediu o diálogo "Nova relação" no meio do fade de entrada; a auditoria agora
 desliga também as animações (cd4795c).
+
+## FASE 2, etapa 2.5: cronologia e calendários (2026-12-11)
+
+**Feito.** Migração `project/0012_timeline` (calendários, meses, eras, datas e participantes de
+acontecimentos, ligações com capítulos e cenas, períodos; gregoriano pronto; datas antigas
+marcadas com o gregoriano sem contar como alteração). Núcleo: calendários com dias reais no
+gregoriano e regras simples nos do autor, conversão entre calendários por uma linha comum de
+dias, acontecimentos com início, fim, participantes e capítulos, períodos, linha do tempo com
+simultâneos e cinco avisos. 17 comandos na casca (`commands/timeline.rs`). Interface: módulo
+`modules/timeline` com a tela Cronologia, a parte a mais da ficha de acontecimento, os
+calendários nos Ajustes e um campo de data por partes usado também nas fichas. O fake de testes
+ganhou uma cronologia simples (`src/test/fake-timeline.ts`).
+
+| Verificação                                                                                      | Onde   | Resultado                         |
+| ------------------------------------------------------------------------------------------------ | ------ | --------------------------------- |
+| `cargo test --workspace`                                                                         | Linux  | Passaram (227 do núcleo)          |
+| clippy (workspace e `x86_64-pc-windows-gnu`)                                                     | Linux  | Sem avisos                        |
+| `cargo fmt`, `cargo deny check`                                                                  | Linux  | Passaram                          |
+| `pnpm format:check`, `lint`, `typecheck`                                                         | Linux  | Passaram                          |
+| `pnpm test`                                                                                      | Linux  | 318 passaram (8 novos)            |
+| E2E (`timeline.e2e.ts` novo; acessibilidade de acontecimento, Cronologia e editor de calendário) | Linux  | Passaram (12 roteiros, 73 testes) |
+| CI em Linux e Windows                                                                            | GitHub | Aguardando                        |
+
+**Problemas conhecidos.** O WebDriver do WebKit devolve o texto em versal (CSS `uppercase`) já
+em maiúsculas; o E2E compara sem diferença de caixa. Na coluna estreita da ficha, a era e a hora
+da data descem para a segunda linha. Os acontecimentos sem data se ordenam por botões, sem
+arrastar. A régua da Cronologia não tem escala proporcional ao tempo (fica para o grafo visual
+da FASE 3).

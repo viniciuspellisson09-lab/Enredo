@@ -9,6 +9,9 @@ use std::path::{Path, PathBuf};
 use author_core::ErrorCode;
 use author_core::application::diagnostics::DatabaseDiagnostics;
 use author_core::domain::backup::{BackupCheck, BackupEntry, BackupKind, BackupProblem};
+use author_core::domain::calendar::{
+    Calendar, CalendarDraft, CalendarEra, CalendarMonth, DateParts, DatePrecision, LeapRule,
+};
 use author_core::domain::comment::{Comment, CommentKind, NewComment};
 use author_core::domain::document::{DocumentSaved, TextDocument};
 use author_core::domain::manuscript::{
@@ -30,6 +33,10 @@ use author_core::domain::sheet::{
     Category, CategoryGroup, ChangeTarget, ChoiceOption, EntityChange, EntitySheet, EntitySummary,
     FieldOptions, FieldType, FieldValue, NewCategory, NewField, OutsideValue, Template,
     TemplateField, TemplateSection, TemplateSummary,
+};
+use author_core::domain::timeline::{
+    EventDatesInput, EventDetails, EventParticipant, Period, PeriodInput, Timeline, TimelineEvent,
+    TimelineWarning, WarningKind,
 };
 use author_core::domain::version::{DocumentVersion, VersionContent, VersionKind};
 use ts_rs::{Config, TS};
@@ -125,6 +132,22 @@ fn generate() -> String {
         NewRelationship::decl(&config),
         RelationshipDetails::decl(&config),
         PointDetails::decl(&config),
+        CalendarMonth::decl(&config),
+        CalendarEra::decl(&config),
+        LeapRule::decl(&config),
+        Calendar::decl(&config),
+        CalendarDraft::decl(&config),
+        DatePrecision::decl(&config),
+        DateParts::decl(&config),
+        EventParticipant::decl(&config),
+        EventDetails::decl(&config),
+        EventDatesInput::decl(&config),
+        TimelineEvent::decl(&config),
+        Period::decl(&config),
+        PeriodInput::decl(&config),
+        WarningKind::decl(&config),
+        TimelineWarning::decl(&config),
+        Timeline::decl(&config),
     ];
 
     let mut output = String::from(HEADER);

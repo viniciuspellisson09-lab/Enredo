@@ -12,6 +12,7 @@ import { BookStructurePage, TrashPage } from '@/modules/manuscript';
 import { ProjectPage } from '@/modules/project';
 import { SettingsPage } from '@/modules/settings';
 import { CharactersPage, ProjectSetupPage, TemplateEditorPage, WorldPage } from '@/modules/sheets';
+import { TimelinePage } from '@/modules/timeline';
 import { WritingPage } from '@/modules/writing';
 import { closeProject } from '@/shared/api';
 import { isSettingsSection, type SettingsSection } from '@/shared/navigation';
@@ -84,6 +85,12 @@ const worldRoute = createRoute({
   }),
 });
 
+const timelineRoute = createRoute({
+  getParentRoute: () => projectRoute,
+  path: 'timeline',
+  component: TimelinePage,
+});
+
 const setupRoute = createRoute({
   getParentRoute: () => projectRoute,
   path: 'setup',
@@ -114,6 +121,7 @@ const routeTree = rootRoute.addChildren([
     trashRoute,
     charactersRoute,
     worldRoute,
+    timelineRoute,
     setupRoute,
     templateEditorRoute,
   ]),

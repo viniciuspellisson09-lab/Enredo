@@ -105,6 +105,14 @@ Mudanças visíveis de cada versão. O formato segue o
   outros tipos, ou tipos criados pelo autor. Cada relação se lê de cada lado ("orienta" /
   "aprende com"), com estado atual, intensidade de 1 a 5, descrição, história e uma evolução em
   momentos ligados a acontecimentos ou a capítulos e cenas. Filtro por tipo na ficha.
+- Cronologia: acontecimentos em ordem, numa régua com a data à esquerda, os simultâneos lado a
+  lado e faixas dos períodos (eras, reinados, guerras). Filtro por ficha e por período, lista dos
+  acontecimentos sem data em ordem escolhida e avisos de coisas que parecem não fechar (fim antes
+  do começo, personagem em dois lugares ao mesmo tempo, antes de nascer ou depois de morrer).
+- Na ficha de um acontecimento: início e fim, participantes com papel e capítulos e cenas ligados.
+- Calendários do mundo nos Ajustes: meses, eras, semana, horas do dia, ano bissexto e onde o
+  calendário começa em relação ao gregoriano. A Cronologia mostra as datas em qualquer um deles.
+- Datas nas fichas com nome do mês, era e hora opcional, no calendário escolhido.
 
 ### Alterado
 

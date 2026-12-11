@@ -32,6 +32,8 @@ import {
   DropdownMenuTrigger,
 } from '@/shared/ui/dropdown-menu';
 import { Field, Select } from '@/shared/ui/field';
+import { CalendarsSection } from '@/modules/timeline';
+import { useCalendars } from '@/modules/timeline/queries';
 import { Page, PageHeader, PageSection } from '@/shared/ui/page';
 import { ErrorState, LoadingState } from '@/shared/ui/states';
 
@@ -550,28 +552,30 @@ function TemplatesSection({
   );
 }
 
-/** Ajustes do projeto: categorias, modelos e tipos de relação. */
+/** Ajustes do projeto: categorias, modelos, tipos de relação e calendários. */
 export function ProjectSetupPage() {
   const { t } = useTranslation();
   const { projectId } = useParams({ from: '/projects/$projectId' });
   const categories = useCategories(projectId);
   const templates = useTemplates(projectId);
   const relationshipTypes = useRelationshipTypes(projectId);
+  const calendars = useCalendars(projectId);
 
   return (
     <Page>
       <PageHeader title={t('setup.title')} description={t('setup.description')} />
-      {categories.isError || templates.isError || relationshipTypes.isError ? (
+      {categories.isError || templates.isError || relationshipTypes.isError || calendars.isError ? (
         <ErrorState
-          error={categories.error ?? templates.error ?? relationshipTypes.error}
+          error={categories.error ?? templates.error ?? relationshipTypes.error ?? calendars.error}
           title={t('setup.loadError')}
           onRetry={() => {
             void categories.refetch();
             void templates.refetch();
             void relationshipTypes.refetch();
+            void calendars.refetch();
           }}
         />
-      ) : !categories.data || !templates.data || !relationshipTypes.data ? (
+      ) : !categories.data || !templates.data || !relationshipTypes.data || !calendars.data ? (
         <LoadingState label={t('setup.loading')} />
       ) : (
         <>
@@ -586,6 +590,7 @@ export function ProjectSetupPage() {
             templates={templates.data}
           />
           <RelationshipTypesSection projectId={projectId} types={relationshipTypes.data} />
+          <CalendarsSection projectId={projectId} calendars={calendars.data} />
         </>
       )}
     </Page>
