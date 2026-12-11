@@ -834,3 +834,64 @@ async fn project_database_from_step_1_7_gains_the_sheets_without_counting_as_cha
     assert_eq!(backups_in(dir.path()).len(), 1);
     assert!(upgraded.integrity_check().await.unwrap().is_ok());
 }
+
+const PROJECT_STEP_2_3: [(&str, &str); 10] = [
+    PROJECT_STEP_1_7[0],
+    PROJECT_STEP_1_7[1],
+    PROJECT_STEP_1_7[2],
+    PROJECT_STEP_1_7[3],
+    PROJECT_STEP_1_7[4],
+    PROJECT_STEP_1_7[5],
+    PROJECT_STEP_1_7[6],
+    PROJECT_STEP_1_7[7],
+    PROJECT_STEP_1_7[8],
+    (
+        "0010_sheets.sql",
+        include_str!("../../../migrations/project/0010_sheets.sql"),
+    ),
+];
+
+#[tokio::test]
+async fn project_database_from_step_2_3_gains_relationship_types_and_keeps_its_sheets() {
+    let dir = TempDir::new().unwrap();
+    let path = dir.path().join("project.db");
+
+    let step_2_3 = migrator_from(&dir.path().join("step-2-3"), &PROJECT_STEP_2_3).await;
+    let old = Database::open_with_migrator(&path, &step_2_3)
+        .await
+        .unwrap();
+    sqlx::query(
+        "INSERT INTO entities (id, category_id, template_id, name, created_at, updated_at) \
+         VALUES ('e-1', 'category-character', 'template-character', 'Inês', 'x', 'x')",
+    )
+    .execute(old.pool())
+    .await
+    .unwrap();
+    sqlx::query("UPDATE project_changes SET backed_up = counter")
+        .execute(old.pool())
+        .await
+        .unwrap();
+    old.close().await;
+
+    let upgraded = Database::open(&path, DatabaseKind::Project).await.unwrap();
+    assert_eq!(
+        upgraded.schema_version().await.unwrap(),
+        upgraded.latest_known_version()
+    );
+    let counts: (i64, i64, i64) = sqlx::query_as(
+        "SELECT (SELECT count(*) FROM entities), (SELECT count(*) FROM relationship_types), \
+         (SELECT count(*) FROM relationships)",
+    )
+    .fetch_one(upgraded.pool())
+    .await
+    .unwrap();
+    assert_eq!(counts, (1, 14, 0));
+    // Os tipos prontos não contam como alteração do autor.
+    let pending: i64 = sqlx::query_scalar("SELECT counter - backed_up FROM project_changes")
+        .fetch_one(upgraded.pool())
+        .await
+        .unwrap();
+    assert_eq!(pending, 0);
+    assert_eq!(backups_in(dir.path()).len(), 1);
+    assert!(upgraded.integrity_check().await.unwrap().is_ok());
+}

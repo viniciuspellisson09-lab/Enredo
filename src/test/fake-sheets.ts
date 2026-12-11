@@ -8,10 +8,18 @@ import type {
   CommandError,
   EntityChange,
   EntitySheet,
+  EntityRelationship,
   EntitySummary,
   FieldOptions,
   NewCategory,
   NewField,
+  NewRelationship,
+  NewRelationshipType,
+  PointDetails,
+  RelationshipAnchor,
+  RelationshipDetails,
+  RelationshipType,
+  RelationshipTypeLabels,
   Template,
   TemplateField,
   TemplateSection,
@@ -149,6 +157,33 @@ const BUILT_IN: [key: string, name: string, group: Category['group']][] = [
   ['event', 'Acontecimento', 'world'],
 ];
 
+const BUILT_IN_TYPES: [key: string, name: string, forward: string, reverse: string | null][] = [
+  ['family', 'Familiar', 'tem laço familiar com', null],
+  ['friendship', 'Amizade', 'tem amizade com', null],
+  ['romance', 'Romance', 'tem um romance com', null],
+  ['rivalry', 'Rivalidade', 'rivaliza com', null],
+  ['enmity', 'Inimizade', 'tem inimizade com', null],
+  ['professional', 'Profissional', 'trabalha com', null],
+  ['mentorship', 'Mentoria', 'orienta', 'aprende com'],
+  ['alliance', 'Aliança', 'tem aliança com', null],
+  ['belongs_to', 'Pertence a', 'pertence a', 'reúne'],
+  ['born_in', 'Nasceu em', 'nasceu em', 'é o lugar de nascimento de'],
+  ['owns', 'Possui', 'possui', 'está em posse de'],
+  ['controls', 'Controla', 'controla', 'está sob controle de'],
+  ['located_in', 'Fica em', 'fica em', 'abriga'],
+  ['modifies', 'Modifica', 'modifica', 'sofre mudanças de'],
+];
+
+interface StoredRelationship {
+  id: string;
+  typeId: string;
+  sourceId: string;
+  targetId: string;
+  details: RelationshipDetails;
+  points: { id: string; details: PointDetails }[];
+  updatedAt: string;
+}
+
 export interface EntitySeed {
   id?: string;
   categoryId: string;
@@ -169,6 +204,22 @@ export class FakeSheets {
   templates = new Map<string, Template>();
   entities = new Map<string, StoredEntity>();
   changes = new Map<string, EntityChange[]>();
+  relationshipTypes: RelationshipType[] = BUILT_IN_TYPES.map(
+    ([key, name, forward, reverse], position) => ({
+      id: `relationship-type-${key}`,
+      name,
+      builtInKey: key,
+      directed: reverse !== null,
+      forwardLabel: forward,
+      reverseLabel: reverse,
+      position,
+      hidden: false,
+      relationshipCount: 0,
+    }),
+  );
+  relationships: StoredRelationship[] = [];
+  /** Capítulos e cenas oferecidos como marco (o manuscrito simulado fica à parte). */
+  nodeAnchors: RelationshipAnchor[] = [];
   /** Rótulo e tipo de todo campo que já existiu, para "Fora do modelo". */
   private fieldInfo = new Map<string, { label: string; fieldType: TemplateField['fieldType'] }>();
   private created = 0;
@@ -503,6 +554,222 @@ export class FakeSheets {
         return this.view(sheet);
       }
       default:
+        return this.handleRelationships(command, args);
+    }
+  }
+
+  private isLive(id: string): boolean {
+    return this.entities.get(id)?.deletedAt === null;
+  }
+
+  private relationshipType(id: string): RelationshipType {
+    return this.relationshipTypes.find((type) => type.id === id) ?? fail('NOT_FOUND', id);
+  }
+
+  private typeView(type: RelationshipType): RelationshipType {
+    return {
+      ...type,
+      relationshipCount: this.relationships.filter(
+        (r) => r.typeId === type.id && this.isLive(r.sourceId) && this.isLive(r.targetId),
+      ).length,
+    };
+  }
+
+  private eventAnchors(): RelationshipAnchor[] {
+    return this.liveEntities()
+      .filter((stored) => this.category(stored.sheet.categoryId).builtInKey === 'event')
+      .map((stored) => ({
+        kind: 'event',
+        id: stored.sheet.id,
+        label: stored.sheet.name,
+        group: this.category(stored.sheet.categoryId).name,
+        nodeKind: null,
+      }));
+  }
+
+  private anchorOf(details: PointDetails): RelationshipAnchor | null {
+    const id = details.eventId ?? details.nodeId;
+    if (id === null) return null;
+    return [...this.eventAnchors(), ...this.nodeAnchors].find((anchor) => anchor.id === id) ?? null;
+  }
+
+  private relationshipsOf(entityId: string): EntityRelationship[] {
+    const position = (typeId: string) => this.relationshipType(typeId).position;
+    return this.relationships
+      .filter((r) => r.sourceId === entityId || r.targetId === entityId)
+      .map((r) => ({ r, otherId: r.sourceId === entityId ? r.targetId : r.sourceId }))
+      .filter(({ otherId }) => this.isLive(otherId))
+      .map(({ r, otherId }) => {
+        const other = this.live(otherId).sheet;
+        return {
+          id: r.id,
+          typeId: r.typeId,
+          direction: r.sourceId === entityId ? ('outgoing' as const) : ('incoming' as const),
+          other: { id: other.id, name: other.name, categoryId: other.categoryId },
+          ...structuredClone(r.details),
+          points: r.points.map((point) => ({
+            id: point.id,
+            anchor: this.anchorOf(point.details),
+            state: point.details.state,
+            intensity: point.details.intensity,
+            note: point.details.note,
+          })),
+          updatedAt: r.updatedAt,
+        };
+      })
+      .sort(
+        (a, b) =>
+          position(a.typeId) - position(b.typeId) ||
+          a.other.name.localeCompare(b.other.name, 'pt-BR'),
+      );
+  }
+
+  private seenFrom(entityId: string, id: string): StoredRelationship {
+    const found = this.relationships.find(
+      (r) =>
+        r.id === id &&
+        (r.sourceId === entityId || r.targetId === entityId) &&
+        this.isLive(r.sourceId) &&
+        this.isLive(r.targetId),
+    );
+    return found ?? fail('NOT_FOUND', `relationship \`${id}\` was not found`);
+  }
+
+  private pointOf(entityId: string, id: string) {
+    const relationship = this.relationships.find((r) => r.points.some((p) => p.id === id));
+    if (!relationship) fail('NOT_FOUND', id);
+    this.seenFrom(entityId, relationship.id);
+    return relationship;
+  }
+
+  private checkedPoint(details: PointDetails): PointDetails {
+    if (details.eventId !== null && details.nodeId !== null) fail('VALIDATION', 'anchor');
+    if (details.intensity !== null && (details.intensity < 1 || details.intensity > 5)) {
+      fail('VALIDATION', 'intensity');
+    }
+    if (details.eventId !== null || details.nodeId !== null) {
+      if (this.anchorOf(details) === null) fail('NOT_FOUND', 'anchor');
+    }
+    return { ...details, state: details.state.trim(), note: details.note.trim() };
+  }
+
+  /** Relações (etapa 2.4). */
+  private handleRelationships(command: string, args: Record<string, unknown>): unknown {
+    const text = (key: string) => args[key] as string;
+    const entityId = text('entityId');
+    switch (command) {
+      case 'relationship_types_list':
+        return this.relationshipTypes.map((type) => this.typeView(type));
+      case 'relationship_type_create': {
+        const input = args.relationshipType as NewRelationshipType;
+        const type: RelationshipType = {
+          id: this.nextId('relationship-type'),
+          name: this.label(input.name),
+          builtInKey: null,
+          directed: input.directed,
+          forwardLabel: this.label(input.forwardLabel, 'forwardLabel'),
+          reverseLabel: input.directed ? this.label(input.reverseLabel, 'reverseLabel') : null,
+          position: this.relationshipTypes.length,
+          hidden: false,
+          relationshipCount: 0,
+        };
+        this.relationshipTypes.push(type);
+        return this.typeView(type);
+      }
+      case 'relationship_type_update': {
+        const type = this.relationshipType(text('id'));
+        const labels = args.labels as RelationshipTypeLabels;
+        type.name = this.label(labels.name);
+        type.forwardLabel = this.label(labels.forwardLabel, 'forwardLabel');
+        type.reverseLabel = type.directed ? this.label(labels.reverseLabel, 'reverseLabel') : null;
+        return this.typeView(type);
+      }
+      case 'relationship_type_set_hidden': {
+        const type = this.relationshipType(text('id'));
+        type.hidden = args.hidden === true;
+        return this.typeView(type);
+      }
+      case 'relationship_type_delete': {
+        const type = this.relationshipType(text('id'));
+        if (type.builtInKey !== null || this.relationships.some((r) => r.typeId === type.id)) {
+          fail('VALIDATION', 'relationshipType: in use or built in');
+        }
+        this.relationshipTypes = this.relationshipTypes.filter((other) => other !== type);
+        return null;
+      }
+      case 'entity_relationships':
+        this.live(entityId);
+        return this.relationshipsOf(entityId);
+      case 'relationship_create': {
+        const input = args.relationship as NewRelationship;
+        if (entityId !== input.sourceId && entityId !== input.targetId) {
+          fail('VALIDATION', 'entityId');
+        }
+        if (input.sourceId === input.targetId) fail('VALIDATION', 'targetId');
+        this.relationshipType(input.typeId);
+        this.live(input.sourceId);
+        this.live(input.targetId);
+        this.relationships.push({
+          id: this.nextId('relationship'),
+          typeId: input.typeId,
+          sourceId: input.sourceId,
+          targetId: input.targetId,
+          details: {
+            description: '',
+            history: '',
+            intensity: input.intensity,
+            state: input.state.trim(),
+          },
+          points: [],
+          updatedAt: this.now,
+        });
+        return this.relationshipsOf(entityId);
+      }
+      case 'relationship_update': {
+        const relationship = this.seenFrom(entityId, text('id'));
+        const details = args.details as RelationshipDetails;
+        relationship.details = {
+          description: details.description.trim(),
+          history: details.history.trim(),
+          intensity: details.intensity,
+          state: details.state.trim(),
+        };
+        return this.relationshipsOf(entityId);
+      }
+      case 'relationship_delete': {
+        const relationship = this.seenFrom(entityId, text('id'));
+        this.relationships = this.relationships.filter((r) => r !== relationship);
+        return this.relationshipsOf(entityId);
+      }
+      case 'relationship_point_add': {
+        const relationship = this.seenFrom(entityId, text('relationshipId'));
+        relationship.points.push({
+          id: this.nextId('point'),
+          details: this.checkedPoint(args.point as PointDetails),
+        });
+        return this.relationshipsOf(entityId);
+      }
+      case 'relationship_point_update': {
+        const relationship = this.pointOf(entityId, text('id'));
+        const point = relationship.points.find((p) => p.id === text('id'));
+        if (point) point.details = this.checkedPoint(args.point as PointDetails);
+        return this.relationshipsOf(entityId);
+      }
+      case 'relationship_point_move': {
+        const relationship = this.pointOf(entityId, text('id'));
+        const point = relationship.points.find((p) => p.id === text('id'));
+        if (point)
+          relationship.points = this.moveIn(relationship.points, point, args.index as number);
+        return this.relationshipsOf(entityId);
+      }
+      case 'relationship_point_remove': {
+        const relationship = this.pointOf(entityId, text('id'));
+        relationship.points = relationship.points.filter((p) => p.id !== text('id'));
+        return this.relationshipsOf(entityId);
+      }
+      case 'relationship_anchors':
+        return [...this.eventAnchors(), ...this.nodeAnchors];
+      default:
         return undefined;
     }
   }
@@ -669,6 +936,9 @@ export class FakeSheets {
         const stored = this.entities.get(text('id'));
         if (stored?.deletedAt == null) fail('NOT_FOUND', text('id'));
         this.entities.delete(text('id'));
+        this.relationships = this.relationships.filter(
+          (r) => r.sourceId !== text('id') && r.targetId !== text('id'),
+        );
         return null;
       }
       case 'entity_history':

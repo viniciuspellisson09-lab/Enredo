@@ -137,6 +137,24 @@ describe('acessibilidade', () => {
     await $('article[aria-label="Inês"]').waitForDisplayed();
     await auditBothThemes('Personagens');
 
+    // Uma segunda ficha, ligada à primeira, com os detalhes da relação abertos.
+    await $('main').$('button*=Nova ficha').click();
+    await $('input[aria-label="Nome da nova ficha"]').setValue('Bento');
+    await $('main').$('button=Criar ficha').click();
+    await $('article[aria-label="Bento"]').waitForDisplayed();
+    await $('article[aria-label="Bento"]').$('button*=Nova relação').click();
+    const relation = $('[role="dialog"]');
+    await relation.waitForDisplayed();
+    await relation.$('select[name="kind"]').selectByVisibleText('Mentoria: aprende com');
+    await relation.$('select[name="other"]').selectByVisibleText('Inês');
+    await auditBothThemes('Nova relação (diálogo)');
+    await relation.$('button=Criar relação').click();
+    await relation.waitForExist({ reverse: true });
+    await $('button[aria-label="Detalhes da relação com Inês"]').click();
+    await $('main').$('button*=Acrescentar momento').click();
+    await $('select[aria-label="Marco do momento 1"]').waitForDisplayed();
+    await auditBothThemes('Relações da ficha');
+
     await sections.$('a=Mundo').click();
     await $('nav[aria-label="Categorias do mundo"]').waitForDisplayed();
     await auditBothThemes('Mundo');

@@ -7,6 +7,7 @@ pub mod document;
 pub mod id;
 pub mod manuscript;
 pub mod project;
+pub mod relationship;
 pub mod search;
 pub mod session;
 pub mod settings;

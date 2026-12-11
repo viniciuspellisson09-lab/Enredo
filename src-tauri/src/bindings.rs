@@ -16,6 +16,11 @@ use author_core::domain::manuscript::{
     StructureProblem, StructureProblemKind, TrashItem, TrashKind, WritingProgress,
 };
 use author_core::domain::project::{ProjectDetails, ProjectSummary};
+use author_core::domain::relationship::{
+    AnchorKind, EntityRelationship, NewRelationship, NewRelationshipType, PointDetails,
+    RelatedEntity, RelationshipAnchor, RelationshipDetails, RelationshipDirection,
+    RelationshipPoint, RelationshipType, RelationshipTypeLabels,
+};
 use author_core::domain::search::{
     BookReplace, BookSearch, ReplacedText, SearchQuery, SearchSnippet, TextMatches,
 };
@@ -108,6 +113,18 @@ fn generate() -> String {
         EntitySheet::decl(&config),
         ChangeTarget::decl(&config),
         EntityChange::decl(&config),
+        RelationshipType::decl(&config),
+        NewRelationshipType::decl(&config),
+        RelationshipTypeLabels::decl(&config),
+        RelationshipDirection::decl(&config),
+        RelatedEntity::decl(&config),
+        AnchorKind::decl(&config),
+        RelationshipAnchor::decl(&config),
+        RelationshipPoint::decl(&config),
+        EntityRelationship::decl(&config),
+        NewRelationship::decl(&config),
+        RelationshipDetails::decl(&config),
+        PointDetails::decl(&config),
     ];
 
     let mut output = String::from(HEADER);

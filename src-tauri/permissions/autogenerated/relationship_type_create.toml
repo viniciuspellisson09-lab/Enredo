@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-relationship-type-create"
+description = "Enables the relationship_type_create command without any pre-configured scope."
+commands.allow = ["relationship_type_create"]
+
+[[permission]]
+identifier = "deny-relationship-type-create"
+description = "Denies the relationship_type_create command without any pre-configured scope."
+commands.deny = ["relationship_type_create"]

@@ -68,6 +68,16 @@ async function fillShortText(label: string, value: string): Promise<void> {
   await browser.keys('Tab');
 }
 
+/** Cria uma relação a partir da ficha aberta. */
+async function newRelationship(name: string, kind: string, other: string): Promise<void> {
+  await sheet(name).$('button*=Nova relação').click();
+  await dialog().waitForDisplayed();
+  await dialog().$('select[name="kind"]').selectByVisibleText(kind);
+  await dialog().$('select[name="other"]').selectByVisibleText(other);
+  await dialog().$('button=Criar relação').click();
+  await dialog().waitForExist({ reverse: true });
+}
+
 describe('personagens e mundo', () => {
   it('cria um projeto e mostra as seções dele na navegação', async () => {
     await $('button=Criar o primeiro projeto').click();
@@ -212,6 +222,55 @@ describe('personagens e mundo', () => {
     await createSheet('Gaivota');
   });
 
+  it('relaciona duas fichas, e a relação se lê de cada lado', async () => {
+    await projectNav().$('a=Personagens').click();
+    await createSheet('Bento Lima');
+    await $('main').$('button*=Inês Duarte').click();
+    await expect(sheet('Inês Duarte')).toBeDisplayed();
+
+    await newRelationship('Inês Duarte', 'Mentoria: orienta', 'Bento Lima');
+    await newRelationship('Inês Duarte', 'Pertence a: pertence a', 'Gaivota');
+    const list = $('ul[aria-label="Relações de Inês Duarte"]');
+    await expect(list).toHaveText(expect.stringContaining('orienta Bento Lima'));
+    await expect(list).toHaveText(expect.stringContaining('pertence a Gaivota'));
+
+    // Estado, intensidade e um momento na evolução.
+    await list.$('button[aria-label="Detalhes da relação com Bento Lima"]').click();
+    const state = list.$('input[aria-label="Estado atual"]');
+    await state.waitForDisplayed();
+    await state.setValue('Confiança cautelosa');
+    await browser.keys('Tab');
+    await list.$('select[aria-label="Intensidade"]').selectByVisibleText('Intensidade 3 de 5');
+    await list.$('button*=Acrescentar momento').click();
+    const note = list.$('textarea[aria-label="Nota do momento 1"]');
+    await note.waitForDisplayed();
+    await note.setValue('Ela o encontra no farol durante a tempestade.');
+    await browser.keys('Tab');
+    await expect(list.$('[role="img"][aria-label="Intensidade 3 de 5"]')).toBeDisplayed();
+    await captureBothThemes('fase2-relacoes');
+
+    // O filtro mostra só um tipo.
+    await $('select[aria-label="Filtrar relações por tipo"]').selectByVisibleText('Pertence a');
+    await expect(list).not.toHaveText(expect.stringContaining('Bento Lima'));
+    await $('select[aria-label="Filtrar relações por tipo"]').selectByVisibleText('Todos os tipos');
+
+    // Do lado de Bento, a mesma relação se lê ao contrário.
+    await list.$('a=Bento Lima').click();
+    await expect(sheet('Bento Lima')).toBeDisplayed();
+    await expect($('ul[aria-label="Relações de Bento Lima"]')).toHaveText(
+      expect.stringContaining('aprende com Inês Duarte'),
+    );
+
+    // Em Ajustes, o tipo usado conta as relações.
+    await projectNav().$('a=Ajustes').click();
+    const types = $('ul[aria-label="Tipos de relação"]');
+    await types.scrollIntoView();
+    await expect(
+      types.$('li[data-relationship-type-id="relationship-type-mentorship"]'),
+    ).toHaveText(expect.stringContaining('1 relação'));
+    await captureBothThemes('fase2-tipos-relacao');
+  });
+
   it('modelo, valor e categoria novos continuam depois de reabrir', async () => {
     await browser.reloadSession();
     await $('li[data-project-id] h3 a').click();
@@ -223,5 +282,16 @@ describe('personagens e mundo', () => {
     const categories = $('nav[aria-label="Categorias do mundo"]');
     await categories.$('button*=Navios').click();
     await expect($('main').$('button*=Gaivota')).toBeDisplayed();
+
+    // A relação, com estado e evolução, também continua.
+    await projectNav().$('a=Personagens').click();
+    await $('main').$('button*=Inês Duarte').click();
+    const list = $('ul[aria-label="Relações de Inês Duarte"]');
+    await list.$('button[aria-label="Detalhes da relação com Bento Lima"]').click();
+    // O estado na linha é truncado e o WebDriver do WebKit não devolve esse texto.
+    await expect(list.$('input[aria-label="Estado atual"]')).toHaveValue('Confiança cautelosa');
+    await expect(list.$('textarea[aria-label="Nota do momento 1"]')).toHaveValue(
+      'Ela o encontra no farol durante a tempestade.',
+    );
   });
 });

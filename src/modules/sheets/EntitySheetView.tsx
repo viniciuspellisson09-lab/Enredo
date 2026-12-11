@@ -29,6 +29,7 @@ import {
   useSetValue,
 } from './queries';
 import { quietControl } from './controls';
+import { RelationshipsSection } from './RelationshipsSection';
 import { useSetupMutation, useTemplates } from './setup-queries';
 import { SheetField, type SheetContext } from './SheetField';
 import { TemplatePickDialog } from './TemplatePickDialog';
@@ -384,6 +385,13 @@ export function EntitySheetView({
           ))}
         </section>
       ) : null}
+
+      <RelationshipsSection
+        sheet={sheet}
+        projectId={projectId}
+        categories={categories}
+        entities={entities}
+      />
 
       {sheet.outsideValues.length > 0 ? (
         <section aria-labelledby="fora-do-modelo" className="flex flex-col gap-2">

@@ -7,4 +7,4 @@ export const quietControl = [
 ].join(' ');
 
 /** O mesmo controle, para listas de escolha. */
-export const quietSelect = `${quietControl} enredo-select cursor-pointer`;
+export const quietSelect = `${quietControl} enredo-select cursor-pointer pr-7`;

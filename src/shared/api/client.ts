@@ -47,6 +47,14 @@ import type {
   NewField,
   Template,
   TemplateSummary,
+  EntityRelationship,
+  NewRelationship,
+  NewRelationshipType,
+  PointDetails,
+  RelationshipAnchor,
+  RelationshipDetails,
+  RelationshipType,
+  RelationshipTypeLabels,
 } from './bindings';
 
 /** Erro de um comando, com o código estável que a interface traduz. */
@@ -289,4 +297,48 @@ export const commands = {
   fieldMove: (projectId: string, id: string, sectionId: string, index: number) =>
     call<Template>('field_move', { projectId, id, sectionId, index }),
   fieldRemove: (projectId: string, id: string) => call<Template>('field_remove', { projectId, id }),
+
+  // Relações entre fichas (FASE 2, etapa 2.4). As mudanças devolvem a lista da ficha `entityId`.
+  relationshipTypesList: (projectId: string) =>
+    call<RelationshipType[]>('relationship_types_list', { projectId }),
+  relationshipTypeCreate: (projectId: string, relationshipType: NewRelationshipType) =>
+    call<RelationshipType>('relationship_type_create', { projectId, relationshipType }),
+  relationshipTypeUpdate: (projectId: string, id: string, labels: RelationshipTypeLabels) =>
+    call<RelationshipType>('relationship_type_update', { projectId, id, labels }),
+  relationshipTypeSetHidden: (projectId: string, id: string, hidden: boolean) =>
+    call<RelationshipType>('relationship_type_set_hidden', { projectId, id, hidden }),
+  relationshipTypeDelete: (projectId: string, id: string) =>
+    call<null>('relationship_type_delete', { projectId, id }),
+  entityRelationships: (projectId: string, entityId: string) =>
+    call<EntityRelationship[]>('entity_relationships', { projectId, entityId }),
+  relationshipCreate: (projectId: string, entityId: string, relationship: NewRelationship) =>
+    call<EntityRelationship[]>('relationship_create', { projectId, entityId, relationship }),
+  relationshipUpdate: (
+    projectId: string,
+    entityId: string,
+    id: string,
+    details: RelationshipDetails,
+  ) => call<EntityRelationship[]>('relationship_update', { projectId, entityId, id, details }),
+  relationshipDelete: (projectId: string, entityId: string, id: string) =>
+    call<EntityRelationship[]>('relationship_delete', { projectId, entityId, id }),
+  relationshipPointAdd: (
+    projectId: string,
+    entityId: string,
+    relationshipId: string,
+    point: PointDetails,
+  ) =>
+    call<EntityRelationship[]>('relationship_point_add', {
+      projectId,
+      entityId,
+      relationshipId,
+      point,
+    }),
+  relationshipPointUpdate: (projectId: string, entityId: string, id: string, point: PointDetails) =>
+    call<EntityRelationship[]>('relationship_point_update', { projectId, entityId, id, point }),
+  relationshipPointMove: (projectId: string, entityId: string, id: string, index: number) =>
+    call<EntityRelationship[]>('relationship_point_move', { projectId, entityId, id, index }),
+  relationshipPointRemove: (projectId: string, entityId: string, id: string) =>
+    call<EntityRelationship[]>('relationship_point_remove', { projectId, entityId, id }),
+  relationshipAnchors: (projectId: string) =>
+    call<RelationshipAnchor[]>('relationship_anchors', { projectId }),
 } as const;

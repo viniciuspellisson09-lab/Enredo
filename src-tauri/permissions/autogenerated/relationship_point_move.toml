@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-relationship-point-move"
+description = "Enables the relationship_point_move command without any pre-configured scope."
+commands.allow = ["relationship_point_move"]
+
+[[permission]]
+identifier = "deny-relationship-point-move"
+description = "Denies the relationship_point_move command without any pre-configured scope."
+commands.deny = ["relationship_point_move"]

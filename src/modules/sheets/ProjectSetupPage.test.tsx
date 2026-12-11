@@ -156,4 +156,114 @@ describe('Ajustes do projeto', () => {
     ).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Identidade' })).toBeInTheDocument();
   });
+
+  it('lista os tipos de relação prontos, com a leitura de cada lado', async () => {
+    start();
+
+    const list = await screen.findByRole('list', { name: 'Tipos de relação' });
+    expect(within(list).getAllByRole('listitem')).toHaveLength(14);
+    const mentorship = list.querySelector<HTMLElement>(
+      '[data-relationship-type-id="relationship-type-mentorship"]',
+    );
+    if (!mentorship) throw new Error('tipo Mentoria não encontrado');
+    expect(
+      within(mentorship).getByText('“orienta” · “aprende com” · nenhuma relação'),
+    ).toBeInTheDocument();
+    const friendship = list.querySelector<HTMLElement>(
+      '[data-relationship-type-id="relationship-type-friendship"]',
+    );
+    if (!friendship) throw new Error('tipo Amizade não encontrado');
+    expect(
+      within(friendship).getByText('“tem amizade com”, igual dos dois lados · nenhuma relação'),
+    ).toBeInTheDocument();
+  });
+
+  it('cria, edita, oculta e exclui um tipo de relação do autor', async () => {
+    const app = start();
+
+    await app.user.click(await screen.findByRole('button', { name: 'Novo tipo' }));
+    let dialog = await screen.findByRole('dialog', { name: 'Novo tipo de relação' });
+    await app.user.type(within(dialog).getByRole('textbox', { name: 'Nome' }), 'Dívida');
+    await app.user.click(
+      within(dialog).getByRole('checkbox', { name: /Lê-se diferente de cada lado/ }),
+    );
+    await app.user.type(
+      within(dialog).getByRole('textbox', { name: 'Como se lê a partir da primeira ficha' }),
+      'deve a',
+    );
+    await app.user.type(
+      within(dialog).getByRole('textbox', { name: 'Como se lê a partir da segunda ficha' }),
+      'cobra de',
+    );
+    expect(within(dialog).getByText('A deve a B · B cobra de A')).toBeInTheDocument();
+    await app.user.click(within(dialog).getByRole('button', { name: 'Criar' }));
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
+    expect(app.callsTo('relationship_type_create')[0]?.args).toMatchObject({
+      relationshipType: {
+        name: 'Dívida',
+        directed: true,
+        forwardLabel: 'deve a',
+        reverseLabel: 'cobra de',
+      },
+    });
+
+    const list = screen.getByRole('list', { name: 'Tipos de relação' });
+    const row = () => {
+      const found = within(list)
+        .getAllByRole('listitem')
+        .find((item) => within(item).queryByText('Dívida') !== null);
+      if (!found) throw new Error('tipo Dívida não encontrado');
+      return found;
+    };
+    await waitFor(() => {
+      expect(row()).toHaveTextContent('“deve a” · “cobra de”');
+    });
+
+    // Editar troca nomes e leituras, mas não a direção.
+    let menu = await openMenu(app, row(), 'Dívida');
+    await app.user.click(within(menu).getByRole('menuitem', { name: 'Editar…' }));
+    dialog = await screen.findByRole('dialog', { name: 'Editar “Dívida”' });
+    expect(
+      within(dialog).getByRole('checkbox', { name: /Lê-se diferente de cada lado/ }),
+    ).toBeDisabled();
+    const reverse = within(dialog).getByRole('textbox', {
+      name: 'Como se lê a partir da segunda ficha',
+    });
+    await app.user.clear(reverse);
+    await app.user.type(reverse, 'é credor de');
+    await app.user.click(within(dialog).getByRole('button', { name: 'Salvar' }));
+    await waitFor(() => {
+      expect(row()).toHaveTextContent('“deve a” · “é credor de”');
+    });
+
+    menu = await openMenu(app, row(), 'Dívida');
+    await app.user.click(within(menu).getByRole('menuitem', { name: 'Ocultar' }));
+    await waitFor(() => {
+      expect(within(row()).getByText('Oculta')).toBeInTheDocument();
+    });
+
+    menu = await openMenu(app, row(), 'Dívida');
+    await app.user.click(within(menu).getByRole('menuitem', { name: 'Excluir' }));
+    const confirm = await screen.findByRole('dialog', { name: 'Excluir o tipo “Dívida”?' });
+    await app.user.click(within(confirm).getByRole('button', { name: 'Excluir tipo' }));
+    await waitFor(() => {
+      expect(within(list).queryByText('Dívida')).not.toBeInTheDocument();
+    });
+    expect(app.callsTo('relationship_type_delete')).toHaveLength(1);
+  });
+
+  it('não oferece excluir os tipos prontos', async () => {
+    const app = start();
+
+    const list = await screen.findByRole('list', { name: 'Tipos de relação' });
+    const family = list.querySelector<HTMLElement>(
+      '[data-relationship-type-id="relationship-type-family"]',
+    );
+    if (!family) throw new Error('tipo Familiar não encontrado');
+    const menu = await openMenu(app, family, 'Familiar');
+    expect(within(menu).getByRole('menuitem', { name: 'Ocultar' })).toBeInTheDocument();
+    expect(within(menu).queryByRole('menuitem', { name: 'Excluir' })).not.toBeInTheDocument();
+  });
 });

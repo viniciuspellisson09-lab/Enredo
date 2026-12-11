@@ -105,6 +105,20 @@ const APP_COMMANDS: &[&str] = &[
     "field_move",
     "field_remove",
     "entity_change_template",
+    "relationship_types_list",
+    "relationship_type_create",
+    "relationship_type_update",
+    "relationship_type_set_hidden",
+    "relationship_type_delete",
+    "entity_relationships",
+    "relationship_create",
+    "relationship_update",
+    "relationship_delete",
+    "relationship_point_add",
+    "relationship_point_update",
+    "relationship_point_move",
+    "relationship_point_remove",
+    "relationship_anchors",
 ];
 
 fn main() {

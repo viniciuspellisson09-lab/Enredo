@@ -990,5 +990,7 @@ async fn sheet(conn: &mut SqliteConnection, id: &str) -> CoreResult<EntitySheet>
     })
 }
 
+mod relationships;
+
 #[cfg(test)]
 mod tests;

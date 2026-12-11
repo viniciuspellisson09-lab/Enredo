@@ -37,6 +37,8 @@ import { ErrorState, LoadingState } from '@/shared/ui/states';
 
 import { NameDialog } from './NameDialog';
 import { useCategories } from './queries';
+import { useRelationshipTypes } from './relationship-queries';
+import { RelationshipTypesSection } from './RelationshipTypesSection';
 import { useSetupMutation, useTemplates } from './setup-queries';
 import { TemplatePickDialog } from './TemplatePickDialog';
 
@@ -548,26 +550,28 @@ function TemplatesSection({
   );
 }
 
-/** Ajustes do projeto: categorias e modelos das fichas. */
+/** Ajustes do projeto: categorias, modelos e tipos de relação. */
 export function ProjectSetupPage() {
   const { t } = useTranslation();
   const { projectId } = useParams({ from: '/projects/$projectId' });
   const categories = useCategories(projectId);
   const templates = useTemplates(projectId);
+  const relationshipTypes = useRelationshipTypes(projectId);
 
   return (
     <Page>
       <PageHeader title={t('setup.title')} description={t('setup.description')} />
-      {categories.isError || templates.isError ? (
+      {categories.isError || templates.isError || relationshipTypes.isError ? (
         <ErrorState
-          error={categories.error ?? templates.error}
+          error={categories.error ?? templates.error ?? relationshipTypes.error}
           title={t('setup.loadError')}
           onRetry={() => {
             void categories.refetch();
             void templates.refetch();
+            void relationshipTypes.refetch();
           }}
         />
-      ) : !categories.data || !templates.data ? (
+      ) : !categories.data || !templates.data || !relationshipTypes.data ? (
         <LoadingState label={t('setup.loading')} />
       ) : (
         <>
@@ -581,6 +585,7 @@ export function ProjectSetupPage() {
             categories={categories.data}
             templates={templates.data}
           />
+          <RelationshipTypesSection projectId={projectId} types={relationshipTypes.data} />
         </>
       )}
     </Page>

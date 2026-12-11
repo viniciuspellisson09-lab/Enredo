@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-relationship-point-remove"
+description = "Enables the relationship_point_remove command without any pre-configured scope."
+commands.allow = ["relationship_point_remove"]
+
+[[permission]]
+identifier = "deny-relationship-point-remove"
+description = "Denies the relationship_point_remove command without any pre-configured scope."
+commands.deny = ["relationship_point_remove"]

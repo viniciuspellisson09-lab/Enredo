@@ -103,6 +103,20 @@
     "allow-field-update",
     "allow-field-move",
     "allow-field-remove",
-    "allow-entity-change-template"
+    "allow-entity-change-template",
+    "allow-relationship-types-list",
+    "allow-relationship-type-create",
+    "allow-relationship-type-update",
+    "allow-relationship-type-set-hidden",
+    "allow-relationship-type-delete",
+    "allow-entity-relationships",
+    "allow-relationship-create",
+    "allow-relationship-update",
+    "allow-relationship-delete",
+    "allow-relationship-point-add",
+    "allow-relationship-point-update",
+    "allow-relationship-point-move",
+    "allow-relationship-point-remove",
+    "allow-relationship-anchors"
   ]
 }

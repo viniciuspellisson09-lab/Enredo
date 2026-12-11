@@ -60,6 +60,18 @@ export type {
   TemplateField,
   TemplateSection,
   TemplateSummary,
+  AnchorKind,
+  EntityRelationship,
+  NewRelationship,
+  NewRelationshipType,
+  PointDetails,
+  RelatedEntity,
+  RelationshipAnchor,
+  RelationshipDetails,
+  RelationshipDirection,
+  RelationshipPoint,
+  RelationshipType,
+  RelationshipTypeLabels,
 } from './bindings';
 export { useBootstrap } from './hooks';
 export { onCloseRequested } from './lifecycle';

@@ -365,3 +365,83 @@ fieldLabel: string | null,
  * Nulo quando estava vazio.
  */
 oldValue: unknown, newValue: unknown, changedAt: string, };
+
+export type RelationshipType = { id: string, name: string, 
+/**
+ * Chave dos tipos prontos (`friendship`, `mentorship`…); nula nos do autor.
+ */
+builtInKey: string | null, 
+/**
+ * Tipos com direção se leem diferente de cada lado. Não muda depois de criado.
+ */
+directed: boolean, 
+/**
+ * Como a relação se lê a partir da primeira ficha.
+ */
+forwardLabel: string, 
+/**
+ * Como se lê a partir da segunda; só nos tipos com direção.
+ */
+reverseLabel: string | null, position: number, 
+/**
+ * Oculto na hora de criar relações; as que já existem continuam.
+ */
+hidden: boolean, 
+/**
+ * Relações entre fichas fora da lixeira.
+ */
+relationshipCount: number, };
+
+export type NewRelationshipType = { name: string, directed: boolean, forwardLabel: string, 
+/**
+ * Obrigatório nos tipos com direção; ignorado nos outros.
+ */
+reverseLabel: string | null, };
+
+export type RelationshipTypeLabels = { name: string, forwardLabel: string, reverseLabel: string | null, };
+
+export type RelationshipDirection = "outgoing" | "incoming";
+
+export type RelatedEntity = { id: string, name: string, categoryId: string, };
+
+export type AnchorKind = "event" | "node";
+
+export type RelationshipAnchor = { kind: AnchorKind, id: string, 
+/**
+ * Nome do acontecimento ou título do item (pode ser vazio).
+ */
+label: string, 
+/**
+ * Onde o marco está: o nome da categoria ou o título do livro.
+ */
+group: string, 
+/**
+ * Só nos itens do manuscrito.
+ */
+nodeKind: NodeKind | null, };
+
+export type RelationshipPoint = { id: string, 
+/**
+ * Nulo quando o ponto não tem marco ou o marco foi apagado de vez.
+ */
+anchor: RelationshipAnchor | null, state: string, intensity: number | null, note: string, };
+
+export type EntityRelationship = { id: string, typeId: string, direction: RelationshipDirection, other: RelatedEntity, description: string, history: string, intensity: number | null, state: string, points: Array<RelationshipPoint>, updatedAt: string, };
+
+export type NewRelationship = { typeId: string, 
+/**
+ * Primeira ficha (lê a frase de ida).
+ */
+sourceId: string, 
+/**
+ * Segunda ficha.
+ */
+targetId: string, state: string, intensity: number | null, };
+
+export type RelationshipDetails = { description: string, history: string, intensity: number | null, state: string, };
+
+export type PointDetails = { 
+/**
+ * Um acontecimento ou um item do manuscrito, nunca os dois.
+ */
+eventId: string | null, nodeId: string | null, state: string, intensity: number | null, note: string, };
