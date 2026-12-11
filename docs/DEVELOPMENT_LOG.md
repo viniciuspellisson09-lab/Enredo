@@ -950,7 +950,7 @@ seção "Aparece em" na ficha.
 | `pnpm format:check`, `lint`, `typecheck`                               | Linux  | Passaram                          |
 | `pnpm test`                                                            | Linux  | 342 passaram (9 novos)            |
 | E2E (`search-scenes.e2e.ts` novo; acessibilidade da busca e do painel) | Linux  | Passaram (14 roteiros, 82 testes) |
-| CI em Linux e Windows                                                  | GitHub | A conferir                        |
+| CI em Linux e Windows                                                  | GitHub | Verde (run 48835529222)           |
 
 **Problemas conhecidos.** A busca procura palavras, não trechos exatos entre aspas, e não
 destaca o achado dentro do editor ao abrir o texto. Sugestões de fichas vêm do texto salvo (o que
