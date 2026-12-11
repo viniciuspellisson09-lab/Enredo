@@ -8,6 +8,7 @@ import { EventSection } from '@/modules/timeline/EventSection';
 import { useCalendars } from '@/modules/timeline/queries';
 import type { Category, EntitySheet, EntitySummary, TemplateSection } from '@/shared/api';
 import { AppError, commands } from '@/shared/api';
+import { useAfterFirstFrame } from '@/shared/lib/after-first-frame';
 import { cn } from '@/shared/lib/utils';
 import { Button } from '@/shared/ui/button';
 import {
@@ -45,6 +46,10 @@ import { useValueText } from './value-text';
 import { valueOf } from './values';
 
 /** Lê a mensagem de erro de uma gravação. */
+
+/** Seções desenhadas junto com o topo da ficha; as demais vêm no quadro seguinte. */
+const FIRST_SECTIONS = 2;
+
 function useErrorText() {
   const { t } = useTranslation();
   return (cause: unknown) =>
@@ -375,6 +380,8 @@ export function EntitySheetView({
     categories,
     calendars,
   };
+  // O topo da ficha aparece de saída; as outras seções, logo depois.
+  const rest = useAfterFirstFrame();
   const visible = sheet.template.sections.filter(
     (section) => !section.hidden && !sheet.hiddenSections.includes(section.id),
   );
@@ -493,7 +500,7 @@ export function EntitySheetView({
         />
       ) : null}
 
-      {visible.map((section) => (
+      {(rest ? visible : visible.slice(0, FIRST_SECTIONS)).map((section) => (
         <SectionBlock
           key={section.id}
           section={section}
@@ -503,7 +510,7 @@ export function EntitySheetView({
         />
       ))}
 
-      {hiddenHere.length > 0 ? (
+      {rest && hiddenHere.length > 0 ? (
         <section
           aria-label={t('sheets.hiddenSections')}
           className="flex flex-wrap items-baseline gap-x-3 gap-y-1 text-[0.8125rem]"
@@ -525,20 +532,22 @@ export function EntitySheetView({
         </section>
       ) : null}
 
-      <RelationshipsSection
-        sheet={sheet}
-        projectId={projectId}
-        categories={categories}
-        entities={entities}
-      />
+      {rest ? (
+        <RelationshipsSection
+          sheet={sheet}
+          projectId={projectId}
+          categories={categories}
+          entities={entities}
+        />
+      ) : null}
 
-      {category?.builtInKey === 'event' ? null : (
+      {!rest || category?.builtInKey === 'event' ? null : (
         <AppearancesSection sheet={sheet} projectId={projectId} />
       )}
 
-      <AttachmentsSection sheet={sheet} projectId={projectId} />
+      {rest ? <AttachmentsSection sheet={sheet} projectId={projectId} /> : null}
 
-      {sheet.outsideValues.length > 0 ? (
+      {rest && sheet.outsideValues.length > 0 ? (
         <section aria-labelledby="fora-do-modelo" className="flex flex-col gap-2">
           <div className="border-b border-foreground/80 pb-1.5">
             <h3

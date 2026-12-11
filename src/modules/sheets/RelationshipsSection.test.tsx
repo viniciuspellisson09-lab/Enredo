@@ -26,7 +26,7 @@ type App = ReturnType<typeof start>;
 
 async function relationsOf(name: string) {
   const sheet = await screen.findByRole('article', { name });
-  return within(sheet).getByRole('region', { name: /^Relações/ });
+  return within(sheet).findByRole('region', { name: /^Relações/ });
 }
 
 async function relate(app: App, name: string, kind: string, other: string, state = '') {
@@ -65,7 +65,7 @@ describe('Relações da ficha', () => {
     const app = start();
 
     const section = await relationsOf('Inês');
-    expect(within(section).getByText(/Nenhuma relação ainda\./)).toBeInTheDocument();
+    expect(await within(section).findByText(/Nenhuma relação ainda\./)).toBeInTheDocument();
     await app.user.click(within(section).getByRole('button', { name: 'Nova relação' }));
     const dialog = await screen.findByRole('dialog', { name: 'Nova relação' });
     await app.user.selectOptions(

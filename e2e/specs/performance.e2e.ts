@@ -152,7 +152,9 @@ async function measure(name: string, goal: number, act: () => Promise<number>): 
 const pad = (number: number) => String(number).padStart(4, '0');
 
 describe('desempenho na tela: mundo grande', () => {
-  it('prepara 1.000 personagens e 2.000 acontecimentos datados', async () => {
+  it('prepara 1.000 personagens e 2.000 acontecimentos datados', async function () {
+    // No Windows do CI, criar 3.000 fichas pelos comandos passou de 60 s.
+    this.timeout(300_000);
     await $('a=Biblioteca').click();
     await $('main').$('button*=Novo projeto').click();
     await submitDialog({ name: 'Mundo sintético' });

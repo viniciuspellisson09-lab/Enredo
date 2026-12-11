@@ -967,7 +967,7 @@ tela com o build de depuração):
 
 | Medição                                             | Núcleo    | Tela                              | Meta     |
 | --------------------------------------------------- | --------- | --------------------------------- | -------- |
-| Abrir ficha (ficha, relações, "Aparece em")         | 3,4 ms    | 81 ms                             | 150 ms   |
+| Abrir ficha (ficha, relações, "Aparece em")         | 3,4 ms    | 62 ms                             | 150 ms   |
 | Listar 1.000 fichas com filtro                      | 15 ms     | 15 ms                             | 200 ms   |
 | Cronologia com 2.000 acontecimentos                 | 25 ms     | 26 ms (lista completa: 498 ms)    | 300 ms   |
 | Busca de um nome / de um começo de palavra comum    | 1 / 46 ms | 155 ms (com a pausa de digitação) | 300 ms   |
@@ -989,7 +989,12 @@ mediu 567 ms numa máquina mais lenta. Agora a Cronologia desenha os 100 primeir
 resto logo depois do primeiro quadro pintado, com linhas memorizadas e `content-visibility:
 auto` (o navegador pula o desenho do que está fora da tela). A medição passou a contar a
 primeira tela (meta de 300 ms) e registra a lista completa à parte (meta de 2 s): 26 ms e
-498 ms no Linux, já contando o cálculo do layout que a medição antiga deixava de fora.
+498 ms no Linux, já contando o cálculo do layout que a medição antiga deixava de fora. (4) Na
+3ª rodada (48864542478), abrir uma ficha levou 170 ms numa máquina lenta do CI Linux (meta de
+150). O tempo estava no desenho da ficha rica, não no banco: a ficha agora desenha o topo e as
+duas primeiras seções de saída e o resto no quadro seguinte, e a lista de fichas só redesenha a
+linha que muda (78 para 62 ms no Linux). A montagem do mundo sintético no E2E ganhou 5 minutos
+de prazo, porque no Windows do CI passou de 60 s.
 
 **Segurança.** Revisados os comandos da fase: todos recebem ids, conferidos no banco do projeto
 aberto; nenhum recebe caminho. Documentos abrem fora do Enredo só se forem do grupo documento e

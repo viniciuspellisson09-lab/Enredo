@@ -127,7 +127,7 @@ describe('Editor de modelo', () => {
     });
 
     const sheet = await openSheet(app);
-    const outside = within(sheet).getByRole('region', { name: 'Fora do modelo' });
+    const outside = await within(sheet).findByRole('region', { name: 'Fora do modelo' });
     expect(within(outside).getByText('Nome completo')).toBeInTheDocument();
     expect(within(outside).getByText('Inês Maria')).toBeInTheDocument();
   });

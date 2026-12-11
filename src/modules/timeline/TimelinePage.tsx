@@ -1,6 +1,6 @@
 import { useNavigate, useParams, useRouter } from '@tanstack/react-router';
 import { ChevronDown, ChevronUp, MoreHorizontal, Pencil, Plus, Trash2 } from 'lucide-react';
-import { memo, useEffect, useMemo, useState, type SyntheticEvent } from 'react';
+import { memo, useMemo, useState, type SyntheticEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { NameDialog } from '@/modules/sheets/NameDialog';
@@ -16,6 +16,7 @@ import {
   type TimelineEvent,
   type TimelineWarning,
 } from '@/shared/api';
+import { useAfterFirstFrame } from '@/shared/lib/after-first-frame';
 import { cn } from '@/shared/lib/utils';
 import { Button } from '@/shared/ui/button';
 import { ConfirmDialog } from '@/shared/ui/confirm-dialog';
@@ -198,29 +199,10 @@ function EventEntry({
 
 /**
  * Momentos desenhados de saída; os demais entram logo depois do primeiro
- * quadro pintado. Com milhares de acontecimentos, a primeira tela aparece sem
- * esperar a lista inteira (no WebView2, desenhar 2.000 de uma vez passava de
- * 300 ms).
+ * quadro pintado (no WebView2, desenhar 2.000 acontecimentos de uma vez
+ * passava de 300 ms).
  */
 const FIRST_SLOTS = 100;
-
-function useGrowingCount(total: number): number {
-  const [shown, setShown] = useState(FIRST_SLOTS);
-  useEffect(() => {
-    if (shown >= total) return;
-    let timer = 0;
-    const frame = window.requestAnimationFrame(() => {
-      timer = window.setTimeout(() => {
-        setShown(Number.POSITIVE_INFINITY);
-      }, 0);
-    });
-    return () => {
-      window.cancelAnimationFrame(frame);
-      window.clearTimeout(timer);
-    };
-  }, [shown, total]);
-  return Math.min(shown, total);
-}
 
 interface Slot {
   key: string;
@@ -264,10 +246,10 @@ function DatedList({
     [periods, events],
   );
   const slots = useMemo(() => slotsOf(events, used), [events, used]);
-  const shown = useGrowingCount(slots.length);
+  const all = useAfterFirstFrame();
   return (
     <ol aria-label={t('timeline.listLabel')} className="flex flex-col">
-      {slots.slice(0, shown).map((slot) => (
+      {(all ? slots : slots.slice(0, FIRST_SLOTS)).map((slot) => (
         <SlotRow
           key={slot.key}
           slot={slot}

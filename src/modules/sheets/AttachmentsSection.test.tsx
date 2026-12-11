@@ -64,7 +64,7 @@ describe('Imagem, tags, notas e arquivos da ficha', () => {
   it('cria uma nota ligada à ficha e abre a nota', async () => {
     const app = start();
     const sheet = await screen.findByRole('article', { name: 'Inês' });
-    const section = within(sheet).getByRole('region', { name: 'Notas e arquivos' });
+    const section = await within(sheet).findByRole('region', { name: 'Notas e arquivos' });
     expect(within(section).getByText('Nenhuma nota ligada a esta ficha.')).toBeInTheDocument();
 
     await app.user.click(within(section).getByRole('button', { name: 'Nova nota' }));
@@ -87,7 +87,7 @@ describe('Imagem, tags, notas e arquivos da ficha', () => {
     app.sheets.library.seedNote({ title: 'Família', category: '' });
     app.sheets.library.seedAsset({ name: 'carta.pdf', group: 'document' });
     const sheet = await screen.findByRole('article', { name: 'Inês' });
-    const section = within(sheet).getByRole('region', { name: 'Notas e arquivos' });
+    const section = await within(sheet).findByRole('region', { name: 'Notas e arquivos' });
 
     await app.user.selectOptions(
       await within(section).findByRole('combobox', { name: 'Ligar uma nota existente…' }),

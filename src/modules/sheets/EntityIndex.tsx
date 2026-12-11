@@ -1,5 +1,5 @@
 import { Plus } from 'lucide-react';
-import { useState, type ReactNode } from 'react';
+import { memo, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import type { EntitySheet, EntitySummary } from '@/shared/api';
@@ -60,9 +60,49 @@ function CreateEntityForm({
 }
 
 /**
+ * Uma ficha da lista. Só redesenha quando a ficha ou a seleção mudam: abrir
+ * uma ficha numa lista de 1.000 não redesenha as outras 999.
+ */
+const EntityRow = memo(
+  function EntityRow({
+    entity,
+    selected,
+    onSelect,
+    renderItem,
+  }: {
+    entity: EntitySummary;
+    selected: boolean;
+    onSelect: (id: string) => void;
+    renderItem: (entity: EntitySummary) => ReactNode;
+  }) {
+    return (
+      <li className="[contain-intrinsic-size:auto_3.5rem] [content-visibility:auto]">
+        <button
+          type="button"
+          aria-current={selected ? 'true' : undefined}
+          className={cn(
+            'relative flex w-full flex-col items-start gap-0.5 px-4 py-2 text-left outline-none',
+            'transition-colors hover:bg-accent/60 focus-visible:bg-accent',
+            selected &&
+              'bg-accent before:absolute before:inset-y-1 before:left-0 before:w-0.5 before:bg-primary',
+          )}
+          onClick={() => {
+            onSelect(entity.id);
+          }}
+        >
+          {renderItem(entity)}
+        </button>
+      </li>
+    );
+  },
+  (before, after) => before.entity === after.entity && before.selected === after.selected,
+);
+
+/**
  * Coluna com as fichas de uma categoria: filtro, "Nova ficha" e a lista.
  * `renderItem` decide como cada ficha aparece (o elenco mostra apelidos e
- * resumo; o atlas, só o nome e o resumo curto).
+ * resumo; o atlas, só o nome e o resumo curto) e deve depender só da ficha
+ * recebida, porque as linhas não redesenham quando ele muda.
  */
 export function EntityIndex({
   projectId,
@@ -92,6 +132,14 @@ export function EntityIndex({
   const [creating, setCreating] = useState(false);
   const shown = entities.filter((entity) => matchesFilter(entity, filter));
   const listId = `lista-${categoryId}`;
+  // As linhas guardam um `onSelect` fixo que chama sempre o mais recente.
+  const latestSelect = useRef(onSelect);
+  useEffect(() => {
+    latestSelect.current = onSelect;
+  });
+  const selectRow = useCallback((id: string) => {
+    latestSelect.current(id);
+  }, []);
 
   return (
     <div className={cn('flex min-h-0 flex-col', className)}>
@@ -156,28 +204,15 @@ export function EntityIndex({
           </p>
         ) : (
           <ul aria-labelledby={`${listId}-titulo`} className="flex flex-col py-1">
-            {shown.map((entity) => {
-              const selected = entity.id === selectedId;
-              return (
-                <li key={entity.id}>
-                  <button
-                    type="button"
-                    aria-current={selected ? 'true' : undefined}
-                    className={cn(
-                      'relative flex w-full flex-col items-start gap-0.5 px-4 py-2 text-left outline-none',
-                      'transition-colors hover:bg-accent/60 focus-visible:bg-accent',
-                      selected &&
-                        'bg-accent before:absolute before:inset-y-1 before:left-0 before:w-0.5 before:bg-primary',
-                    )}
-                    onClick={() => {
-                      onSelect(entity.id);
-                    }}
-                  >
-                    {renderItem(entity)}
-                  </button>
-                </li>
-              );
-            })}
+            {shown.map((entity) => (
+              <EntityRow
+                key={entity.id}
+                entity={entity}
+                selected={entity.id === selectedId}
+                onSelect={selectRow}
+                renderItem={renderItem}
+              />
+            ))}
           </ul>
         )}
       </div>
