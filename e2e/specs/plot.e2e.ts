@@ -332,7 +332,9 @@ describe('linhas de enredo, Storyboard e quadros', () => {
   });
 
   it('um cartão vira cena no manuscrito', async () => {
-    await card('O testamento').$('[data-card-main]').click();
+    const main = card('O testamento').$('[data-card-main]');
+    await main.scrollIntoView({ block: 'center', inline: 'center' });
+    await main.click();
     const panel = $('aside[aria-labelledby="cartao-titulo"]');
     await panel.waitForDisplayed();
     await panel

@@ -1118,3 +1118,8 @@ nome das faixas fica preso à esquerda. Controles silenciosos desligados ficam e
 
 **Problemas conhecidos.** Com o painel do cartão aberto, em telas de 1280 px cabem cerca de duas
 colunas; a grade rola para o lado. Conferência manual pendente: arrastar cartões no Windows.
+
+**Correção no 1º CI da 3.3 (run 48896757613).** No Windows o painel do cartão deixa a grade
+estreita; ao rolar até um cartão, ele ficava sob o nome da faixa preso à esquerda e o clique ia para
+o nome. A área que rola agora reserva a largura dessa coluna (`scroll-padding-left`), então rolar
+pelo teclado ou pelo clique não esconde mais o cartão. O E2E centraliza o cartão antes de clicar.

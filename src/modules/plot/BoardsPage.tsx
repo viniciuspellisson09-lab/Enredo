@@ -692,7 +692,7 @@ function BoardView({
           }}
         >
           {/* Só a grade rola para o lado; o nome das faixas fica preso à esquerda. */}
-          <div className="max-w-full overflow-x-auto pb-1">
+          <div className="max-w-full scroll-pl-40 overflow-x-auto pb-1">
             <div
               ref={gridRef}
               role="grid"
