@@ -259,13 +259,13 @@ no branch `fase-2/mundo`.
 
 ### Etapa 2.3: verificação
 
-| Item                                                                               | Verificação                                 | Resultado      |
-| ---------------------------------------------------------------------------------- | ------------------------------------------- | -------------- |
-| Criar, renomear, ocultar, ordenar e excluir categorias (só as do autor, vazias)    | Testes de interface; E2E                    | Passou (Linux) |
-| Criar, duplicar e renomear modelos; trocar o modelo de uma categoria               | Testes de interface                         | Passou (Linux) |
-| Acrescentar, renomear, mover, ocultar e remover seções e campos; opções de escolha | Testes de interface; E2E                    | Passou (Linux) |
-| Campo novo aparece na ficha e o valor volta depois de reabrir                      | E2E `sheets.e2e.ts`                         | Passou (Linux) |
-| Remover campo ou trocar o modelo da ficha guarda os valores em "Fora do modelo"    | Testes de interface; testes do núcleo (2.1) | Passou (Linux) |
-| Mais de uma categoria de personagens; aviso quando todas estão ocultas             | Testes de interface                         | Passou (Linux) |
-| Ajustes e editor de modelo sem violações WCAG 2.1 A e AA nos dois temas            | Auditoria axe-core                          | Passou (Linux) |
-| CI em Linux e Windows; instalador                                                  | GitHub Actions                              | Pendente       |
+| Item                                                                               | Verificação                                 | Resultado                |
+| ---------------------------------------------------------------------------------- | ------------------------------------------- | ------------------------ |
+| Criar, renomear, ocultar, ordenar e excluir categorias (só as do autor, vazias)    | Testes de interface; E2E                    | Passou (Linux)           |
+| Criar, duplicar e renomear modelos; trocar o modelo de uma categoria               | Testes de interface                         | Passou (Linux)           |
+| Acrescentar, renomear, mover, ocultar e remover seções e campos; opções de escolha | Testes de interface; E2E                    | Passou (Linux)           |
+| Campo novo aparece na ficha e o valor volta depois de reabrir                      | E2E `sheets.e2e.ts`                         | Passou (Linux)           |
+| Remover campo ou trocar o modelo da ficha guarda os valores em "Fora do modelo"    | Testes de interface; testes do núcleo (2.1) | Passou (Linux)           |
+| Mais de uma categoria de personagens; aviso quando todas estão ocultas             | Testes de interface                         | Passou (Linux)           |
+| Ajustes e editor de modelo sem violações WCAG 2.1 A e AA nos dois temas            | Auditoria axe-core                          | Passou (Linux)           |
+| CI em Linux e Windows; instalador                                                  | GitHub Actions                              | Passou (run 48698245560) |

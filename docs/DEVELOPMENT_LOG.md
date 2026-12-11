@@ -818,15 +818,17 @@ nas referências). Na ficha: "Editar o modelo", "Trocar de modelo…" e "Criar m
 ficha…". Personagens com abas quando há mais de uma categoria; Personagens e Mundo com aviso e
 link quando todas as categorias estão ocultas. O fake de testes ganhou as mesmas regras.
 
-| Verificação                                                                         | Onde   | Resultado                |
-| ----------------------------------------------------------------------------------- | ------ | ------------------------ |
-| `cargo test --workspace`                                                            | Linux  | Passaram (197 do núcleo) |
-| clippy (workspace e `x86_64-pc-windows-gnu`)                                        | Linux  | Sem avisos               |
-| `cargo fmt`, `cargo deny check`                                                     | Linux  | Passaram                 |
-| `pnpm format:check`, `lint`, `typecheck`                                            | Linux  | Passaram                 |
-| `pnpm test`                                                                         | Linux  | 300 passaram (14 novos)  |
-| E2E (inclui ajustes, campo novo gravado e reaberto, acessibilidade das telas novas) | Linux  | Passaram                 |
-| CI em Linux e Windows                                                               | GitHub | Pendente                 |
+| Verificação                                                                         | Onde   | Resultado                                            |
+| ----------------------------------------------------------------------------------- | ------ | ---------------------------------------------------- |
+| `cargo test --workspace`                                                            | Linux  | Passaram (197 do núcleo)                             |
+| clippy (workspace e `x86_64-pc-windows-gnu`)                                        | Linux  | Sem avisos                                           |
+| `cargo fmt`, `cargo deny check`                                                     | Linux  | Passaram                                             |
+| `pnpm format:check`, `lint`, `typecheck`                                            | Linux  | Passaram                                             |
+| `pnpm test`                                                                         | Linux  | 300 passaram (14 novos)                              |
+| E2E (inclui ajustes, campo novo gravado e reaberto, acessibilidade das telas novas) | Linux  | Passaram                                             |
+| CI em Linux e Windows                                                               | GitHub | Passou (run 48698245560; 11 roteiros E2E no Windows) |
 
 **Problemas conhecidos.** Os mesmos da 2.2. Mover campos e seções é por botões (subir, descer,
-mover para outra seção), sem arrastar.
+mover para outra seção), sem arrastar. A 1ª rodada do CI (48695440488) falhou só no Windows: o
+roteiro guardava o id do campo antes de a ficha ser montada de novo depois de gravar; o roteiro
+agora acha o campo a cada tentativa. Instalador do CI: artefato de 5.700.301 bytes.
