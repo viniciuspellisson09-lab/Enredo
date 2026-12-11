@@ -910,7 +910,7 @@ fichas e notas), seção "Notas e arquivos" na ficha, notas e arquivos na Lixeir
 | `pnpm format:check`, `lint`, `typecheck`                            | Linux  | Passaram                 |
 | `pnpm test`                                                         | Linux  | 331 passaram (13 novos)  |
 | E2E (`notes-files.e2e.ts` novo; acessibilidade de Notas e Arquivos) | Linux  | E2E_RESULT               |
-| CI em Linux e Windows                                               | GitHub | A conferir               |
+| CI em Linux e Windows                                               | GitHub | Passou (run 48807877395) |
 
 **Problemas conhecidos.** O E2E não usa o seletor nativo de arquivos (usa a pasta de
 `ENREDO_E2E_IMPORT_DIR`); escolher arquivos no seletor do Windows fica para a conferência manual,
