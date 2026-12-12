@@ -1087,7 +1087,7 @@ Planejamento no painel "Nesta cena"; Enredo na Lixeira. Oito tons novos em `glob
 | `pnpm test`                                  | Linux  | 387 passaram (45 novos, com tons) |
 | E2E `plot.e2e.ts` (novo) e acessibilidade    | Linux  | Passaram                          |
 | E2E (todos os roteiros)                      | Linux  | Passaram (15 roteiros)            |
-| CI em Linux e Windows                        | GitHub | A conferir                        |
+| CI em Linux e Windows                        | GitHub | Verde (run 48892987450)           |
 
 **Problemas conhecidos.** O Storyboard mostra um livro por vez. Capítulos sem cenas aparecem como
 faixa com o texto próprio, sem ficha de cena (o planejamento é das cenas).
@@ -1182,7 +1182,7 @@ posições; traz `d3-dispatch`, `d3-quadtree` e `d3-timer` (ISC). Nenhum serviç
 | `pnpm test`                                  | Linux  | 421 passaram (16 novos, com o desenho determinístico)     |
 | E2E `sheets.e2e.ts` (1 roteiro novo) e axe   | Linux  | Passaram; teclado, mapa salvo após reabrir, 960 × 640     |
 | E2E (todos os roteiros)                      | Linux  | Passaram (15 roteiros)                                    |
-| CI em Linux e Windows                        | GitHub | A conferir                                                |
+| CI em Linux e Windows                        | GitHub | Verde (run 48964332261)                                   |
 
 **Ajustes.** A migração `0019` ficou só com os mapas salvos; vistas da Cronologia e conflitos
 ignorados vão para a 3.6 (ver `DECISIONS.md`). A captura de tela mostrou dois problemas,
