@@ -13,6 +13,7 @@ pub mod plot;
 pub mod project;
 pub mod project_search;
 pub mod relationship;
+pub mod relationship_map;
 pub mod search;
 pub mod session;
 pub mod settings;

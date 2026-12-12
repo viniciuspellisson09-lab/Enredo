@@ -42,6 +42,9 @@ use author_core::domain::relationship::{
     RelatedEntity, RelationshipAnchor, RelationshipDetails, RelationshipDirection,
     RelationshipPoint, RelationshipType, RelationshipTypeLabels,
 };
+use author_core::domain::relationship_map::{
+    MapChapter, MapEdge, MapNode, MapPin, MapQuery, RelationshipGraph, SavedMap, SavedMapSummary,
+};
 use author_core::domain::search::{
     BookReplace, BookSearch, ReplacedText, SearchQuery, SearchSnippet, TextMatches,
 };
@@ -148,6 +151,14 @@ fn generate() -> String {
         RelationshipPoint::decl(&config),
         EntityRelationship::decl(&config),
         NewRelationship::decl(&config),
+        MapQuery::decl(&config),
+        MapNode::decl(&config),
+        MapEdge::decl(&config),
+        MapChapter::decl(&config),
+        RelationshipGraph::decl(&config),
+        MapPin::decl(&config),
+        SavedMapSummary::decl(&config),
+        SavedMap::decl(&config),
         RelationshipDetails::decl(&config),
         PointDetails::decl(&config),
         CalendarMonth::decl(&config),

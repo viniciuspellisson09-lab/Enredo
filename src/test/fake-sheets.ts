@@ -27,6 +27,7 @@ import type {
 } from '@/shared/api';
 
 import { FakeNotesFiles } from './fake-notes-files';
+import { FakeRelationshipMap } from './fake-relationship-map';
 import { FakeTimeline } from './fake-timeline';
 
 function fail(code: CommandError['code'], message: string): never {
@@ -263,6 +264,34 @@ export class FakeSheets {
     },
     '2026-12-11T12:00:00.000Z',
   );
+  /** Mapa de relações e mapas salvos (etapa 3.5). */
+  map = new FakeRelationshipMap('2026-12-12T12:00:00.000Z', {
+    liveEntities: () =>
+      this.liveEntities().map(({ sheet }) => ({
+        id: sheet.id,
+        name: sheet.name,
+        categoryId: sheet.categoryId,
+      })),
+    relationships: () =>
+      this.relationships
+        .filter((r) => this.isLive(r.sourceId) && this.isLive(r.targetId))
+        .map((r) => ({
+          id: r.id,
+          typeId: r.typeId,
+          sourceId: r.sourceId,
+          targetId: r.targetId,
+          state: r.details.state,
+          intensity: r.details.intensity,
+          points: r.points.map(({ details }) => ({
+            nodeId: details.nodeId,
+            state: details.state,
+            intensity: details.intensity,
+          })),
+        })),
+    categoryExists: (id) => this.categories.some((category) => category.id === id),
+    typeExists: (id) => this.relationshipTypes.some((type) => type.id === id),
+    nodeAnchors: () => this.nodeAnchors,
+  });
   private created = 0;
   private readonly now: string;
 
@@ -829,6 +858,9 @@ export class FakeSheets {
       case 'relationship_anchors':
         return [...this.eventAnchors(), ...this.nodeAnchors];
       default: {
+        if (command.startsWith('relationship_map') || command === 'relationship_graph') {
+          return this.map.handle(command, args);
+        }
         const fromTimeline = this.timeline.handle(command, args);
         return fromTimeline === undefined ? this.library.handle(command, args) : fromTimeline;
       }

@@ -1157,3 +1157,40 @@ mínima de 44 rem). A meta de abrir um arco com 50 pontos em 150 ms entra na med
 **Correção no 1º CI da 3.4 (run 48918035969).** Só o roteiro ponta a ponta falhou, no Windows:
 as teclas Alt + seta enviadas em seguida se perdiam enquanto a cena mudava de lugar no Storyboard.
 O aplicativo estava certo; o roteiro agora espera cada passo e devolve o foco à cena (aac7edd).
+
+## FASE 3, etapa 3.5: mapa de relações (2026-12-12)
+
+**Feito.** Migração `project/0019_relationship_maps` (mapas salvos: filtros e posições fixadas).
+Núcleo: o mapa calculado a partir das fichas e relações vivas, com ficha central e distância 1
+ou 2, filtros por categoria e tipo, e o recorte "como estavam até o capítulo X" pela evolução de
+cada relação; mapas salvos com posições fixadas; 8 comandos novos. Interface: rota `world/map`,
+aberta pelo índice do Mundo e por "Ver no mapa" na seção Relações da ficha. O desenho é SVG nosso,
+com posições do `d3-force` (semente fixa, entradas ordenadas: o mesmo mapa dá o mesmo desenho);
+ponto cheio no lacre = centro, vazado = a dois passos, quadradinho = fixada; o nome vai do lado
+oposto às ligações. Filtros à esquerda, busca sem acento, e a lista "Fichas no mapa" à direita:
+o foco num nome escolhe a ficha e mostra as ligações dela (com botões para ir a cada vizinha),
+Enter abre a ficha. Arrastar uma ficha no desenho, ou "Fixar onde está", fixa a posição.
+
+**Dependência nova.** `d3-force` 3.0.1 (ISC), aprovada no plano (decisão 3), só para calcular
+posições; traz `d3-dispatch`, `d3-quadtree` e `d3-timer` (ISC). Nenhum serviço externo.
+
+| Verificação                                  | Onde   | Resultado                                                 |
+| -------------------------------------------- | ------ | --------------------------------------------------------- |
+| `cargo test --workspace`                     | Linux  | Passaram (285 do núcleo, 7 novos, com a migração 3.4→3.5) |
+| clippy (workspace e `x86_64-pc-windows-gnu`) | Linux  | Sem avisos                                                |
+| `pnpm format:check`, `lint`, `typecheck`     | Linux  | Passaram                                                  |
+| `pnpm test`                                  | Linux  | 421 passaram (16 novos, com o desenho determinístico)     |
+| E2E `sheets.e2e.ts` (1 roteiro novo) e axe   | Linux  | Passaram; teclado, mapa salvo após reabrir, 960 × 640     |
+| E2E (todos os roteiros)                      | Linux  | Passaram (15 roteiros)                                    |
+| CI em Linux e Windows                        | GitHub | A conferir                                                |
+
+**Ajustes.** A migração `0019` ficou só com os mapas salvos; vistas da Cronologia e conflitos
+ignorados vão para a 3.6 (ver `DECISIONS.md`). A captura de tela mostrou dois problemas,
+corrigidos antes do commit: mapas pequenos eram ampliados até virar letra de cartaz (agora o
+desenho nunca passa do tamanho real) e, em 960 × 640, sobravam 200 px para o desenho (os filtros
+agora ficam atrás de um botão abaixo de 1.280 px). O roteiro ponta a ponta achou outro: escolher
+uma ficha mudava a altura do painel de cima e o clique do mouse caía em outro nome; o painel da
+ficha escolhida tem agora altura fixa.
+
+**Pendente.** As metas de tempo (mapa de uma ficha a dois passos em 500 ms; mapa geral com 1.000
+fichas e 5.000 relações em 1,5 s) entram na medição da 3.8.

@@ -1,4 +1,4 @@
-import type { SearchQuery } from './bindings';
+import type { MapQuery, SearchQuery } from './bindings';
 
 /** Chaves do cache de consultas, em um só lugar para evitar divergência. */
 export const queryKeys = {
@@ -40,6 +40,13 @@ export const queryKeys = {
   relationships: (projectId: string, entityId: string) =>
     ['sheets', projectId, 'relationships', entityId] as const,
   relationshipAnchors: (projectId: string) => ['sheets', projectId, 'anchors'] as const,
+  // Mapa de relações: calculado das fichas e relações, então fica sob `sheets`.
+  relationshipGraph: (projectId: string, query: MapQuery) =>
+    ['sheets', projectId, 'relationship-map', 'graph', query] as const,
+  relationshipMaps: (projectId: string) =>
+    ['sheets', projectId, 'relationship-map', 'saved'] as const,
+  relationshipMap: (projectId: string, id: string) =>
+    ['sheets', projectId, 'relationship-map', 'saved', id] as const,
   calendars: (projectId: string) => ['sheets', projectId, 'calendars'] as const,
   event: (projectId: string, entityId: string) => ['sheets', projectId, 'event', entityId] as const,
   timelines: (projectId: string) => ['sheets', projectId, 'timeline'] as const,

@@ -1421,3 +1421,78 @@ async fn project_database_from_step_3_3_gains_arcs_and_keeps_the_plot_history() 
     assert_eq!(left, 0);
     assert!(upgraded.integrity_check().await.unwrap().is_ok());
 }
+
+const PROJECT_STEP_3_5: [(&str, &str); 18] = [
+    PROJECT_STEP_3_4[0],
+    PROJECT_STEP_3_4[1],
+    PROJECT_STEP_3_4[2],
+    PROJECT_STEP_3_4[3],
+    PROJECT_STEP_3_4[4],
+    PROJECT_STEP_3_4[5],
+    PROJECT_STEP_3_4[6],
+    PROJECT_STEP_3_4[7],
+    PROJECT_STEP_3_4[8],
+    PROJECT_STEP_3_4[9],
+    PROJECT_STEP_3_4[10],
+    PROJECT_STEP_3_4[11],
+    PROJECT_STEP_3_4[12],
+    PROJECT_STEP_3_4[13],
+    PROJECT_STEP_3_4[14],
+    PROJECT_STEP_3_4[15],
+    PROJECT_STEP_3_4[16],
+    (
+        "0018_plot_arcs.sql",
+        include_str!("../../../migrations/project/0018_plot_arcs.sql"),
+    ),
+];
+
+#[tokio::test]
+async fn project_database_from_step_3_4_gains_saved_maps_that_follow_the_sheets() {
+    let dir = TempDir::new().unwrap();
+    let path = dir.path().join("project.db");
+
+    let before = migrator_from(&dir.path().join("step-3-5"), &PROJECT_STEP_3_5).await;
+    let old = Database::open_with_migrator(&path, &before).await.unwrap();
+    for statement in [
+        "INSERT INTO entities (id, category_id, template_id, name, created_at, updated_at) \
+         VALUES ('ines', 'category-character', 'template-character', 'Inês', 'x', 'x')",
+        "UPDATE project_changes SET backed_up = counter",
+    ] {
+        sqlx::query(statement).execute(old.pool()).await.unwrap();
+    }
+    old.close().await;
+
+    let upgraded = Database::open(&path, DatabaseKind::Project).await.unwrap();
+    assert_eq!(
+        upgraded.schema_version().await.unwrap(),
+        upgraded.latest_known_version()
+    );
+    let pending: i64 = sqlx::query_scalar("SELECT counter - backed_up FROM project_changes")
+        .fetch_one(upgraded.pool())
+        .await
+        .unwrap();
+    assert_eq!(pending, 0, "atualizar não conta como alteração");
+    for statement in [
+        "INSERT INTO relationship_maps (id, name, center_entity_id, position, created_at, \
+         updated_at) VALUES ('m-1', 'Família', 'ines', 0, 'x', 'x')",
+        "INSERT INTO relationship_map_pins (map_id, entity_id, x, y) VALUES ('m-1', 'ines', 10, -4)",
+        "INSERT INTO relationship_map_categories (map_id, category_id) \
+         VALUES ('m-1', 'category-character')",
+        "DELETE FROM entities WHERE id = 'ines'",
+    ] {
+        sqlx::query(statement)
+            .execute(upgraded.pool())
+            .await
+            .unwrap();
+    }
+    // Apagar a ficha de vez tira a posição e o centro; o mapa continua.
+    let (center, pins): (Option<String>, i64) = sqlx::query_as(
+        "SELECT center_entity_id, (SELECT COUNT(*) FROM relationship_map_pins) \
+         FROM relationship_maps WHERE id = 'm-1'",
+    )
+    .fetch_one(upgraded.pool())
+    .await
+    .unwrap();
+    assert_eq!((center, pins), (None, 0));
+    assert!(upgraded.integrity_check().await.unwrap().is_ok());
+}

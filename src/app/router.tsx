@@ -14,6 +14,7 @@ import { SettingsPage } from '@/modules/settings';
 import { CharactersPage, ProjectSetupPage, TemplateEditorPage, WorldPage } from '@/modules/sheets';
 import { FilesPage } from '@/modules/files';
 import { NotesPage } from '@/modules/notes';
+import { RelationshipMapPage } from '@/modules/relationship-map';
 import { ArcsPage, BoardsPage, StoryboardPage, ThreadsPage } from '@/modules/plot';
 import { TimelinePage } from '@/modules/timeline';
 import { WritingPage } from '@/modules/writing';
@@ -85,6 +86,16 @@ const worldRoute = createRoute({
   validateSearch: (search: Record<string, unknown>): { category?: string; entity?: string } => ({
     ...(typeof search.category === 'string' ? { category: search.category } : {}),
     ...(typeof search.entity === 'string' ? { entity: search.entity } : {}),
+  }),
+});
+
+const relationshipMapRoute = createRoute({
+  getParentRoute: () => projectRoute,
+  path: 'world/map',
+  component: RelationshipMapPage,
+  validateSearch: (search: Record<string, unknown>): { map?: string; center?: string } => ({
+    ...(typeof search.map === 'string' ? { map: search.map } : {}),
+    ...(typeof search.center === 'string' ? { center: search.center } : {}),
   }),
 });
 
@@ -180,6 +191,7 @@ const routeTree = rootRoute.addChildren([
     trashRoute,
     charactersRoute,
     worldRoute,
+    relationshipMapRoute,
     timelineRoute,
     plotIndexRoute,
     threadsRoute,

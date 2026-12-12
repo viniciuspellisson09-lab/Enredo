@@ -160,6 +160,14 @@ describe('acessibilidade', () => {
     await sections.$('a=Mundo').click();
     await $('nav[aria-label="Categorias do mundo"]').waitForDisplayed();
     await auditBothThemes('Mundo');
+    await $('nav[aria-label="Categorias do mundo"]').$('a=Mapa de relações').click();
+    await $('svg[role="img"]').waitForDisplayed();
+    await auditBothThemes('Mapa de relações');
+    await $('button=Salvar este mapa').click();
+    await $('[role="dialog"]').waitForDisplayed();
+    await auditBothThemes('Salvar o mapa (diálogo)');
+    await browser.keys('Escape');
+    await $('[role="dialog"]').waitForExist({ reverse: true });
 
     await sections.$('a=Cronologia').click();
     await $('main').$('button*=Novo acontecimento').click();

@@ -834,6 +834,16 @@ export function RelationshipsSection({
               ))}
             </select>
           ) : null}
+          {relationships.length > 0 ? (
+            <Link
+              to="/projects/$projectId/world/map"
+              params={{ projectId }}
+              search={{ center: sheet.id }}
+              className="rounded-sm text-[0.75rem] text-muted-foreground underline decoration-border underline-offset-4 outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              {t('relationshipMap.openFromSheet')}
+            </Link>
+          ) : null}
           <button
             type="button"
             className="inline-flex items-center gap-1.5 rounded-sm text-[0.75rem] text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"

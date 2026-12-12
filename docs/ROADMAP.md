@@ -375,7 +375,7 @@ no branch `fase-3/enredo`.
 | 3.2   | Linhas de enredo e Storyboard                                                           | Concluída    |
 | 3.3   | Quadros de enredo. Instalador para teste                                                | Concluída    |
 | 3.4   | Arcos narrativos                                                                        | Concluída    |
-| 3.5   | Mapa de relações                                                                        | Não iniciada |
+| 3.5   | Mapa de relações                                                                        | Concluída    |
 | 3.6   | Verificação temporal e régua proporcional. Instalador para teste                        | Não iniciada |
 | 3.7   | Integração: busca, "Nesta cena", backup e exclusões entre módulos                       | Não iniciada |
 | 3.8   | Fechamento: desempenho, acessibilidade, segurança, documentação e relatório             | Não iniciada |

@@ -156,6 +156,11 @@ Mudanças visíveis de cada versão. O formato segue o
   tabela logo abaixo diz o mesmo em texto. Cada ponto pode ser marcado por uma cena, um cartão ou
   um acontecimento; os marcados por cena seguem a ordem do livro sozinhos.
 - "Arcos" na ficha e na linha de enredo, com "Desenhar um arco" a partir delas.
+- Mapa de relações, no Mundo e em "Ver no mapa" na ficha: as fichas como pontos e as relações
+  como fios, com filtros por ficha central e distância (um ou dois passos), categorias e tipos,
+  busca pelo nome e "como estavam até o capítulo X". Ao lado, a lista "Fichas no mapa" diz o
+  mesmo em texto, pelo teclado (Enter abre a ficha). Arrastar uma ficha a fixa no lugar.
+- Mapas salvos: guardam os filtros e as fichas fixadas, com nome; renomear e apagar.
 
 ### Alterado
 

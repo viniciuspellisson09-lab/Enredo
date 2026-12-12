@@ -7,6 +7,9 @@ use author_core::domain::relationship::{
     EntityRelationship, NewRelationship, NewRelationshipType, PointDetails, RelationshipAnchor,
     RelationshipDetails, RelationshipType, RelationshipTypeLabels,
 };
+use author_core::domain::relationship_map::{
+    MapPin, MapQuery, RelationshipGraph, SavedMap, SavedMapSummary,
+};
 use tauri::State;
 
 use crate::error::CommandResult;
@@ -176,4 +179,92 @@ pub async fn relationship_anchors(
 ) -> CommandResult<Vec<RelationshipAnchor>> {
     let sheets = state.core()?.library().sheets(&project_id).await?;
     Ok(sheets.relationship_anchors().await?)
+}
+
+// ------------------------------------------------- mapa de relações (3.5)
+
+/// O mapa pedido, calculado a partir das fichas e relações vivas.
+#[tauri::command]
+pub async fn relationship_graph(
+    state: State<'_, AppState>,
+    project_id: String,
+    query: MapQuery,
+) -> CommandResult<RelationshipGraph> {
+    let sheets = state.core()?.library().sheets(&project_id).await?;
+    Ok(sheets.relationship_graph(query).await?)
+}
+
+#[tauri::command]
+pub async fn relationship_maps_list(
+    state: State<'_, AppState>,
+    project_id: String,
+) -> CommandResult<Vec<SavedMapSummary>> {
+    let sheets = state.core()?.library().sheets(&project_id).await?;
+    Ok(sheets.saved_maps().await?)
+}
+
+#[tauri::command]
+pub async fn relationship_map_get(
+    state: State<'_, AppState>,
+    project_id: String,
+    id: String,
+) -> CommandResult<SavedMap> {
+    let sheets = state.core()?.library().sheets(&project_id).await?;
+    Ok(sheets.saved_map(&id).await?)
+}
+
+#[tauri::command]
+pub async fn relationship_map_create(
+    state: State<'_, AppState>,
+    project_id: String,
+    name: String,
+    query: MapQuery,
+    pins: Vec<MapPin>,
+) -> CommandResult<SavedMap> {
+    let sheets = state.core()?.library().sheets(&project_id).await?;
+    Ok(sheets.create_saved_map(&name, query, pins).await?)
+}
+
+#[tauri::command]
+pub async fn relationship_map_update(
+    state: State<'_, AppState>,
+    project_id: String,
+    id: String,
+    name: String,
+    query: MapQuery,
+) -> CommandResult<SavedMap> {
+    let sheets = state.core()?.library().sheets(&project_id).await?;
+    Ok(sheets.update_saved_map(&id, &name, query).await?)
+}
+
+#[tauri::command]
+pub async fn relationship_map_pin(
+    state: State<'_, AppState>,
+    project_id: String,
+    id: String,
+    pin: MapPin,
+) -> CommandResult<SavedMap> {
+    let sheets = state.core()?.library().sheets(&project_id).await?;
+    Ok(sheets.pin_on_map(&id, pin).await?)
+}
+
+#[tauri::command]
+pub async fn relationship_map_unpin(
+    state: State<'_, AppState>,
+    project_id: String,
+    id: String,
+    entity_id: String,
+) -> CommandResult<SavedMap> {
+    let sheets = state.core()?.library().sheets(&project_id).await?;
+    Ok(sheets.unpin_on_map(&id, &entity_id).await?)
+}
+
+#[tauri::command]
+pub async fn relationship_map_delete(
+    state: State<'_, AppState>,
+    project_id: String,
+    id: String,
+) -> CommandResult<()> {
+    let sheets = state.core()?.library().sheets(&project_id).await?;
+    Ok(sheets.delete_saved_map(&id).await?)
 }

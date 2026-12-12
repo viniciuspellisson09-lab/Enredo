@@ -78,6 +78,11 @@ import type {
   Appearance,
   SceneCast,
   SearchHit,
+  MapPin,
+  MapQuery,
+  RelationshipGraph,
+  SavedMap,
+  SavedMapSummary,
   ArcFields,
   ArcPointFields,
   ArcSummary,
@@ -597,6 +602,22 @@ export const commands = {
     call<PlotArc>('arc_point_delete', { projectId, id }),
   entityArcs: (projectId: string, entityId: string) =>
     call<ArcSummary[]>('entity_arcs', { projectId, entityId }),
+  relationshipGraph: (projectId: string, query: MapQuery) =>
+    call<RelationshipGraph>('relationship_graph', { projectId, query }),
+  relationshipMapsList: (projectId: string) =>
+    call<SavedMapSummary[]>('relationship_maps_list', { projectId }),
+  relationshipMapGet: (projectId: string, id: string) =>
+    call<SavedMap>('relationship_map_get', { projectId, id }),
+  relationshipMapCreate: (projectId: string, name: string, query: MapQuery, pins: MapPin[]) =>
+    call<SavedMap>('relationship_map_create', { projectId, name, query, pins }),
+  relationshipMapUpdate: (projectId: string, id: string, name: string, query: MapQuery) =>
+    call<SavedMap>('relationship_map_update', { projectId, id, name, query }),
+  relationshipMapPin: (projectId: string, id: string, pin: MapPin) =>
+    call<SavedMap>('relationship_map_pin', { projectId, id, pin }),
+  relationshipMapUnpin: (projectId: string, id: string, entityId: string) =>
+    call<SavedMap>('relationship_map_unpin', { projectId, id, entityId }),
+  relationshipMapDelete: (projectId: string, id: string) =>
+    call<null>('relationship_map_delete', { projectId, id }),
   plotTrash: (projectId: string) => call<PlotTrashItem[]>('plot_trash', { projectId }),
   plotChanges: (projectId: string, target: PlotTarget, id: string) =>
     call<PlotChange[]>('plot_changes', { projectId, target, id }),

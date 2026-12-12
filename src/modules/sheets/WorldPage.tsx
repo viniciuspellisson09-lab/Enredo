@@ -1,4 +1,4 @@
-import { useNavigate, useParams, useSearch } from '@tanstack/react-router';
+import { Link, useNavigate, useParams, useSearch } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 
 import type { Category } from '@/shared/api';
@@ -29,7 +29,18 @@ function CategoryIndex({
       aria-label={t('world.categoriesLabel')}
       className="flex w-56 shrink-0 flex-col gap-4 overflow-y-auto border-r border-border bg-sidebar/50 px-4 pt-5 pb-8"
     >
-      <h1 className="font-serif text-[1.125rem] leading-tight font-semibold">{t('world.title')}</h1>
+      <div className="flex flex-col gap-1">
+        <h1 className="font-serif text-[1.125rem] leading-tight font-semibold">
+          {t('world.title')}
+        </h1>
+        <Link
+          to="/projects/$projectId/world/map"
+          params={{ projectId }}
+          className="self-start rounded-sm text-[0.8125rem] text-muted-foreground underline decoration-border underline-offset-4 outline-none hover:text-foreground hover:decoration-foreground focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          {t('relationshipMap.open')}
+        </Link>
+      </div>
       {worldIndex(categories).map(({ group, items }) => (
         <div key={group} className="flex flex-col gap-1">
           <h2 className="text-[0.6875rem] font-semibold tracking-[0.14em] text-muted-foreground uppercase">

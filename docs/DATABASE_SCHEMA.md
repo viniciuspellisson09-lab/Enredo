@@ -456,6 +456,22 @@ nem sai, e os valores gravados ficam onde estão. O contador de alterações vol
   arco; estado e nota do ponto), mantendo o histórico existente. As duas tabelas contam alterações
   em `project_changes`.
 
+### Mapas de relações salvos (migração `project/0019_relationship_maps`, etapa 3.5)
+
+O mapa em si não é guardado: ele é calculado a cada pedido a partir das fichas e relações vivas.
+Um mapa salvo guarda só os filtros e as posições que o autor fixou.
+
+- `relationship_maps`: nome (1 a 120), `center_entity_id` (ficha central, `ON DELETE SET NULL`),
+  `distance` (1 ou 2), `until_node_id` (capítulo do recorte "como estavam até", `ON DELETE SET
+NULL`), `position`, datas.
+- `relationship_map_categories` e `relationship_map_types`: filtros (mapa + categoria ou tipo,
+  `ON DELETE CASCADE` dos dois lados). Nenhuma linha quer dizer "todas".
+- `relationship_map_pins`: mapa, ficha (`ON DELETE CASCADE`), `x` e `y` (`REAL`, até 100.000 em
+  valor absoluto). Fichas na lixeira não aparecem nos pinos lidos e voltam com elas.
+- As quatro tabelas contam alterações em `project_changes`.
+
+## Arquivo de backup `.enredo` (etapa 1.5)
+
 Um zip comum, com exatamente estas entradas:
 
 | Entrada         | Conteúdo                                                               |

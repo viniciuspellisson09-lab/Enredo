@@ -123,6 +123,16 @@ própria.** Toda leitura e escrita passa por um comando declarado, que delega ao
   tabela equivalente dos pontos), `MarkDialog` (marcar por cena, cartão ou acontecimento),
   `EntityArcsSection` na ficha e a seção "Arcos" na linha; regras puras em `arcs.ts`. Rota
   `plot/arcs` (`arc` na busca da URL). Simulado em `src/test/fake-arcs.ts`.
+- Mapa de relações (etapa 3.5): regras puras em `domain/relationship_map.rs` (validação, recorte
+  "até o capítulo X" em `state_until`, vizinhança em `graph`), SQL em
+  `infrastructure/map_store.rs` e o serviço em `application/sheets/relationship_map.rs`
+  (`impl Sheets`). Comandos em `src-tauri/src/commands/relationships.rs`. Interface em
+  `src/modules/relationship-map`: `layout.ts` (posições com `d3-force`, semente fixa e entradas
+  ordenadas por id: o mesmo mapa dá sempre o mesmo desenho), `MapGraph` (o desenho em SVG,
+  arrastar para fixar), `RelationshipMapPage` (filtros, busca, mapas salvos e a lista "Fichas no
+  mapa", o mesmo mapa em texto para teclado e leitor de tela) e as regras puras de `map-view.ts`.
+  Rota `world/map` (`map` e `center` na busca da URL). Simulado em
+  `src/test/fake-relationship-map.ts`.
 - Busca e participação (etapa 2.7): `domain/project_search.rs` (texto simples do JSON do editor,
   montagem da consulta FTS5, trechos, comparação sem acentos), `infrastructure/search_store.rs`
   (texto de cada item e manutenção do índice), `application/project_search.rs` (`ProjectSearch`:

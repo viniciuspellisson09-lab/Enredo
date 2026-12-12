@@ -78,6 +78,15 @@ async function newRelationship(name: string, kind: string, other: string): Promi
   await dialog().waitForExist({ reverse: true });
 }
 
+/** Em janelas estreitas os filtros do mapa ficam atrás de um botão. */
+async function showMapFilters(): Promise<void> {
+  const toggle = $('//button[@aria-controls and contains(normalize-space(), "Filtros do mapa")]');
+  if ((await toggle.isDisplayed()) && (await toggle.getAttribute('aria-expanded')) !== 'true') {
+    await toggle.click();
+  }
+  await expect($('form[aria-label="Filtros do mapa"]')).toBeDisplayed();
+}
+
 describe('personagens e mundo', () => {
   it('cria um projeto e mostra as seções dele na navegação', async () => {
     await $('button=Criar o primeiro projeto').click();
@@ -306,5 +315,88 @@ describe('personagens e mundo', () => {
     await expect(list.$('textarea[aria-label="Nota do momento 1"]')).toHaveValue(
       'Ela o encontra no farol durante a tempestade.',
     );
+  });
+  it('o mapa de relações se percorre pelo teclado, salva filtros e a ficha fixada', async () => {
+    await projectNav().$('a=Mundo').click();
+    await $('nav[aria-label="Categorias do mundo"]').$('a=Mapa de relações').click();
+    const graph = $('svg[role="img"]');
+    await expect(graph).toHaveAttribute(
+      'aria-label',
+      expect.stringContaining('3 fichas e 2 relações'),
+    );
+    await captureBothThemes('fase3-mapa-geral');
+
+    // Procurar sem acento escolhe a ficha e mostra as ligações dela.
+    const find = $('input[type="search"]');
+    await find.click();
+    await find.setValue('ines');
+    await browser.keys('Enter');
+    await expect($('[role="status"]')).toHaveText('1 ficha encontrada.');
+    await expect($('ul[aria-label="Ligações de Inês Duarte"]')).toBeDisplayed();
+
+    // Tab leva à lista equivalente; o foco num nome escolhe a ficha.
+    const focusedNode = () =>
+      browser.execute(() => document.activeElement?.getAttribute('data-map-node') ?? null);
+    for (let step = 0; step < 12 && (await focusedNode()) === null; step += 1) {
+      await browser.keys('Tab');
+      await browser.pause(50);
+    }
+    await browser.waitUntil(async () => (await focusedNode()) !== null, {
+      timeoutMsg: 'o Tab deveria chegar à lista do mapa',
+    });
+    const first = await focusedNode();
+    expect(first).not.toBeNull();
+    await browser.keys('Tab');
+    await browser.waitUntil(async () => {
+      const id = await focusedNode();
+      return id !== null && id !== first;
+    });
+    await expect($('aside[aria-label="Fichas no mapa"] li[aria-current="true"]')).toExist();
+
+    // Pôr Bento no centro, fixá-lo e salvar o mapa.
+    await $('aside[aria-label="Fichas no mapa"]').$('a=Bento Lima').click();
+    await expect(sheet('Bento Lima')).toBeDisplayed();
+    await sheet('Bento Lima').$('a=Ver no mapa').click();
+    await expect($('ul[aria-label="Ligações de Bento Lima"]')).toBeDisplayed();
+    await expect(graph).toHaveAttribute('aria-label', expect.stringContaining('3 fichas'));
+    await showMapFilters();
+    await $('label=Só as ligações diretas').click();
+    await expect(graph).toHaveAttribute('aria-label', expect.stringContaining('2 fichas'));
+    await $('button*=Fixar onde está').click();
+    await expect($('button*=Soltar')).toBeDisplayed();
+    await $('button=Salvar este mapa').click();
+    await dialog().waitForDisplayed();
+    await dialog().$('input').setValue('Mentorias');
+    await dialog().$('button=Salvar').click();
+    await dialog().waitForExist({ reverse: true });
+    await captureBothThemes('fase3-mapa-salvo');
+
+    // Depois de reabrir, o mapa salvo volta com o centro, a distância e a fixação.
+    await browser.reloadSession();
+    await $('li[data-project-id] h3 a').click();
+    await projectNav().$('a=Mundo').click();
+    await $('nav[aria-label="Categorias do mundo"]').$('a=Mapa de relações').click();
+    await $('select[aria-label="Mapa"]').selectByVisibleText('Mentorias');
+    await expect($('ul[aria-label="Ligações de Bento Lima"]')).toBeDisplayed();
+    await expect($('svg[role="img"]')).toHaveAttribute(
+      'aria-label',
+      expect.stringContaining('2 fichas'),
+    );
+    await expect($('aside[aria-label="Fichas no mapa"]')).toHaveText(
+      expect.stringContaining('centro · fixada'),
+    );
+
+    // No tamanho mínimo da janela, desenho e lista continuam à mão.
+    await browser.setWindowSize(960, 640);
+    await expect($('svg[role="img"]')).toBeDisplayed();
+    await expect($('form[aria-label="Filtros do mapa"]')).not.toBeDisplayed();
+    await $('aside[aria-label="Fichas no mapa"]').$('a=Inês Duarte').click();
+    await expect(sheet('Inês Duarte')).toBeDisplayed();
+    await browser.back();
+    await expect($('ul[aria-label="Ligações de Bento Lima"]')).toBeDisplayed();
+    await captureBothThemes('fase3-mapa-estreito');
+    await showMapFilters();
+    await captureBothThemes('fase3-mapa-estreito-filtros');
+    await browser.setWindowSize(1280, 800);
   });
 });

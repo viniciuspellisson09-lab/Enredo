@@ -665,6 +665,31 @@ traz `kind: 'arc'`; `PlotTarget` ganha `arc` e `arcPoint` (histórico por campo)
 | `arc_point_delete({ id })`                                          | `PlotArc`        | Apaga de vez (a tela oferece Desfazer, que recria o ponto no mesmo lugar).                            |
 | `entity_arcs({ entityId })`                                         | `ArcSummary[]`   | Arcos da ficha e das linhas ligadas a ela, para "Arcos" na ficha.                                     |
 
+Etapa 3.5 (mapa de relações). Tipos novos: `MapQuery` (`centerId`, `distance` 1 ou 2,
+`categoryIds`, `typeIds`, `untilNodeId`; listas vazias = todas), `MapNode` (com `distance` até a
+ficha central, nula no mapa geral, e `degree`), `MapEdge` (estado e intensidade no ponto do
+recorte), `MapChapter`, `RelationshipGraph` (`nodes`, `edges`, `centerId`, `until`, `notYet`,
+`unconnected`), `MapPin`, `SavedMapSummary`, `SavedMap`.
+
+| Comando                                          | Devolve             | Efeito                                                                                                                                                                       |
+| ------------------------------------------------ | ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `relationship_graph({ query })`                  | `RelationshipGraph` | Fichas e relações vivas. Com ficha central, até `distance` passos; sem ela, as fichas com pelo menos uma relação. Central na lixeira vale como mapa geral (`centerId` nulo). |
+| `relationship_maps_list`                         | `SavedMapSummary[]` | Mapas salvos na ordem.                                                                                                                                                       |
+| `relationship_map_get({ id })`                   | `SavedMap`          | Filtros e posições fixadas (só de fichas vivas).                                                                                                                             |
+| `relationship_map_create({ name, query, pins })` | `SavedMap`          | Salva o mapa com as posições fixadas até então.                                                                                                                              |
+| `relationship_map_update({ id, name, query })`   | `SavedMap`          | Troca nome e filtros; os pinos ficam.                                                                                                                                        |
+| `relationship_map_pin({ id, pin })`              | `SavedMap`          | Fixa (ou move) uma ficha viva no desenho.                                                                                                                                    |
+| `relationship_map_unpin({ id, entityId })`       | `SavedMap`          | Solta a ficha.                                                                                                                                                               |
+| `relationship_map_delete({ id })`                | `null`              | Apaga de vez (a tela confirma); fichas e relações continuam.                                                                                                                 |
+
+"Até o capítulo X": só capítulos recortam (outro item vale como sem recorte); as cenas de um
+capítulo contam como dele e a ordem atravessa os livros do manuscrito. Uma relação aparece a
+partir do capítulo do primeiro momento da evolução dela, com o estado e a intensidade do último
+momento até o capítulo escolhido (sem estado no momento, valem os da relação). As que ainda não
+começaram são contadas em `notYet`. `VALIDATION` para distância fora de 1 e 2, nome vazio ou longo
+demais, posição fora do limite, ou `untilNodeId` que não é capítulo ao salvar; `NOT_FOUND` para
+ficha, categoria, tipo ou mapa inexistentes.
+
 Erros: `NOT_FOUND` para item inexistente ou na lixeira (inclusive coluna ou faixa de outro
 quadro); `VALIDATION` para texto vazio ou longo demais, tom fora da faixa, faixa repetida ou coluna
 de destino igual à apagada.

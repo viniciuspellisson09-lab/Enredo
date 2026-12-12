@@ -451,6 +451,74 @@ sourceId: string,
  */
 targetId: string, state: string, intensity: number | null, };
 
+export type MapQuery = { 
+/**
+ * Ficha no centro; sem ela, o mapa geral.
+ */
+centerId: string | null, 
+/**
+ * Distância a partir da ficha central: 1 ou 2.
+ */
+distance: number, 
+/**
+ * Categorias mostradas; vazio = todas.
+ */
+categoryIds: Array<string>, 
+/**
+ * Tipos de relação mostrados; vazio = todos.
+ */
+typeIds: Array<string>, 
+/**
+ * "Como estavam até o capítulo X".
+ */
+untilNodeId: string | null, };
+
+export type MapNode = { id: string, name: string, categoryId: string, 
+/**
+ * Passos até a ficha central (0 = ela mesma); nulo no mapa geral.
+ */
+distance: number | null, 
+/**
+ * Fios do nó neste mapa.
+ */
+degree: number, };
+
+export type MapEdge = { id: string, typeId: string, sourceId: string, targetId: string, 
+/**
+ * Estado da relação (no capítulo escolhido, se houver).
+ */
+state: string, intensity: number | null, };
+
+export type MapChapter = { id: string, title: string, bookTitle: string, };
+
+export type RelationshipGraph = { 
+/**
+ * Nós em ordem estável (distância, depois nome), a mesma do desenho.
+ */
+nodes: Array<MapNode>, edges: Array<MapEdge>, 
+/**
+ * A ficha central que valeu (nula se não foi pedida ou está na lixeira).
+ */
+centerId: string | null, until: MapChapter | null, 
+/**
+ * Relações que ainda não começaram no capítulo escolhido.
+ */
+notYet: number, 
+/**
+ * Fichas do filtro sem nenhuma relação (só no mapa geral).
+ */
+unconnected: number, };
+
+export type MapPin = { entityId: string, x: number, y: number, };
+
+export type SavedMapSummary = { id: string, name: string, position: number, updatedAt: string, };
+
+export type SavedMap = { id: string, name: string, query: MapQuery, 
+/**
+ * Posições fixadas de fichas fora da lixeira.
+ */
+pins: Array<MapPin>, updatedAt: string, };
+
 export type RelationshipDetails = { description: string, history: string, intensity: number | null, state: string, };
 
 export type PointDetails = { 
