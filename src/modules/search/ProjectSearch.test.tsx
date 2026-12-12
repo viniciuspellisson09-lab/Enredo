@@ -101,9 +101,7 @@ describe('Busca no projeto', () => {
       'href',
       expect.stringContaining('thread=divida'),
     );
-    await app.user.click(
-      await within(panel).findByRole('link', { name: 'O acerto · Plano final' }),
-    );
+    await app.user.click(await within(panel).findByRole('link', { name: 'O acerto Plano final' }));
     expect(await screen.findByRole('complementary', { name: /Cartão/ })).toBeVisible();
     expect(app.router.state.location.search).toEqual({ board: board.id, card: card.id });
 

@@ -1,4 +1,4 @@
-//! Medições das metas de desempenho da FASE 1 (plano, seção 11), com
+//! Medições das metas de desempenho das fases 1 a 3, com
 //! manuscritos sintéticos gerados aqui.
 //!
 //! Ficam fora da rodada comum (`#[ignore]`) porque só fazem sentido com
@@ -316,7 +316,7 @@ fn title_case(word: &str) -> String {
 /// palavras no manuscrito.
 #[tokio::test]
 #[ignore = "medição de desempenho: rodar com --release"]
-async fn world_of_1000_sheets_meets_the_phase_2_goals() {
+async fn world_of_1000_sheets_meets_the_phase_2_and_3_goals() {
     use author_core::domain::calendar::DateParts;
     use author_core::domain::relationship::NewRelationship;
     use author_core::domain::timeline::EventDatesInput;
@@ -590,6 +590,183 @@ async fn world_of_1000_sheets_meets_the_phase_2_goals() {
         "backup do mundo sintético (1.000.000 de palavras)",
         took,
         Duration::from_secs(15),
+    );
+
+    // FASE 3. Reaproveita o mundo montado acima. A preparação fica fora das medianas.
+    use author_core::domain::plot::{
+        ArcFields, ArcMark, ArcMarkKind, ArcPointFields, BoardStarter, CardFields, CardKind,
+        NewBoard, ThreadFields, ThreadKind, ThreadStatus,
+    };
+    use author_core::domain::relationship_map::MapQuery;
+
+    let person = probe_id.as_str();
+    let plot = core.library().plot(&project.id).await.unwrap();
+    let thread = plot
+        .create_thread(&ThreadFields {
+            name: "O retorno".into(),
+            description: String::new(),
+            kind: ThreadKind::Main,
+            status: ThreadStatus::Open,
+            tone: 0,
+            entity_id: Some(person.into()),
+        })
+        .await
+        .unwrap();
+    let board = plot
+        .create_board(&NewBoard {
+            name: "Três atos".into(),
+            description: String::new(),
+            starter: BoardStarter::ThreeActs,
+            book_id: None,
+        })
+        .await
+        .unwrap();
+    let board = plot.add_lane(&board.summary.id, &thread.id).await.unwrap();
+    let arc = plot
+        .create_arc(&ArcFields {
+            name: "Mudança".into(),
+            description: String::new(),
+            entity_id: Some(person.into()),
+            thread_id: None,
+        })
+        .await
+        .unwrap();
+    let events = sheets.timeline(None).await.unwrap().events;
+    assert_eq!(scenes.len(), 200);
+    for (i, scene) in scenes.iter().enumerate() {
+        // Acontecimentos em ordem inversa garantem avisos de verdade.
+        sheets
+            .link_event_node(&events[events.len() - 1 - i].id, scene)
+            .await
+            .unwrap();
+        plot.set_scene_threads(scene, std::slice::from_ref(&thread.id))
+            .await
+            .unwrap();
+        let card = plot
+            .create_card(
+                &board.summary.id,
+                &board.columns[i % 3].id,
+                Some(&board.lanes[0].id),
+                &CardFields {
+                    title: format!("Etapa {i}"),
+                    summary: "O retorno ao porto".into(),
+                    kind: CardKind::Scene,
+                    status: None,
+                },
+            )
+            .await
+            .unwrap();
+        plot.set_card_scene(&card.id, Some(scene)).await.unwrap();
+        if i % 4 == 0 {
+            plot.add_point(
+                &arc.summary.id,
+                &ArcPointFields {
+                    state: format!("Estado {i}"),
+                    note: String::new(),
+                    tension: 3,
+                    mark: Some(ArcMark {
+                        kind: ArcMarkKind::Card,
+                        id: card.id,
+                    }),
+                },
+                None,
+            )
+            .await
+            .unwrap();
+        }
+    }
+
+    let storyboard = median(9, || async {
+        assert_eq!(manuscript.outline(&book.id).await.unwrap().nodes.len(), 240);
+        assert_eq!(plot.book_plans(&book.id).await.unwrap().len(), scenes.len());
+    })
+    .await;
+    report(
+        "Storyboard com 200 cenas (núcleo)",
+        storyboard,
+        Duration::from_millis(300),
+    );
+    let cards = median(9, || async {
+        let loaded = plot.board(&board.summary.id).await.unwrap();
+        assert_eq!(loaded.cards.len(), scenes.len());
+        assert!(loaded.cards.iter().all(|card| card.scene.is_some()));
+    })
+    .await;
+    report(
+        "quadro com 200 cartões (núcleo)",
+        cards,
+        Duration::from_millis(300),
+    );
+    let open_arc = median(9, || async {
+        let loaded = plot.arc(&arc.summary.id).await.unwrap();
+        assert_eq!(loaded.points.len(), 50);
+        assert!(loaded.points.iter().all(|point| point.in_book_order));
+    })
+    .await;
+    report(
+        "arco com 50 pontos (núcleo)",
+        open_arc,
+        Duration::from_millis(150),
+    );
+
+    let query = |center_id| MapQuery {
+        center_id,
+        distance: 2,
+        category_ids: vec!["category-character".into()],
+        type_ids: vec![],
+        until_node_id: None,
+    };
+    let local = median(9, || async {
+        let map = sheets
+            .relationship_graph(query(Some(person.to_owned())))
+            .await
+            .unwrap();
+        assert_eq!(map.center_id.as_deref(), Some(person));
+        assert!(map.nodes.iter().any(|node| node.distance == Some(2)));
+    })
+    .await;
+    report(
+        "mapa a dois passos (núcleo)",
+        local,
+        Duration::from_millis(500),
+    );
+    let general = median(9, || async {
+        let map = sheets.relationship_graph(query(None)).await.unwrap();
+        assert_eq!(map.nodes.len() + map.unconnected as usize, 1_000);
+        assert_eq!(map.edges.len(), 5_000);
+    })
+    .await;
+    report(
+        "mapa geral com 1.000 fichas e 5.000 relações (núcleo)",
+        general,
+        Duration::from_millis(1_500),
+    );
+
+    let ruler = median(9, || async {
+        let timeline = sheets.timeline(None).await.unwrap();
+        assert_eq!(timeline.events.len(), 2_000);
+        assert!(!timeline.marks.is_empty());
+        assert!(
+            timeline
+                .events
+                .iter()
+                .any(|event| event.thread_ids.contains(&thread.id))
+        );
+    })
+    .await;
+    report(
+        "régua com 2.000 acontecimentos (núcleo)",
+        ruler,
+        Duration::from_millis(300),
+    );
+    let checks = median(9, || async {
+        assert!(sheets.timeline_checks().await.unwrap().open_notices > 0);
+    })
+    .await;
+    report(
+        "verificação temporal com 2.000 acontecimentos (núcleo)",
+        checks,
+        Duration::from_secs(1),
     );
     core.close().await;
 }

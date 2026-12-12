@@ -1,6 +1,6 @@
 import { useNavigate, useParams, useSearch } from '@tanstack/react-router';
 import { MoreHorizontal, Pencil, Plus, Save, Trash2, ZoomIn, ZoomOut } from 'lucide-react';
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { ThreadMark } from '@/modules/plot/ThreadMark';
@@ -75,7 +75,7 @@ function periodText(period: Period, calendars: Calendar[]): string {
   return period.endShown ? `${start} – ${formatDate(period.endShown, calendars)}` : start;
 }
 
-function LaneEvents({
+const LaneEvents = memo(function LaneEvents({
   lane,
   span,
   scale,
@@ -91,15 +91,19 @@ function LaneEvents({
   eventCategoryId: string;
 }) {
   const { t } = useTranslation();
+  // O zoom e o ajuste à janela mudam as posições, mas preservam os nomes.
+  const widths = useMemo(
+    () => new Map(lane.events.map((event) => [event.id, labelWidth(event.name) + 12])),
+    [lane.events],
+  );
   const { placed, rows } = useMemo(
     () =>
       pack(
         lane.events,
         (event) => (event.startDay - span.start) * scale,
-        (event) =>
-          Math.max((event.endDay - event.startDay + 1) * scale, labelWidth(event.name) + 12),
+        (event) => Math.max((event.endDay - event.startDay + 1) * scale, widths.get(event.id) ?? 0),
       ),
-    [lane.events, span.start, scale],
+    [lane.events, span.start, scale, widths],
   );
   const headingId = `lane-${lane.id}`;
   return (
@@ -121,14 +125,23 @@ function LaneEvents({
         className="relative shrink-0"
         style={{ width, height: rows * ROW + 8 }}
       >
-        {placed.map(({ item: event, x, row }) => {
+        {placed.map(({ item: event, x, row, width: eventWidth }) => {
           const duration = (event.endDay - event.startDay + 1) * scale;
           return (
             <li
               key={event.id}
               data-event-id={event.id}
               className="absolute h-6"
-              style={{ left: x, top: row * ROW + 4 }}
+              // A largura já vem da distribuição. Mantemos todos os links na ordem
+              // de teclado e o navegador só pinta os que se aproximam da janela.
+              style={{
+                left: x,
+                top: row * ROW + 4,
+                width: eventWidth,
+                contain: 'layout style',
+                contentVisibility: 'auto',
+                overflowClipMargin: '4px',
+              }}
             >
               {duration > 4 ? (
                 <span
@@ -141,7 +154,7 @@ function LaneEvents({
                 eventId={event.id}
                 eventCategoryId={eventCategoryId}
                 label={`${event.name}, ${dateText(event, calendars)}`}
-                className="relative block h-5 rounded-none border-l-2 border-foreground/70 bg-background pr-1 pl-1.5 text-[0.8125rem] leading-5 whitespace-nowrap no-underline hover:underline"
+                className="relative block h-5 w-fit rounded-none border-l-2 border-foreground/70 bg-background pr-1 pl-1.5 text-[0.8125rem] leading-5 whitespace-nowrap no-underline hover:underline"
               >
                 {event.name}
               </EventLink>
@@ -151,7 +164,7 @@ function LaneEvents({
       </ul>
     </section>
   );
-}
+});
 
 function PeriodBands({
   periods,
@@ -618,7 +631,7 @@ export function RulerPage() {
     });
   }, [data, laneIds, kind, candidates, t]);
 
-  const span = data ? spanOf(data.events, data.periods) : null;
+  const span = useMemo(() => (data ? spanOf(data.events, data.periods) : null), [data]);
   const fit = span ? fitScale(span, area) : 1;
   const scale = zoom ?? fit;
   const eventCategoryId =

@@ -273,6 +273,20 @@ describe('acessibilidade', () => {
     await submitDialog({ name: 'O testamento' });
     await $('aside[aria-labelledby="cartao-titulo"]').waitForDisplayed();
     await auditBothThemes('Quadro com cartão aberto');
+    const panel = $('aside[aria-labelledby="cartao-titulo"]');
+    await panel
+      .$('.//label[normalize-space()="Capítulo"]/following-sibling::select')
+      .selectByVisibleText('Dois');
+    await panel.$('button=Criar cena a partir do cartão').click();
+    await panel.$('a[aria-label="Abrir O testamento"]').waitForDisplayed();
+    await browser.keys(['Control', 'k']);
+    await dialog().$('input[aria-label="O que procurar"]').setValue('testamento');
+    await $(
+      '//div[@role="group"][./div[normalize-space()="Cartões"]]//div[@role="option"]',
+    ).waitForDisplayed();
+    await auditBothThemes('Busca com cartão e cena');
+    await browser.keys('Escape');
+    await dialog().waitForExist({ reverse: true });
     await $('a=Arcos').click();
     await $('main').$('button*=Novo arco').click();
     await dialog().waitForDisplayed();
@@ -295,11 +309,14 @@ describe('acessibilidade', () => {
     await dialog().waitForExist({ reverse: true });
     await $('a=Storyboard').click();
     await $('article[aria-label="Cais"]').waitForDisplayed();
-    await $('article[aria-label="Cais"]').$('button=Cais').click();
-    await $('[role="textbox"][aria-label="Texto de Cais"]').waitForDisplayed();
+    await $('article[aria-label="O testamento"]').$('button=O testamento').click();
+    await $('[role="textbox"][aria-label="Texto de O testamento"]').waitForDisplayed();
     await $('button=Fichas').click();
     await $('section[aria-labelledby="cena-planejamento"] select').waitForDisplayed();
-    await auditBothThemes('Planejamento da cena');
+    await $(
+      '//section[@aria-labelledby="cena-cartoes"]//a[contains(., "O testamento") and contains(., "Estrutura")]',
+    ).waitForExist();
+    await auditBothThemes('Planejamento da cena com links de linha e cartão');
 
     await sections.$('a=Lixeira').click();
     await expect($('h1')).toHaveText('Lixeira');

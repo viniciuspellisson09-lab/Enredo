@@ -4,6 +4,7 @@
  * personagens e 2.000 acontecimentos: abrir ficha, filtrar a lista, a
  * cronologia e a busca. O texto entra pelo próprio editor; as fichas, pelos
  * comandos do núcleo chamados da página (só para montar os dados).
+ * A fase 3 usa esse mesmo projeto para a régua, verificação, arco e mapa.
  *
  * O tempo é medido dentro da página, da ação até a tela mostrar o resultado,
  * sem o atraso do WebDriver.
@@ -141,6 +142,10 @@ async function seed(projectId: string, calls: { command: string; args: object }[
 async function measure(name: string, goal: number, act: () => Promise<number>): Promise<void> {
   const times: number[] = [];
   for (let round = 0; round < 5; round += 1) times.push(await act());
+  reportTimes(name, goal, times);
+}
+
+function reportTimes(name: string, goal: number, times: number[]): void {
   times.sort((left, right) => left - right);
   const median = times[2] ?? Number.POSITIVE_INFINITY;
   console.log(
@@ -321,6 +326,61 @@ describe('desempenho na tela: mundo grande', () => {
     expect(median).toBeLessThan(2000);
   });
 
+  it('mede a régua e a verificação com os 2.000 acontecimentos', async () => {
+    const switchView = async (view: 'ruler' | 'checks') =>
+      browser.execute(async (destination) => {
+        const ruler = destination === 'ruler';
+        const link = document.querySelector<HTMLAnchorElement>(
+          `nav[aria-label="Vistas da cronologia"] a[href*="/timeline/${destination}"]`,
+        );
+        if (!link) throw new Error('Aba da cronologia não encontrada');
+        const started = performance.now();
+        link.click();
+        await new Promise<void>((resolve) => {
+          const check = () => {
+            const ready = ruler
+              ? document.querySelectorAll('li[data-event-id] a').length === 2000
+              : document.querySelector('section#conflitos p');
+            if (ready) resolve();
+            else requestAnimationFrame(check);
+          };
+          check();
+        });
+        return performance.now() - started;
+      }, view);
+    // Alterna as abas para desmontar a anterior antes de cada nova medição.
+    const checks: number[] = [];
+    await measure('régua com 2.000 acontecimentos', 300, async () => {
+      const elapsed = await switchView('ruler');
+      if (checks.length === 4) {
+        // Fora do cronômetro, confirme que o navegador revela um link distante ao receber foco.
+        const revealed = await browser.execute(async () => {
+          const items = Array.from(document.querySelectorAll<HTMLElement>('li[data-event-id]'));
+          const far = items.reduce((lowest, item) =>
+            item.offsetTop > lowest.offsetTop ? item : lowest,
+          );
+          const link = far.querySelector('a');
+          if (!link) return false;
+          link.focus();
+          await new Promise<void>((resolve) =>
+            requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+          );
+          const bounds = link.getBoundingClientRect();
+          return (
+            document.activeElement === link &&
+            bounds.width > 0 &&
+            bounds.top >= 0 &&
+            bounds.bottom <= window.innerHeight
+          );
+        });
+        expect(revealed).toBe(true);
+      }
+      checks.push(await switchView('checks'));
+      return elapsed;
+    });
+    reportTimes('verificação temporal', 1000, checks);
+  });
+
   it('a busca responde em menos de 300 ms, contando a pausa da digitação', async () => {
     let round = 0;
     await measure('busca com 3.000 fichas (com a pausa de digitação)', 300, async () => {
@@ -356,5 +416,126 @@ describe('desempenho na tela: mundo grande', () => {
       await $('[role="dialog"]').waitForExist({ reverse: true });
       return took;
     });
+  });
+
+  let people: string[] = [];
+  let typeId = '';
+
+  it('prepara um arco com 50 estados', async () => {
+    const data = await browser.execute(async (id) => {
+      const invoke = (
+        window as unknown as {
+          __TAURI_INTERNALS__: { invoke: (command: string, args: object) => Promise<unknown> };
+        }
+      ).__TAURI_INTERNALS__.invoke;
+      const all = (await invoke('entities_list', {
+        projectId: id,
+        categoryId: 'category-character',
+      })) as { id: string }[];
+      const types = (await invoke('relationship_types_list', { projectId: id })) as {
+        id: string;
+      }[];
+      const arc = (await invoke('arc_create', {
+        projectId: id,
+        fields: { name: 'A travessia', description: '', entityId: all[0]?.id, threadId: null },
+      })) as { id: string };
+      return { ids: all.map((entity) => entity.id), type: types[0]?.id, arcId: arc.id };
+    }, projectId);
+    people = data.ids;
+    typeId = data.type ?? '';
+    expect(people).toHaveLength(1000);
+    expect(typeId).not.toBe('');
+    await seed(
+      projectId,
+      Array.from({ length: 50 }, (_, index) => ({
+        command: 'arc_point_add',
+        args: {
+          arcId: data.arcId,
+          fields: { state: `Estado ${String(index + 1)}`, tension: 3, mark: null, note: '' },
+          index: null,
+        },
+      })),
+    );
+  });
+
+  it('abre o arco de 50 pontos', async () => {
+    await projectNav().$('a=Enredo').click();
+    await measure('arco com 50 pontos', 150, async () => {
+      await $('a=Linhas de enredo').click();
+      await $('main').$('button*=Nova linha').waitForExist();
+      return browser.execute(async () => {
+        const link = Array.from(document.links).find((a) => a.textContent === 'Arcos');
+        if (!link) throw new Error('Aba Arcos não encontrada');
+        const started = performance.now();
+        link.click();
+        await new Promise<void>((resolve) => {
+          const check = () => {
+            if (document.querySelector('input[aria-label="Estado do ponto 50"]')) resolve();
+            else requestAnimationFrame(check);
+          };
+          check();
+        });
+        return performance.now() - started;
+      });
+    });
+  });
+
+  // Dez ligações por ficha. Os saltos distintos evitam arestas repetidas.
+  for (const offset of [1, 7, 29, 89, 243]) {
+    it(`prepara 1.000 relações com salto de ${String(offset)}`, async () => {
+      await seed(
+        projectId,
+        people.map((sourceId, index) => ({
+          command: 'relationship_create',
+          args: {
+            entityId: sourceId,
+            relationship: {
+              sourceId,
+              targetId: people[(index + offset) % people.length],
+              typeId,
+              state: '',
+              intensity: null,
+            },
+          },
+        })),
+      );
+    });
+  }
+
+  it('alterna entre o mapa geral e uma ficha a dois passos', async () => {
+    await projectNav().$('a=Mundo').click();
+    await $('nav[aria-label="Categorias do mundo"]').$('a=Mapa de relações').click();
+    const filters = $(
+      '//button[@aria-controls and contains(normalize-space(), "Filtros do mapa")]',
+    );
+    if (await filters.isDisplayed()) await filters.click();
+    await $('input[name="distancia"]').waitForDisplayed();
+    await $('svg [data-node-id]').waitForExist();
+    const changeCenter = async (id: string) =>
+      browser.execute(async (center) => {
+        const input = Array.from(document.querySelectorAll('select')).find(
+          (select) => select.options[0]?.textContent === 'Nenhuma (mapa geral)',
+        );
+        if (!input) throw new Error('Seletor de centro não encontrado');
+        const started = performance.now();
+        input.value = center;
+        input.dispatchEvent(new Event('change', { bubbles: true }));
+        await new Promise<void>((resolve) => {
+          const check = () => {
+            const count = document.querySelectorAll('svg [data-node-id]').length;
+            if (center ? count > 11 && count < 150 : count === 1000) resolve();
+            else requestAnimationFrame(check);
+          };
+          check();
+        });
+        return performance.now() - started;
+      }, id);
+    const local: number[] = [];
+    await measure('mapa geral com 1.000 fichas e 5.000 relações', 1500, async () => {
+      const elapsed = await changeCenter('');
+      local.push(await changeCenter(people[100 * (local.length + 1)] ?? ''));
+      return elapsed;
+    });
+    reportTimes('mapa a dois passos', 500, local);
   });
 });

@@ -917,3 +917,64 @@ async fn a_duplicate_of_a_project_in_use_starts_without_its_session() {
 
 mod backup;
 mod covers;
+
+#[tokio::test]
+async fn planning_and_search_stay_in_the_requested_project() {
+    use crate::domain::plot::{BoardStarter, CardFields, CardKind, NewBoard};
+
+    let fixture = Fixture::new().await;
+    let first = fixture.create("Primeiro").await;
+    let second = fixture.create("Segundo").await;
+    let library = &fixture.library;
+    let plot = library.plot(&first.id).await.unwrap();
+    let board = plot
+        .create_board(&NewBoard {
+            name: "Quadro privado".into(),
+            description: String::new(),
+            starter: BoardStarter::Blank,
+            book_id: None,
+        })
+        .await
+        .unwrap();
+    let title = "Crisântemo";
+    plot.create_card(
+        &board.summary.id,
+        &board.columns[0].id,
+        None,
+        &CardFields {
+            title: title.into(),
+            summary: String::new(),
+            kind: CardKind::Scene,
+            status: None,
+        },
+    )
+    .await
+    .unwrap();
+    let search = library.search(&first.id).await.unwrap();
+    assert_eq!(search.search(title).await.unwrap().len(), 1);
+
+    let other = library.plot(&second.id).await.unwrap();
+    assert_eq!(
+        code_of(other.board(&board.summary.id).await),
+        ErrorCode::NotFound
+    );
+    let search = library.search(&second.id).await.unwrap();
+    assert!(search.search(title).await.unwrap().is_empty());
+
+    let reopened = library.plot(&first.id).await.unwrap();
+    assert_eq!(
+        reopened.board(&board.summary.id).await.unwrap().cards.len(),
+        1
+    );
+    assert_eq!(
+        library
+            .search(&first.id)
+            .await
+            .unwrap()
+            .search(title)
+            .await
+            .unwrap()
+            .len(),
+        1
+    );
+}

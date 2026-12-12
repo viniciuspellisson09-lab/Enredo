@@ -1260,3 +1260,30 @@ Passaram os 23 testes de ponta a ponta nos três roteiros executados com WebView
 **CI pendente.** Na [execução 49002407323](https://github.com/viniciuspellisson09-lab/author-studio/actions/runs/49002407323)
 do commit `cddcfb0`, o GitHub Actions bloqueou os dois jobs antes da primeira etapa por uma
 restrição de cobrança da conta. A execução remota em Linux e Windows precisa ser repetida.
+
+## 2026-12-12 · Etapa 3.8 · Fechamento da fase 3
+
+O fluxo padrão agora roda no Windows com `validar-e-compilar.ps1`. A validação foi feita por
+etapas, com o aplicativo de teste em pastas temporárias e com identificador próprio.
+O workflow neste branch passa a usar o gatilho manual. A restrição de cobrança que impediu a
+execução remota da 3.7 continua registrada acima.
+
+O teste de isolamento confirmou que o segundo projeto não localiza o cartão do primeiro nem
+abre o quadro pelo identificador. A auditoria axe acusou uma divergência entre o texto e o
+nome acessível do cartão nos dois temas. O link agora tira o nome do próprio texto.
+
+Na primeira rodada, a régua com 2.000 acontecimentos levou 638,5 ms. Um diagnóstico separado
+registrou cerca de 70 ms até a inserção dos links no documento. A maior parte do atraso
+vinha depois, no trabalho do navegador para desenhar as etiquetas. A régua reutiliza as
+medidas de texto e reserva o espaço de cada item com a largura calculada pela distribuição.
+Com `content-visibility: auto`, o navegador pode adiar o desenho fora da área visível.
+A mediana final foi 102,9 ms e o foco revelou corretamente um link distante.
+
+O mapa grande evita calcular o desenho geral ao abrir centrado. A abertura do arco de 50 pontos
+chegou a 150,7 ms durante outras compilações. Na rodada sem essa concorrência, a mediana foi
+107,7 ms. Os limites originais foram preservados.
+
+Passaram 432 testes Vitest, 324 testes Rust, quatro testes de desempenho em release e
+117 testes de ponta a ponta no WebView2. As verificações de estilo, tipos, permissões
+e dependências passaram. O instalador NSIS ganhou um arquivo SHA-256. As medições, os limites
+da validação local e os próximos passos estão no [relatório da fase 3](RELATORIO_FASE_3.md).

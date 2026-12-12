@@ -189,7 +189,14 @@ Mudanças visíveis de cada versão. O formato segue o
 
 - Ao fechar, o aplicativo agora encerra o projeto aberto de forma ordenada antes de sair.
 
+### Corrigido
+
+- Os links de cartões no planejamento usam o título e o nome do quadro visíveis como nome
+  acessível, inclusive no painel "Nesta cena".
+- A régua reaproveita as larguras dos nomes ao ajustar a escala. O mapa grande evita desenhar
+  todas as relações antes de abrir na ficha mais conectada.
+
 ### Observações
 
-- Nenhuma versão foi lançada. O CI compila, testa e gera o instalador no Windows; a instalação em
-  uma máquina real com Windows 10 ou 11 ainda não foi conferida.
+- O instalador de teste para Windows x64 é gerado localmente, com SHA-256. A versão 0.1.0
+  continua em desenvolvimento.

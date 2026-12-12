@@ -475,19 +475,21 @@ function MapWorkspace({
   );
   const remove = useDeleteSavedMap(projectId);
 
-  // O mapa geral grande demais abre centrado na ficha com mais ligações.
-  if (
+  // Não calcule o desenho geral se a tela vai abrir diretamente na ficha mais ligada.
+  const centerOnOpen =
     !saved &&
     !autoCentered &&
     draft.centerId === null &&
     graph.data &&
-    graph.data.nodes.length > BIG_MAP
-  ) {
+    graph.data.nodes.length > BIG_MAP;
+  if (centerOnOpen) {
     setAutoCentered(true);
     setDraft({ ...draft, centerId: busiest(graph.data.nodes) });
   }
 
-  const data = graph.data;
+  const waitingForCenter =
+    graph.isPlaceholderData && query.centerId !== null && graph.data.centerId === null;
+  const data = centerOnOpen || waitingForCenter ? undefined : graph.data;
   const layout = useMemo(
     () => (data ? layoutMap(data.nodes, data.edges, pins, data.centerId) : null),
     [data, pins],

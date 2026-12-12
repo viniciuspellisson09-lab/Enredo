@@ -19,11 +19,10 @@ export function CardLinks({
           <Link
             to="/projects/$projectId/plot/boards"
             params={{ projectId }}
-            aria-label={`${card.title} · ${card.boardName}`}
             search={{ board: card.boardId, card: card.id }}
             className="flex flex-wrap items-baseline justify-between gap-x-3 rounded-sm text-foreground underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
           >
-            <span className="min-w-0 font-serif break-words">{card.title}</span>
+            <span className="min-w-0 font-serif break-words">{card.title}</span>{' '}
             <span className="min-w-0 text-[0.75rem] break-words text-muted-foreground">
               {card.boardName}
             </span>

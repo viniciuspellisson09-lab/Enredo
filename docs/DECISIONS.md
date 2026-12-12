@@ -149,6 +149,14 @@ Plano da FASE 3 aprovado pelo autor do projeto em 2026-12-11, com as cinco recom
 | 3.6 | Marcas do eixo da régua vêm do núcleo, no calendário escolhido: anos (de 1 em 1 até de 500 em 500 ou mais, sem ano zero, eras escritas só quando não são a atual) acima de 3 anos, meses acima de 45 dias, dias abaixo disso; no máximo 600. A tela mostra só as que cabem, anos antes de meses. "Ajustar" cabe tudo na largura; "Aproximar" dobra a escala até 400.000 px. |
 | 3.6 | Apagar uma vista salva é definitivo, com confirmação, sem Lixeira (ela só guarda o tipo e a ordem das faixas). Renomear não grava as faixas mudadas: isso é o "Gravar na vista". |
 
+## Validação da fase 3 no Windows
+
+Em 2026-12-12, após o bloqueio de cobrança do GitHub Actions na 3.7, o autor optou por
+manter o repositório privado no GitHub e executar a validação e a geração do instalador
+localmente. O script `validar-e-compilar.ps1` executa as etapas no Windows x64. A versão
+do workflow neste branch usa disparo manual. A instalação de teste do pacote em uma
+máquina limpa e a verificação em Linux continuam separadas da rotina local.
+
 ## Premissas adotadas (ambiguidades da especificação)
 
 Valem até decisão em contrário.

@@ -424,7 +424,9 @@ describe('linhas de enredo, Storyboard e quadros', () => {
     await openScene().click();
     await $('[role="textbox"][aria-label="Texto de O testamento"]').waitForDisplayed();
     await $('button=Fichas').click();
-    const back = $('a[aria-label="O testamento · Estrutura"]');
+    const back = $(
+      '//section[@aria-labelledby="cena-cartoes"]//a[contains(., "O testamento") and contains(., "Estrutura")]',
+    );
     await back.waitForExist();
     await back.scrollIntoView({ block: 'center' });
     await back.click();

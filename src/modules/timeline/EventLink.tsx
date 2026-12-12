@@ -1,5 +1,5 @@
 import { useParams, useRouter } from '@tanstack/react-router';
-import type { ReactNode } from 'react';
+import { memo, type ReactNode } from 'react';
 
 import { cn } from '@/shared/lib/utils';
 
@@ -10,7 +10,7 @@ const eventLinkClass =
  * Link leve para a ficha do acontecimento. A cronologia pode ter milhares de
  * linhas: um `Link` do roteador em cada uma pesava na abertura da tela.
  */
-export function EventLink({
+export const EventLink = memo(function EventLink({
   eventId,
   eventCategoryId,
   className,
@@ -43,4 +43,4 @@ export function EventLink({
       {children}
     </a>
   );
-}
+});

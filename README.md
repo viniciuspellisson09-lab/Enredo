@@ -3,8 +3,9 @@
 Ambiente desktop para criar, organizar, desenvolver, revisar e publicar obras literárias.
 "Author Studio" é o nome de desenvolvimento do projeto; o produto se chama **Enredo**.
 
-Estado atual: **FASE 0 (fundação)**. O aplicativo abre, guarda preferências em SQLite local e
-mostra um diagnóstico real da instalação. A biblioteca de projetos e o editor chegam na FASE 1.
+**FASE 3 · Planejamento narrativo.** O Enredo reúne a biblioteca, o editor, as fichas,
+a cronologia e o planejamento da obra. Consulte o [relatório da fase 3](docs/RELATORIO_FASE_3.md)
+para ver o que foi testado e o que ainda depende de validação manual.
 
 ## Documentação
 
@@ -26,6 +27,36 @@ mostra um diagnóstico real da instalação. A biblioteca de projetos e o editor
 - Microsoft C++ Build Tools ("Desenvolvimento para desktop com C++")
 - WebView2 Runtime (já vem no Windows 11)
 - Node.js 22 ou mais novo e pnpm 10 (`corepack enable`)
+
+## Validação local e instalador
+
+No Windows x64, abra o PowerShell na raiz do repositório e execute o script.
+
+```powershell
+.\validar-e-compilar.ps1
+```
+
+O script interrompe a execução na primeira falha. Para repetir uma parte, use
+`.\validar-e-compilar.ps1 -Etapa Verificacao`. As etapas disponíveis são as seguintes.
+
+| Etapa         | Cobertura                                                                       |
+| ------------- | ------------------------------------------------------------------------------- |
+| `Verificacao` | Formatação, ESLint, Clippy, tipagem, Vitest e testes do workspace Rust          |
+| `Auditoria`   | Dependências de produção com pnpm e política do cargo-deny                      |
+| `Desempenho`  | Medições do núcleo em modo release, uma por vez                                 |
+| `E2E`         | Aplicativo de depuração com WebView2, incluindo acessibilidade e tempos na tela |
+| `Instalador`  | Build de produção e instalador NSIS com arquivo de verificação SHA-256          |
+| `Tudo`        | Todas as etapas na ordem acima, opção padrão                                    |
+
+O fluxo usa a internet para resolver dependências, consultar avisos de segurança e obter
+ferramentas. O script confere o SHA-256 do pacote do cargo-deny e a assinatura Microsoft do
+WebDriver compatível com o WebView2. Os drivers ficam em `target`. Nos testes de ponta a ponta,
+o Enredo usa um identificador separado e dados temporários. Durante essa etapa, deixe as janelas
+de teste livres para a automação.
+
+O instalador e o arquivo `.sha256` ficam em `target/release/bundle/nsis/`. O script não instala
+o aplicativo nem publica arquivos. O repositório continua privado no GitHub. O fluxo em
+`.github/workflows/ci.yml` fica disponível para execução manual, sujeita às condições da conta.
 
 ## Comandos
 

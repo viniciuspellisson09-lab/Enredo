@@ -9,7 +9,7 @@ da nova fase é aprovado.
 | 0    | Fundação: repositório, núcleo, banco, casca Tauri, interface base, testes, CI          | Concluída e aceita em 2026-12-10 |
 | 1    | Núcleo de escrita: biblioteca, livros, árvore do manuscrito, editor, versões, backup   | Concluída                        |
 | 2    | Mundo: entidades, fichas, relações, notas e pesquisa, acervo de arquivos               | Concluída e aceita em 2026-12-11 |
-| 3    | Planejamento narrativo: linhas de enredo, Storyboard, quadros, arcos, mapa, cronologia | Em andamento                     |
+| 3    | Planejamento narrativo: linhas de enredo, Storyboard, quadros, arcos, mapa, cronologia | Concluída, aguardando aceite     |
 | 4    | IA: adaptadores de provedores, contexto do projeto, cânone                             | Não iniciada                     |
 | 5    | Publicação: revisão, exportação e formatos de saída                                    | Não iniciada                     |
 | 6    | Acabamento: desempenho, acessibilidade, atualização e distribuição                     | Não iniciada                     |
@@ -369,13 +369,26 @@ Windows 10 (só Windows 11 foi conferido).
 Plano aprovado em 2026-12-11 (decisões em `DECISIONS.md`, "FASE 3: decisões do plano"). Trabalho
 no branch `fase-3/enredo`.
 
-| Etapa | Escopo                                                                                  | Estado       |
-| ----- | --------------------------------------------------------------------------------------- | ------------ |
-| 3.1   | Núcleo do planejamento: linhas de enredo, planejamento da cena, quadros, cartões, busca | Concluída    |
-| 3.2   | Linhas de enredo e Storyboard                                                           | Concluída    |
-| 3.3   | Quadros de enredo. Instalador para teste                                                | Concluída    |
-| 3.4   | Arcos narrativos                                                                        | Concluída    |
-| 3.5   | Mapa de relações                                                                        | Concluída    |
-| 3.6   | Verificação temporal e régua proporcional. Instalador para teste                        | Concluída    |
-| 3.7   | Integração: busca, "Nesta cena", backup e exclusões entre módulos                       | Concluída    |
-| 3.8   | Fechamento: desempenho, acessibilidade, segurança, documentação e relatório             | Não iniciada |
+| Etapa | Escopo                                                                                  | Estado    |
+| ----- | --------------------------------------------------------------------------------------- | --------- |
+| 3.1   | Núcleo do planejamento: linhas de enredo, planejamento da cena, quadros, cartões, busca | Concluída |
+| 3.2   | Linhas de enredo e Storyboard                                                           | Concluída |
+| 3.3   | Quadros de enredo. Instalador para teste                                                | Concluída |
+| 3.4   | Arcos narrativos                                                                        | Concluída |
+| 3.5   | Mapa de relações                                                                        | Concluída |
+| 3.6   | Verificação temporal e régua proporcional. Instalador para teste                        | Concluída |
+| 3.7   | Integração: busca, "Nesta cena", backup e exclusões entre módulos                       | Concluída |
+| 3.8   | Fechamento: desempenho, acessibilidade, segurança, documentação e relatório             | Concluída |
+
+### Critérios de aceitação da fase 3
+
+| Critério                                                                        | Evidência no Windows                             |
+| ------------------------------------------------------------------------------- | ------------------------------------------------ |
+| Linhas, Storyboard, cartões e arcos mantêm os vínculos ao mover e reabrir cenas | Testes de planejamento com mouse e teclado       |
+| Mapa navegável por teclado e filtros e posições persistentes                    | Roteiro de personagens e mundo                   |
+| Verificação de conflitos, exceções e vistas da régua                            | Roteiro de cronologia                            |
+| Busca, cartões, painel da cena e restauração preservam as referências           | Testes de integração e isolamento entre projetos |
+| Tempos de resposta e acessibilidade                                             | [Relatório da fase 3](RELATORIO_FASE_3.md)       |
+| Testes, auditoria e instalador                                                  | Validação local e pacote NSIS com SHA-256        |
+
+O aceite pelo autor continua pendente. A fase 4 aguarda esse aceite e a aprovação do plano.

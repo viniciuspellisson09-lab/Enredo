@@ -1,9 +1,8 @@
 name: CI
 
 on:
-  push:
-    branches: [main, 'fase-*/**']
-  pull_request:
+  # A validação padrão é local, em validar-e-compilar.ps1.
+  workflow_dispatch:
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -63,7 +62,7 @@ jobs:
       - name: Testes Rust
         run: cargo test --workspace
 
-      # Metas de desempenho da FASE 1 (plano, seção 11), com manuscritos sintéticos.
+      # Metas de desempenho das fases 1 a 3, com manuscritos sintéticos.
       - name: Medições de desempenho (núcleo)
         run: cargo test --release -p author-core --test performance -- --ignored --nocapture --test-threads=1
 
@@ -108,7 +107,7 @@ jobs:
       - name: Instalador
         run: pnpm tauri build
 
-      # Metas de desempenho da FASE 1 (plano, seção 11), com manuscritos sintéticos.
+      # Metas de desempenho das fases 1 a 3, com manuscritos sintéticos.
       - name: Medições de desempenho (núcleo)
         run: cargo test --release -p author-core --test performance -- --ignored --nocapture --test-threads=1
 
