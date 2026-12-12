@@ -545,8 +545,8 @@ function BoardView({
   return (
     <div className="flex min-h-0 min-w-0 flex-1">
       <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-5 overflow-x-hidden overflow-y-auto px-8 pt-6 pb-12">
-        <header className="flex items-start justify-between gap-6">
-          <div className="flex max-w-2xl min-w-0 flex-1 flex-col gap-1">
+        <header className="flex flex-wrap items-start justify-between gap-x-6 gap-y-2">
+          <div className="flex max-w-2xl min-w-56 flex-1 flex-col gap-1">
             <input
               aria-label={t('plot.boards.name')}
               className={cn(
@@ -692,13 +692,15 @@ function BoardView({
           }}
         >
           {/* Só a grade rola para o lado; o nome das faixas fica preso à esquerda. */}
-          <div className="max-w-full scroll-pl-40 overflow-x-auto pb-1">
+          <div className="max-w-full scroll-pl-(--lane-column) overflow-x-auto pb-1 [--card-column:13.5rem] [--lane-column:7.5rem] xl:[--card-column:15rem] xl:[--lane-column:10rem]">
             <div
               ref={gridRef}
               role="grid"
               aria-label={t('plot.boards.gridLabel', { name: board.name })}
               className="grid w-max border-r border-b border-border/70"
-              style={{ gridTemplateColumns: `10rem repeat(${String(columns.length)}, 15rem)` }}
+              style={{
+                gridTemplateColumns: `var(--lane-column) repeat(${String(columns.length)}, var(--card-column))`,
+              }}
             >
               <div role="row" className="contents">
                 <div
@@ -1075,7 +1077,13 @@ export function BoardsPage() {
         <LoadingState className="p-10" label={t('plot.boards.loading')} />
       ) : (
         <div className="flex min-h-0 flex-1">
-          <div className="flex w-56 shrink-0 flex-col border-r border-border">
+          {/* Em janelas estreitas, com um cartão aberto, a lista cede lugar à grade. */}
+          <div
+            className={cn(
+              'flex w-56 shrink-0 flex-col border-r border-border',
+              search.card !== undefined && 'max-xl:hidden',
+            )}
+          >
             <div className="px-4 pt-5 pb-3">
               <Button
                 onClick={() => {

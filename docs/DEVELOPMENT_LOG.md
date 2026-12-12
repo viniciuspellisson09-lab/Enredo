@@ -1123,3 +1123,9 @@ colunas; a grade rola para o lado. Conferência manual pendente: arrastar cartõ
 estreita; ao rolar até um cartão, ele ficava sob o nome da faixa preso à esquerda e o clique ia para
 o nome. A área que rola agora reserva a largura dessa coluna (`scroll-padding-left`), então rolar
 pelo teclado ou pelo clique não esconde mais o cartão. O E2E centraliza o cartão antes de clicar.
+
+**Segunda correção (run 48901804377).** O CI do Windows abre a janela menor que no Linux, e com o
+painel do cartão aberto sobravam cerca de 190 px para a grade. Agora, abaixo de 1280 px de largura
+e com um cartão aberto, a lista de quadros dá lugar à grade (volta ao fechar o cartão), e as
+colunas ficam mais estreitas (faixas 7,5 rem, cartões 13,5 rem). O nome do quadro quebra a linha em
+vez de ser cortado. O E2E abre o cartão com a janela no tamanho mínimo (960 × 640).

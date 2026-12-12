@@ -332,6 +332,8 @@ describe('linhas de enredo, Storyboard e quadros', () => {
   });
 
   it('um cartão vira cena no manuscrito', async () => {
+    // Janela no tamanho mínimo: com o cartão aberto, a grade ainda mostra uma coluna inteira.
+    await browser.setWindowSize(960, 640);
     const main = card('O testamento').$('[data-card-main]');
     await main.scrollIntoView({ block: 'center', inline: 'center' });
     await main.click();
@@ -348,6 +350,7 @@ describe('linhas de enredo, Storyboard e quadros', () => {
     await expect(card('O testamento')).toHaveText(expect.stringContaining('Cena: O testamento'));
     await captureBothThemes('fase3-cartao');
 
+    await browser.setWindowSize(1280, 800);
     await $('a=Storyboard').click();
     await expect(card('O testamento')).toHaveText(expect.stringContaining('A herança'));
     await expect(card('O testamento')).toHaveText(expect.stringContaining('IDEIA'), {
