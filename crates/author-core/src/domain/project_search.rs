@@ -36,6 +36,8 @@ pub enum SearchKind {
     Entity,
     Relationship,
     Note,
+    Thread,
+    Card,
 }
 
 impl SearchKind {
@@ -45,6 +47,8 @@ impl SearchKind {
             Self::Entity => "entity",
             Self::Relationship => "relationship",
             Self::Note => "note",
+            Self::Thread => "thread",
+            Self::Card => "card",
         }
     }
 
@@ -54,6 +58,8 @@ impl SearchKind {
             "entity" => Some(Self::Entity),
             "relationship" => Some(Self::Relationship),
             "note" => Some(Self::Note),
+            "thread" => Some(Self::Thread),
+            "card" => Some(Self::Card),
             _ => None,
         }
     }
@@ -96,6 +102,10 @@ pub enum SearchTarget {
     },
     #[serde(rename_all = "camelCase")]
     Note { note_id: String },
+    #[serde(rename_all = "camelCase")]
+    Thread { thread_id: String },
+    #[serde(rename_all = "camelCase")]
+    Card { board_id: String, card_id: String },
 }
 
 /// Um resultado da busca.
@@ -112,7 +122,7 @@ pub struct SearchHit {
     pub target: SearchTarget,
 }
 
-/// Fichas ligadas a uma cena e as que o texto dela menciona.
+/// Fichas ligadas, sugestões do texto e cartões que apontam para a cena.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 #[cfg_attr(feature = "ts-export", derive(ts_rs::TS))]
@@ -122,6 +132,8 @@ pub struct SceneCast {
     /// Fichas cujo nome ou apelido aparece no texto salvo e que ainda não
     /// estão ligadas. Nada é ligado sozinho.
     pub suggested: Vec<EntitySummary>,
+    // Cartões que apontam para esta cena, por quadro e posição.
+    pub cards: Vec<crate::domain::plot::ThreadCard>,
 }
 
 /// Um capítulo ou cena em que uma ficha aparece.

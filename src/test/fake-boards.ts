@@ -242,6 +242,17 @@ export class FakeBoards {
     };
   }
 
+  searchable() {
+    return this.liveCards().map((card) => ({
+      id: card.id,
+      title: card.fields.title,
+      summary: card.fields.summary,
+      boardId: card.boardId,
+      boardName: this.board(card.boardId).fields.name,
+      nodeId: card.nodeId,
+    }));
+  }
+
   boardsOfThread(threadId: string): ThreadCard[] {
     return this.liveCards()
       .filter((card) => {

@@ -142,11 +142,12 @@ própria.** Toda leitura e escrita passa por um comando declarado, que delega ao
   Régua, Verificação), `ChecksPage`, `RulerPage` (com `LanePicker`) e as contas puras de
   `ruler.ts` (escala, arrumação sem sobreposição, marcas que cabem). Rotas `timeline/ruler`
   (`view` na busca da URL) e `timeline/checks`. Simulado em `src/test/fake-timeline.ts`.
-- Busca e participação (etapa 2.7): `domain/project_search.rs` (texto simples do JSON do editor,
+- Busca e participação (etapas 2.7 e 3.7): `domain/project_search.rs` (texto simples do JSON do editor,
   montagem da consulta FTS5, trechos, comparação sem acentos), `infrastructure/search_store.rs`
   (texto de cada item e manutenção do índice), `application/project_search.rs` (`ProjectSearch`:
   refaz o que os gatilhos anotaram antes de cada busca) e `application/sheets/scenes.rs` (fichas de
-  um capítulo ou cena, sugestões e "Aparece em").
+  um capítulo ou cena, sugestões, cartões vinculados e "Aparece em"). A busca de linhas e cartões
+  usa o mesmo índice e abre a linha ou o cartão no quadro de origem.
   Ao abrir um projeto, a casca põe o índice em dia em segundo plano
   (`ProjectSearch::refresh_in_background`, em lotes curtos com pausa).
 - A interface não informa caminhos. O núcleo deriva a pasta do projeto pelo `id` e recusa nomes de

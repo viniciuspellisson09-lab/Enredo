@@ -8,7 +8,7 @@ import { commands, queryKeys, type SearchHit, type SearchKind } from '@/shared/a
 import { cn } from '@/shared/lib/utils';
 import { Dialog, DialogContent } from '@/shared/ui/dialog';
 
-const GROUPS: SearchKind[] = ['node', 'entity', 'relationship', 'note'];
+const GROUPS: SearchKind[] = ['node', 'entity', 'relationship', 'note', 'thread', 'card'];
 /** Mesmo limite do núcleo: com ele, a lista avisa que há mais. */
 const RESULTS_MAX = 50;
 const DEBOUNCE_MS = 120;
@@ -48,7 +48,7 @@ function Snippet({ hit }: { hit: SearchHit }) {
   );
 }
 
-/** Resultados em grupos fixos (manuscrito, fichas, relações, notas). */
+/** Resultados em grupos fixos (manuscrito, fichas, relações, notas, linhas e cartões). */
 function grouped(hits: SearchHit[]) {
   let start = 0;
   return GROUPS.map((kind) => ({ kind, hits: hits.filter((hit) => hit.kind === kind) }))
@@ -106,6 +106,20 @@ function SearchBody({ projectId, onDone }: { projectId: string; onDone: () => vo
             search: { category: target.categoryId, entity: target.entityId },
           });
         }
+        return;
+      case 'thread':
+        void navigate({
+          to: '/projects/$projectId/plot/threads',
+          params: { projectId },
+          search: { thread: target.threadId },
+        });
+        return;
+      case 'card':
+        void navigate({
+          to: '/projects/$projectId/plot/boards',
+          params: { projectId },
+          search: { board: target.boardId, card: target.cardId },
+        });
         return;
       case 'note':
         void navigate({
@@ -213,7 +227,7 @@ function SearchBody({ projectId, onDone }: { projectId: string; onDone: () => vo
                     <span className="min-w-0 truncate font-serif text-foreground">
                       {hit.title || t('relationships.untitled')}
                     </span>
-                    <span className="shrink-0 text-[0.75rem] text-muted-foreground">
+                    <span className="max-w-[45%] shrink-0 truncate text-[0.75rem] text-muted-foreground">
                       {hit.context}
                     </span>
                   </span>

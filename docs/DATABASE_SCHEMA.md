@@ -487,6 +487,17 @@ autor decidiu.
   com elas.
 - As três tabelas contam alterações em `project_changes`.
 
+### Busca de linhas e cartões (migração `project/0021_plot_search`, etapa 3.7)
+
+Os campos `kind` de `search_docs` e `search_dirty` passam a aceitar `thread` e `card`. A migração
+preserva os identificadores do FTS5 e as alterações pendentes, inclusive exclusões. Enfileira
+as linhas e os cartões existentes sem alterar o contador de backup.
+
+Gatilhos de `plot_threads` e `plot_cards` acompanham criação, edição de texto, lixeira,
+restauração e exclusão definitiva. Ao excluir ou restaurar um quadro, o gatilho em `boards`
+enfileira os cartões dele. A busca indexa nome e descrição da linha, título e resumo do cartão.
+Lê o nome do quadro ao apresentar o resultado, por isso renomeá-lo dispensa reindexação.
+
 ## Arquivo de backup `.enredo` (etapa 1.5)
 
 Um zip comum, com exatamente estas entradas:

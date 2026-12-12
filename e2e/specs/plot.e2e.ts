@@ -402,6 +402,35 @@ describe('linhas de enredo, Storyboard e quadros', () => {
     });
   });
 
+  it('abre a linha e o cartão pela busca e volta ao quadro por Nesta cena', async () => {
+    const find = async (query: string, group: string) => {
+      await browser.keys(['Control', 'k']);
+      const box = dialog().$('input[aria-label="O que procurar"]');
+      await box.waitForDisplayed();
+      await box.setValue(query);
+      const option = $(
+        `(//div[@role="group"][./div[normalize-space()="${group}"]]//div[@role="option"])[1]`,
+      );
+      await option.waitForDisplayed();
+      await option.click();
+      await dialog().waitForExist({ reverse: true });
+    };
+    await find('heranca', 'Linhas de enredo');
+    await expect($('article[aria-label="A herança"]')).toBeDisplayed();
+    await find('testamento', 'Cartões');
+    const openScene = () =>
+      $('aside[aria-labelledby="cartao-titulo"] a[aria-label="Abrir O testamento"]');
+    await openScene().waitForDisplayed();
+    await openScene().click();
+    await $('[role="textbox"][aria-label="Texto de O testamento"]').waitForDisplayed();
+    await $('button=Fichas').click();
+    const back = $('a[aria-label="O testamento · Estrutura"]');
+    await back.waitForExist();
+    await back.scrollIntoView({ block: 'center' });
+    await back.click();
+    await expect(openScene()).toBeDisplayed();
+  });
+
   it('desenha o arco de Inês com pontos marcados por cena e por cartão', async () => {
     await projectNav().$('a=Enredo').click();
     await $('a=Arcos').click();

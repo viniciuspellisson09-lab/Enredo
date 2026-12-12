@@ -229,8 +229,7 @@ pub struct BoardLane {
     pub position: u32,
 }
 
-/// A cena para onde um cartão aponta.
-/// Um cartão que passa por uma linha, com o quadro dele.
+/// Referência a um cartão e seu quadro, para uma linha ou cena.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 #[cfg_attr(feature = "ts-export", derive(ts_rs::TS))]

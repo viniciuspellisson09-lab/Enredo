@@ -1,3 +1,4 @@
+import { Link } from '@tanstack/react-router';
 import { Plus, X } from 'lucide-react';
 import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -111,7 +112,14 @@ function PlanForm({ projectId, plan }: { projectId: string; plan: ScenePlan }) {
                 key={thread.id}
                 className="flex items-center gap-2 border-b border-border/70 py-0.5 text-[0.8125rem]"
               >
-                <ThreadMark thread={thread} className="flex-1 text-foreground" />
+                <Link
+                  to="/projects/$projectId/plot/threads"
+                  params={{ projectId }}
+                  search={{ thread: thread.id }}
+                  className="flex min-w-0 flex-1 rounded-sm text-foreground underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  <ThreadMark thread={thread} />
+                </Link>
                 <Button
                   variant="ghost"
                   size="icon"

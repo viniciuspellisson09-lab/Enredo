@@ -16,6 +16,7 @@ import type {
 } from '@/shared/api';
 
 import type { FakeManuscript } from './fake-manuscript';
+import type { FakePlot } from './fake-plot';
 import type { FakeSheets } from './fake-sheets';
 
 const fail = (code: CommandError['code'], message: string): never => {
@@ -62,7 +63,10 @@ export class FakeSearch {
   private readonly manuscript: FakeManuscript;
   private readonly sheets: FakeSheets;
 
-  constructor(manuscript: FakeManuscript, sheets: FakeSheets) {
+  private readonly plot: FakePlot;
+
+  constructor(manuscript: FakeManuscript, sheets: FakeSheets, plot: FakePlot) {
+    this.plot = plot;
     this.manuscript = manuscript;
     this.sheets = sheets;
   }
@@ -98,6 +102,29 @@ export class FakeSearch {
         },
       });
     }
+    for (const { id, fields, deletedAt } of this.plot.threads) {
+      if (deletedAt !== null) continue;
+      const parts = snippet([fields.name, fields.description].join('\n'), words);
+      if (parts)
+        hits.push({
+          kind: 'thread',
+          title: fields.name,
+          context: '',
+          snippet: parts,
+          target: { kind: 'thread', threadId: id },
+        });
+    }
+    for (const card of this.plot.boards.searchable()) {
+      const parts = snippet([card.title, card.summary].join('\n'), words);
+      if (parts)
+        hits.push({
+          kind: 'card',
+          title: card.title,
+          context: card.boardName,
+          snippet: parts,
+          target: { kind: 'card', boardId: card.boardId, cardId: card.id },
+        });
+    }
     return hits.slice(0, 50);
   }
 
@@ -124,7 +151,11 @@ export class FakeSearch {
         !linkedIds.includes(entity.id) &&
         [entity.name, ...entity.aliases].some((name) => mentions(text, name)),
     );
-    return { nodeId, linked, suggested };
+    const cards = this.plot.boards
+      .searchable()
+      .filter((card) => card.nodeId === nodeId)
+      .map(({ id, title, boardId, boardName }) => ({ id, title, boardId, boardName }));
+    return { nodeId, linked, suggested, cards };
   }
 
   handle(command: string, args: Record<string, unknown>): unknown {

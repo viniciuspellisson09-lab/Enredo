@@ -19,6 +19,7 @@ import { ErrorState, LoadingState } from '@/shared/ui/states';
 import { UndoNotice } from '@/shared/ui/undo-notice';
 
 import { clip } from './arcs';
+import { CardLinks } from './CardLinks';
 import { PlotNav } from './PlotNav';
 import { usePlotMutation, useThreads, useThreadUses } from './queries';
 import { TONES, toneClass, useToneName } from './tones';
@@ -347,19 +348,11 @@ function ThreadSheet({
           {t('plot.threads.cards')}
         </h2>
         {uses.data && uses.data.cards.length > 0 ? (
-          <ul aria-label={t('plot.threads.cards')} className="flex flex-col">
-            {uses.data.cards.map((card) => (
-              <li
-                key={card.id}
-                className="flex items-baseline justify-between gap-3 border-b border-border/60 py-1.5"
-              >
-                <span className="font-serif break-words text-foreground">{card.title}</span>
-                <span className="shrink-0 text-[0.75rem] text-muted-foreground">
-                  {card.boardName}
-                </span>
-              </li>
-            ))}
-          </ul>
+          <CardLinks
+            projectId={projectId}
+            cards={uses.data.cards}
+            label={t('plot.threads.cards')}
+          />
         ) : uses.data ? (
           <p className="text-[0.8125rem] text-muted-foreground">{t('plot.threads.cardsEmpty')}</p>
         ) : null}

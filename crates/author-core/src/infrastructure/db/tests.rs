@@ -1587,3 +1587,77 @@ async fn project_database_from_step_3_5_gains_timeline_checks_and_ruler_views() 
         .unwrap();
     assert!(pending > 0, "marcas e vistas contam como alteração");
 }
+
+#[tokio::test]
+async fn project_from_step_3_6_keeps_index_and_pending_changes_and_adds_plot() {
+    use crate::application::project_search::ProjectSearch;
+    use std::sync::Arc;
+
+    let dir = TempDir::new().unwrap();
+    let path = dir.path().join("project.db");
+    let mut migrations = PROJECT_STEP_3_6.to_vec();
+    migrations.push((
+        "0020_timeline_checks.sql",
+        include_str!("../../../migrations/project/0020_timeline_checks.sql"),
+    ));
+    let before = migrator_from(&dir.path().join("step-3-7"), &migrations).await;
+    let old = Arc::new(Database::open_with_migrator(&path, &before).await.unwrap());
+    for statement in [
+        "INSERT INTO entities (id, category_id, template_id, name, created_at, updated_at) VALUES
+         ('e1','category-place','template-place','Farol','x','x'),
+         ('e2','category-place','template-place','Porto','x','x')",
+        "INSERT INTO plot_threads (id,name,kind,tone,position,created_at,updated_at)
+         VALUES ('t','A herança','main',0,0,'x','x')",
+        "INSERT INTO boards (id,name,position,created_at,updated_at) VALUES ('b','Atos',0,'x','x')",
+        "INSERT INTO board_columns (id,board_id,name,position,created_at) VALUES ('col','b','Ato I',0,'x')",
+        "INSERT INTO plot_cards (id,board_id,column_id,title,kind,position,created_at,updated_at)
+         VALUES ('c','b','col','Revelação','scene',0,'x','x')",
+    ] {
+        sqlx::query(statement).execute(old.pool()).await.unwrap();
+    }
+    ProjectSearch::new(old.clone()).refresh().await.unwrap();
+    sqlx::query("UPDATE entities SET name = 'Ilha' WHERE id = 'e2'")
+        .execute(old.pool())
+        .await
+        .unwrap();
+    sqlx::query("UPDATE project_changes SET backed_up = counter")
+        .execute(old.pool())
+        .await
+        .unwrap();
+    old.close().await;
+
+    let db = Arc::new(Database::open(&path, DatabaseKind::Project).await.unwrap());
+    assert!(db.integrity_check().await.unwrap().is_ok());
+    let search = ProjectSearch::new(db.clone());
+    for (query, title) in [
+        ("heranca", "A herança"),
+        ("revel", "Revelação"),
+        ("farol", "Farol"),
+        ("ilha", "Ilha"),
+    ] {
+        assert_eq!(search.search(query).await.unwrap()[0].title, title);
+    }
+    assert!(search.search("porto").await.unwrap().is_empty());
+    let pending: i64 = sqlx::query_scalar("SELECT counter - backed_up FROM project_changes")
+        .fetch_one(db.pool())
+        .await
+        .unwrap();
+    assert_eq!(pending, 0);
+    sqlx::query("DELETE FROM entities WHERE id = 'e1'")
+        .execute(db.pool())
+        .await
+        .unwrap();
+    search.refresh().await.unwrap();
+    let indexed: i64 =
+        sqlx::query_scalar("SELECT COUNT(*) FROM search_docs WHERE target_id = 'e1'")
+            .fetch_one(db.pool())
+            .await
+            .unwrap();
+    assert_eq!(indexed, 0, "gatilho da 0015 continua ativo");
+    // Como na restauração de um backup, confira o arquivo reaberto. Uma
+    // conexão que leu o FTS5 antes da exclusão pode reter o índice antigo.
+    db.close().await;
+    let reopened = Database::open(&path, DatabaseKind::Project).await.unwrap();
+    let report = reopened.integrity_check().await.unwrap();
+    assert!(report.is_ok(), "{report:?}");
+}

@@ -2,9 +2,9 @@
 //!
 //! Encontra capítulos e cenas (título, sinopse e texto), fichas de todas as
 //! categorias (nome, apelidos, resumo, campos e tags), relações (estado,
-//! descrição, história e momentos) e notas (título, categoria, texto, links e
-//! tags), sem diferença de maiúsculas nem de acentos. O que está na lixeira
-//! não aparece.
+//! descrição, história e momentos), notas (título, categoria, texto, links e
+//! tags), linhas (nome e descrição) e cartões (título e resumo), sem diferença
+//! de maiúsculas nem de acentos. O que está na lixeira não aparece.
 //!
 //! Antes de cada busca, os itens que os gatilhos marcaram como alterados são
 //! refeitos no índice ([`ProjectSearch::refresh`]). [`ProjectSearch::rebuild`]
@@ -176,6 +176,29 @@ async fn describe(
                 )),
                 _ => None,
             }
+        }
+        SearchKind::Thread => store::live_thread(conn, id).await?.map(|name| {
+            hit(
+                name,
+                String::new(),
+                SearchTarget::Thread {
+                    thread_id: id.to_owned(),
+                },
+            )
+        }),
+        SearchKind::Card => {
+            store::live_card(conn, id)
+                .await?
+                .map(|(title, board_id, board_name)| {
+                    hit(
+                        title,
+                        board_name,
+                        SearchTarget::Card {
+                            board_id,
+                            card_id: id.to_owned(),
+                        },
+                    )
+                })
         }
         SearchKind::Note => store::live_note(conn, id).await?.map(|(title, category)| {
             hit(

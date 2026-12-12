@@ -774,3 +774,145 @@ async fn the_world_of_a_project_survives_a_backup_and_restore() {
         .unwrap();
     assert_eq!(notes_found[0].title, "Faróis da costa");
 }
+
+#[tokio::test]
+async fn planning_and_its_links_survive_backup_and_restore() {
+    use crate::domain::plot::{
+        ArcFields, ArcMark, ArcMarkKind, ArcPointFields, BoardStarter, CardFields, CardKind,
+        NewBoard, PlanStatus, ThreadFields, ThreadKind, ThreadStatus,
+    };
+    use crate::domain::relationship_map::{MapPin, MapQuery};
+    use crate::domain::timeline::{LaneKind, TimelineViewInput};
+
+    let fixture = Fixture::new().await;
+    let library = &fixture.library;
+    let original = library.create(details("Marés", "", "")).await.unwrap();
+    let chapter = write_scene(library, &original.id, "Porto", "Inês chegou.").await;
+    let sheets = library.sheets(&original.id).await.unwrap();
+    let ines = sheets
+        .create_entity("category-character", "Inês")
+        .await
+        .unwrap();
+    let plot = library.plot(&original.id).await.unwrap();
+    let thread = plot
+        .create_thread(&ThreadFields {
+            name: "A herança".into(),
+            description: String::new(),
+            kind: ThreadKind::Main,
+            status: ThreadStatus::Open,
+            tone: 2,
+            entity_id: Some(ines.id.clone()),
+        })
+        .await
+        .unwrap();
+    let board = plot
+        .create_board(&NewBoard {
+            name: "Atos".into(),
+            description: String::new(),
+            starter: BoardStarter::Blank,
+            book_id: None,
+        })
+        .await
+        .unwrap();
+    let card = plot
+        .create_card(
+            &board.summary.id,
+            &board.columns[0].id,
+            None,
+            &CardFields {
+                title: "A carta".into(),
+                summary: "Disputa pela herança".into(),
+                kind: CardKind::Scene,
+                status: Some(PlanStatus::Idea),
+            },
+        )
+        .await
+        .unwrap();
+    plot.set_card_threads(&card.id, std::slice::from_ref(&thread.id))
+        .await
+        .unwrap();
+    plot.set_card_entities(&card.id, std::slice::from_ref(&ines.id))
+        .await
+        .unwrap();
+    let card = plot.create_card_scene(&card.id, &chapter).await.unwrap();
+    let scene = &card.scene.as_ref().unwrap().id;
+    let plan = plot.scene_plan(scene).await.unwrap();
+    let arc = plot
+        .create_arc(&ArcFields {
+            name: "Ruptura".into(),
+            description: String::new(),
+            entity_id: None,
+            thread_id: Some(thread.id.clone()),
+        })
+        .await
+        .unwrap();
+    let arc = plot
+        .add_point(
+            &arc.summary.id,
+            &ArcPointFields {
+                state: "Recebe a carta".into(),
+                note: String::new(),
+                tension: 3,
+                mark: Some(ArcMark {
+                    kind: ArcMarkKind::Card,
+                    id: card.id.clone(),
+                }),
+            },
+            None,
+        )
+        .await
+        .unwrap();
+    let map = sheets
+        .create_saved_map(
+            "Família",
+            MapQuery {
+                center_id: Some(ines.id.clone()),
+                distance: 1,
+                category_ids: vec![],
+                type_ids: vec![],
+                until_node_id: None,
+            },
+            vec![MapPin {
+                entity_id: ines.id.clone(),
+                x: 10.0,
+                y: 20.0,
+            }],
+        )
+        .await
+        .unwrap();
+    let view = sheets
+        .create_timeline_view(TimelineViewInput {
+            name: "Trama".into(),
+            lane_kind: LaneKind::Thread,
+            lane_ids: vec![thread.id.clone()],
+        })
+        .await
+        .unwrap();
+    let hits = library
+        .search(&original.id)
+        .await
+        .unwrap()
+        .search("heranca")
+        .await
+        .unwrap();
+    assert_eq!(hits.len(), 3); // linha, cartão e sinopse da cena criada
+
+    let backup = library.create_backup(&original.id).await.unwrap();
+    let token = fixture.token_for(&backup.file_name).await;
+    let restored = library
+        .restore_backup(&token, "Marés restaurado")
+        .await
+        .unwrap();
+    let plot = library.plot(&restored.id).await.unwrap();
+    let sheets = library.sheets(&restored.id).await.unwrap();
+    assert_eq!(plot.card(&card.id).await.unwrap(), card);
+    assert_eq!(plot.scene_plan(scene).await.unwrap(), plan);
+    assert_eq!(plot.arc(&arc.summary.id).await.unwrap(), arc);
+    assert_eq!(sheets.saved_map(&map.id).await.unwrap(), map);
+    assert_eq!(sheets.timeline_views().await.unwrap(), [view]);
+    let cast = sheets.scene_cast(scene).await.unwrap();
+    assert_eq!(cast.cards[0].id, card.id);
+    assert_eq!(cast.linked[0].id, ines.id);
+    let search = library.search(&restored.id).await.unwrap();
+    assert_eq!(search.search("heranca").await.unwrap(), hits);
+}

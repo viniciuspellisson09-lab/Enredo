@@ -168,6 +168,10 @@ Mudanças visíveis de cada versão. O formato segue o
 - Régua da Cronologia: o tempo em escala real, com os períodos e faixas por personagem, lugar ou
   linha de enredo; aproximar, afastar e ajustar; vistas salvas com nome.
 
+- A busca do projeto (Ctrl+K) encontra linhas de enredo e cartões e abre o resultado no lugar
+  certo. Em “Nesta cena”, clique em uma linha ou em um cartão ligado à cena para abri-lo.
+  Os cartões na ficha de uma linha também abrem o quadro de origem.
+
 ### Alterado
 
 - A Cronologia ganhou três vistas (Lista, Régua e Verificação). Os avisos saíram do fim da Lista

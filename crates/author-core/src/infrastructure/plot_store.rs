@@ -499,6 +499,29 @@ pub async fn thread_cards(
     .bind(thread_id)
     .fetch_all(conn)
     .await?;
+    card_refs(&rows)
+}
+
+/// Só os cartões ligados diretamente à cena, mesmo que ela não tenha plano.
+pub async fn scene_cards(
+    conn: &mut SqliteConnection,
+    node_id: &str,
+) -> CoreResult<Vec<ThreadCard>> {
+    let rows = sqlx::query(concat!(
+        "SELECT c.id, c.title, b.id AS board_id, b.name AS board_name FROM plot_cards c ",
+        "JOIN boards b ON b.id = c.board_id ",
+        "JOIN board_columns col ON col.id = c.column_id ",
+        "LEFT JOIN board_lanes l ON l.id = c.lane_id ",
+        "WHERE c.node_id = ?1 AND c.deleted_at IS NULL AND b.deleted_at IS NULL ",
+        "ORDER BY b.position, col.position, COALESCE(l.position, -1), c.position, c.id"
+    ))
+    .bind(node_id)
+    .fetch_all(conn)
+    .await?;
+    card_refs(&rows)
+}
+
+fn card_refs(rows: &[SqliteRow]) -> CoreResult<Vec<ThreadCard>> {
     rows.iter()
         .map(|row| {
             Ok(ThreadCard {

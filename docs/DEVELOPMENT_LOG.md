@@ -1228,3 +1228,28 @@ passando da ponta: marcas sem espaço para o nome agora ficam só com o fio.
 
 **Pendente.** As metas de tempo (régua com 2.000 acontecimentos em 300 ms; verificação em 1 s)
 entram na medição da 3.8.
+
+## FASE 3, etapa 3.7 — Integração e busca (2026-12-12)
+
+**Base** `3b121e6` em `fase-3/enredo`.
+
+O Ctrl+K encontra linhas pelo nome e pela descrição e cartões pelo título e pelo resumo.
+O resultado abre a linha ou o cartão no quadro correspondente. “Nesta cena” abre as linhas
+marcadas e lista os cartões da cena com o nome do quadro. A ficha da linha também dá acesso
+aos cartões. Os vínculos não alteram as fichas ligadas nem as sugestões do texto.
+
+A migração `0021_plot_search` conserva o índice e a fila da etapa 3.6. Os testes cobrem uma
+edição anterior ainda pendente, o contador de backup, a reconstrução do índice, a lixeira
+do quadro inteiro e a exclusão definitiva da cena sem perda do cartão. Após excluir uma ficha,
+uma conexão que já havia consultado o FTS5 apontou divergência de checksum. A verificação
+própria do FTS5 passou nessa conexão e a leitura em conexões novas também passou. O teste
+confere a integridade antes da primeira busca e volta a conferir o arquivo reaberto após a exclusão.
+
+O teste de backup cria um projeto com linha, cartão, cena, ficha, arco com ponto marcado,
+mapa com posição fixada e vista da régua. Após restaurar em outro projeto, compara os dados,
+os vínculos e os resultados da busca. O roteiro `plot.e2e.ts` inclui a ida da busca ao cartão,
+a abertura da cena e a volta ao quadro.
+
+**Verificação local no Windows.** Passaram 432 testes de interface e 323 testes Rust, incluindo
+os contratos gerados. As quatro medições de desempenho ficam fora da execução padrão.
+Prettier, ESLint e TypeScript passaram. A execução ponta a ponta fica a cargo do CI.

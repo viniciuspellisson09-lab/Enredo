@@ -2,8 +2,8 @@
 //!
 //! `search_dirty` diz o que mudou (gatilhos); [`source_text`] lê o título e o
 //! texto atuais de um item; [`put`] e [`remove`] mexem no índice pelo rowid de
-//! `search_docs`, sem varrer a tabela FTS. As consultas aqui não filtram a
-//! lixeira: quem decide o que aparece é o serviço, na hora da busca.
+//! `search_docs`, sem varrer a tabela FTS. Linhas e cartões na lixeira saem do índice.
+//! O serviço confere se cada resultado continua visível na hora da busca.
 
 use serde_json::Value;
 use sqlx::{Row, SqliteConnection};
@@ -60,6 +60,8 @@ pub async fn reset(conn: &mut SqliteConnection) -> CoreResult<()> {
         "INSERT OR IGNORE INTO search_dirty SELECT 'entity', id FROM entities",
         "INSERT OR IGNORE INTO search_dirty SELECT 'relationship', id FROM relationships",
         "INSERT OR IGNORE INTO search_dirty SELECT 'note', id FROM notes",
+        "INSERT OR IGNORE INTO search_dirty SELECT 'thread', id FROM plot_threads",
+        "INSERT OR IGNORE INTO search_dirty SELECT 'card', id FROM plot_cards",
     ] {
         sqlx::query(sql).execute(&mut *conn).await?;
     }
@@ -209,6 +211,19 @@ pub async fn source_text(
         SearchKind::Entity => entity_text(conn, id).await,
         SearchKind::Relationship => relationship_text(conn, id).await,
         SearchKind::Note => note_text(conn, id).await,
+        SearchKind::Thread => Ok(sqlx::query_as(
+            "SELECT name, description FROM plot_threads WHERE id = ?1 AND deleted_at IS NULL",
+        )
+        .bind(id)
+        .fetch_optional(conn)
+        .await?),
+        SearchKind::Card => Ok(sqlx::query_as(concat!(
+            "SELECT c.title, c.summary FROM plot_cards c JOIN boards b ON b.id = c.board_id ",
+            "WHERE c.id = ?1 AND c.deleted_at IS NULL AND b.deleted_at IS NULL"
+        ))
+        .bind(id)
+        .fetch_optional(conn)
+        .await?),
     }
 }
 
@@ -435,4 +450,27 @@ pub async fn live_note(
             .fetch_optional(conn)
             .await?,
     )
+}
+
+pub async fn live_thread(conn: &mut SqliteConnection, id: &str) -> CoreResult<Option<String>> {
+    Ok(
+        sqlx::query_scalar("SELECT name FROM plot_threads WHERE id = ?1 AND deleted_at IS NULL")
+            .bind(id)
+            .fetch_optional(conn)
+            .await?,
+    )
+}
+
+/// O nome do quadro vem da consulta, inclusive depois de renomeá-lo.
+pub async fn live_card(
+    conn: &mut SqliteConnection,
+    id: &str,
+) -> CoreResult<Option<(String, String, String)>> {
+    Ok(sqlx::query_as(concat!(
+        "SELECT c.title, b.id, b.name FROM plot_cards c JOIN boards b ON b.id = c.board_id ",
+        "WHERE c.id = ?1 AND c.deleted_at IS NULL AND b.deleted_at IS NULL"
+    ))
+    .bind(id)
+    .fetch_optional(conn)
+    .await?)
 }

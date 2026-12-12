@@ -71,6 +71,7 @@ async fn cast(conn: &mut SqliteConnection, node_id: &str) -> CoreResult<SceneCas
         node_id: node_id.to_owned(),
         linked,
         suggested,
+        cards: crate::infrastructure::plot_store::scene_cards(conn, node_id).await?,
     })
 }
 

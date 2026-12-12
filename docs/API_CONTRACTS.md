@@ -585,11 +585,17 @@ pelo id.
 | `entity_set_image({ projectId, id, assetId })`                                               | `EntitySheet`          | Imagem principal (só imagem viva do acervo); nulo tira. Não entra no histórico.                                               |
 | `entity_set_tags({ projectId, id, tags })`                                                   | `EntitySheet`          | Tags da ficha. Não entram no histórico; duplicar copia.                                                                       |
 
-### Busca e participação nas cenas (FASE 2, etapa 2.7)
+### Busca e participação nas cenas (etapas 2.7 e 3.7)
 
 Tipos novos: `SearchKind`, `SnippetPart`, `SearchTarget` (por `kind`: `node` com `bookId`,
 `nodeId`, `nodeKind`; `entity` e `relationship` com `entityId`, `categoryId`, `group`; `note` com
 `noteId`), `SearchHit`, `SceneCast`, `Appearance`.
+
+Na etapa 3.7, `SearchKind` e `SearchTarget` também aceitam `thread` com `threadId` e `card`
+com `boardId` e `cardId`. O contexto do cartão é o nome atual do quadro. `SceneCast.cards`
+traz os cartões ligados à cena (`ThreadCard[]`), por quadro e posição. Fica vazio para capítulos.
+Cartões e quadros na lixeira ficam de fora. Os três comandos que devolvem `SceneCast` seguem
+a mesma regra.
 
 | Comando                                                        | Devolve        | Efeito                                                                                                                   |
 | -------------------------------------------------------------- | -------------- | ------------------------------------------------------------------------------------------------------------------------ |

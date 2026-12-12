@@ -827,11 +827,11 @@ export type LinkTarget = { entityId: string | null, nodeId: string | null, };
 
 export type NoteTrashItem = { id: string, title: string, deletedAt: string, };
 
-export type SearchKind = "node" | "entity" | "relationship" | "note";
+export type SearchKind = "node" | "entity" | "relationship" | "note" | "thread" | "card";
 
 export type SnippetPart = { text: string, hit: boolean, };
 
-export type SearchTarget = { "kind": "node", bookId: string, nodeId: string, nodeKind: NodeKind, } | { "kind": "entity", entityId: string, categoryId: string, group: CategoryGroup, } | { "kind": "relationship", entityId: string, categoryId: string, group: CategoryGroup, } | { "kind": "note", noteId: string, };
+export type SearchTarget = { "kind": "node", bookId: string, nodeId: string, nodeKind: NodeKind, } | { "kind": "entity", entityId: string, categoryId: string, group: CategoryGroup, } | { "kind": "relationship", entityId: string, categoryId: string, group: CategoryGroup, } | { "kind": "note", noteId: string, } | { "kind": "thread", threadId: string, } | { "kind": "card", boardId: string, cardId: string, };
 
 export type SearchHit = { kind: SearchKind, 
 /**
@@ -848,7 +848,7 @@ export type SceneCast = { nodeId: string, linked: Array<EntitySummary>,
  * Fichas cujo nome ou apelido aparece no texto salvo e que ainda não
  * estão ligadas. Nada é ligado sozinho.
  */
-suggested: Array<EntitySummary>, };
+suggested: Array<EntitySummary>, cards: Array<ThreadCard>, };
 
 export type Appearance = { nodeId: string, nodeKind: NodeKind, title: string, bookId: string, bookTitle: string, };
 

@@ -1318,3 +1318,112 @@ async fn arcs_belong_to_a_sheet_or_a_thread_and_go_to_the_trash() {
 fn names_of(arcs: &[ArcSummary]) -> Vec<&str> {
     arcs.iter().map(|arc| arc.name.as_str()).collect()
 }
+
+#[tokio::test]
+async fn plot_search_and_scene_cards_follow_edits_trash_restore_and_purge() {
+    use crate::application::project_search::ProjectSearch;
+    use crate::domain::project_search::SearchTarget;
+
+    let f = Fixture::new().await;
+    let search = ProjectSearch::new(f.database.clone());
+    let (_, _, scene) = f.scene().await;
+    let thread = f.thread("Dívida").await;
+    let board = f.board(BoardStarter::Blank).await;
+    let id = &board.summary.id;
+    let card = f.card(&board, 0, None, "Fuga").await;
+    f.plot.set_card_scene(&card.id, Some(&scene)).await.unwrap();
+    assert_eq!(
+        search.search("DIVIDA").await.unwrap()[0].target,
+        SearchTarget::Thread {
+            thread_id: thread.id.clone()
+        }
+    );
+    assert_eq!(
+        search.search("fug").await.unwrap()[0].target,
+        SearchTarget::Card {
+            board_id: id.clone(),
+            card_id: card.id.clone()
+        }
+    );
+    f.plot
+        .update_thread(
+            &thread.id,
+            &ThreadFields {
+                description: "Perdão".into(),
+                ..fields("Segredo", 2)
+            },
+        )
+        .await
+        .unwrap();
+    f.plot
+        .update_card(
+            &card.id,
+            &CardFields {
+                summary: "Perdão".into(),
+                ..card_fields("Volta")
+            },
+        )
+        .await
+        .unwrap();
+    f.plot
+        .update_board(
+            id,
+            &BoardFields {
+                name: "Final".into(),
+                description: String::new(),
+            },
+        )
+        .await
+        .unwrap();
+    assert!(search.search("divida").await.unwrap().is_empty());
+    assert!(search.search("fuga").await.unwrap().is_empty());
+    let hits = search.search("perdao").await.unwrap();
+    assert_eq!(hits.len(), 2);
+    assert!(
+        hits.iter()
+            .any(|hit| hit.title == "Volta" && hit.context == "Final")
+    );
+    assert!(
+        hits.iter()
+            .all(|hit| hit.snippet.iter().any(|part| part.hit))
+    );
+    let cast = f.sheets.scene_cast(&scene).await.unwrap();
+    assert_eq!(cast.cards[0].id, card.id);
+    assert_eq!(cast.cards[0].board_name, "Final");
+    f.plot.delete_thread(&thread.id).await.unwrap();
+    f.plot.delete_card(&card.id).await.unwrap();
+    assert!(search.search("perdao").await.unwrap().is_empty());
+    assert!(f.sheets.scene_cast(&scene).await.unwrap().cards.is_empty());
+    f.plot.restore_card(&card.id).await.unwrap();
+    assert_eq!(search.search("perdao").await.unwrap().len(), 1);
+    f.plot.delete_board(id).await.unwrap();
+    search.rebuild().await.unwrap();
+    assert!(search.search("perdao").await.unwrap().is_empty());
+    assert!(f.sheets.scene_cast(&scene).await.unwrap().cards.is_empty());
+    f.plot.restore_board(id).await.unwrap();
+    f.plot.restore_thread(&thread.id).await.unwrap();
+    assert_eq!(f.sheets.scene_cast(&scene).await.unwrap(), cast);
+    assert_eq!(search.search("perdao").await.unwrap().len(), 2);
+    search.rebuild().await.unwrap();
+    assert_eq!(search.search("perdao").await.unwrap().len(), 2);
+
+    f.manuscript.delete_node(&scene).await.unwrap();
+    assert!(f.plot.card(&card.id).await.unwrap().scene.is_none());
+    f.manuscript.restore(&scene).await.unwrap();
+    assert_eq!(f.sheets.scene_cast(&scene).await.unwrap(), cast);
+    f.manuscript.delete_node(&scene).await.unwrap();
+    f.manuscript.purge(&scene).await.unwrap();
+    assert!(f.plot.card(&card.id).await.unwrap().scene.is_none());
+    assert_eq!(search.search("perdao").await.unwrap().len(), 2);
+    f.plot.delete_board(id).await.unwrap();
+    f.plot.purge_board(id).await.unwrap();
+    f.plot.delete_thread(&thread.id).await.unwrap();
+    f.plot.purge_thread(&thread.id).await.unwrap();
+    search.refresh().await.unwrap();
+    let indexed: i64 =
+        sqlx::query_scalar("SELECT COUNT(*) FROM search_docs WHERE kind IN ('card','thread')")
+            .fetch_one(f.database.pool())
+            .await
+            .unwrap();
+    assert_eq!(indexed, 0);
+}

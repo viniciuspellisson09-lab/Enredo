@@ -178,8 +178,8 @@ export function renderApp({
   manuscript.structureProblems = core.structureProblems ?? [];
   manuscript.chosenImage = core.chosenImage === undefined ? coverFile() : core.chosenImage;
   const sheets = new FakeSheets(FAKE_NOW, core.entities ?? []);
-  const search = new FakeSearch(manuscript, sheets);
   const plot = new FakePlot(FAKE_NOW, manuscript, sheets, core.threads ?? []);
+  const search = new FakeSearch(manuscript, sheets, plot);
 
   // Biblioteca em memória com as mesmas regras visíveis do núcleo: textos
   // aparados, projeto inexistente devolve NOT_FOUND.

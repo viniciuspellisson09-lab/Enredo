@@ -3,7 +3,7 @@ import { Plus, Users, X } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { PlanningSection } from '@/modules/plot';
+import { CardLinks, PlanningSection } from '@/modules/plot';
 import { useAllEntities, useCategories } from '@/modules/sheets/queries';
 import { EntityLink } from '@/modules/timeline/EventSection';
 import { commands, queryKeys, type NodeKind, type SceneCast } from '@/shared/api';
@@ -103,6 +103,19 @@ export function ScenePanel({
         {nodeKind === 'scene' ? <PlanningSection projectId={projectId} nodeId={nodeId} /> : null}
         {cast.data ? (
           <>
+            {nodeKind === 'scene' && cast.data.cards.length > 0 ? (
+              <section
+                aria-labelledby="cena-cartoes"
+                className="flex flex-col gap-2 text-[0.8125rem]"
+              >
+                <PanelHeading id="cena-cartoes">{t('writing.cast.cards')}</PanelHeading>
+                <CardLinks
+                  projectId={projectId}
+                  cards={cast.data.cards}
+                  label={t('writing.cast.cards')}
+                />
+              </section>
+            ) : null}
             <section aria-labelledby="cena-ligadas" className="flex flex-col gap-2">
               <PanelHeading id="cena-ligadas">{t('writing.cast.linked')}</PanelHeading>
               {cast.data.linked.length === 0 ? (

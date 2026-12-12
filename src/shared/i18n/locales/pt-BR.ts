@@ -25,7 +25,8 @@ export const ptBR = {
     open: 'Buscar no projeto',
     shortcut: 'Ctrl+K',
     title: 'Buscar no projeto',
-    description: 'Texto, fichas, relações e notas. Acentos e maiúsculas não contam.',
+    description:
+      'Texto, fichas, relações, notas, linhas de enredo e cartões. Acentos e maiúsculas não contam.',
     label: 'O que procurar',
     placeholder: 'Nome, frase, lugar…',
     hint: 'Digite ao menos duas letras.',
@@ -40,6 +41,8 @@ export const ptBR = {
       entity: 'Fichas',
       relationship: 'Relações',
       note: 'Notas',
+      thread: 'Linhas de enredo',
+      card: 'Cartões',
     },
     keys: '↑ ↓ para escolher, Enter para abrir, Esc para fechar',
   },
@@ -604,6 +607,7 @@ export const ptBR = {
         chapter: 'Personagens, lugares e o que mais participa deste capítulo.',
       },
       close: 'Fechar o painel de fichas',
+      cards: 'Cartões desta cena',
       linked: 'Ligadas',
       empty: {
         scene: 'Nenhuma ficha ligada a esta cena.',
