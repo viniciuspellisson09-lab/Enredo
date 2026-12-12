@@ -431,7 +431,11 @@ group: string,
 /**
  * Só nos itens do manuscrito.
  */
-nodeKind: NodeKind | null, };
+nodeKind: NodeKind | null, 
+/**
+ * Livro do item do manuscrito, para abrir o texto.
+ */
+bookId: string | null, };
 
 export type RelationshipPoint = { id: string, 
 /**
@@ -615,35 +619,91 @@ slot: number, participants: Array<RelatedEntity>,
 /**
  * Períodos que cobrem o acontecimento.
  */
-periodIds: Array<string>, };
+periodIds: Array<string>, 
+/**
+ * Começo e fim (inclusive) em dias da linha comum, para a régua; zero
+ * nos acontecimentos sem data.
+ */
+startDay: number, endDay: number, 
+/**
+ * Lugares do acontecimento e os lugares que os contêm ("fica em").
+ */
+placeIds: Array<string>, 
+/**
+ * Linhas de enredo das cenas ligadas ao acontecimento (e das cenas de um
+ * capítulo ligado).
+ */
+threadIds: Array<string>, };
 
 export type Period = { id: string, name: string, description: string, start: DateParts, 
 /**
  * Sem fim, o período segue até hoje na história.
  */
-end: DateParts | null, startShown: DateParts, endShown: DateParts | null, };
+end: DateParts | null, startShown: DateParts, endShown: DateParts | null, 
+/**
+ * Em dias da linha comum, para a régua; sem fim, nulo.
+ */
+startDay: number, endDay: number | null, };
 
 export type PeriodInput = { name: string, description: string, start: DateParts, end: DateParts | null, };
 
-export type WarningKind = "endBeforeStart" | "twoPlacesAtOnce" | "beforeBirth" | "afterDeath" | "outsideCalendar";
+export type WarningKind = "endBeforeStart" | "twoPlacesAtOnce" | "beforeBirth" | "afterDeath" | "outsideCalendar" | "sceneOutOfOrder" | "relationshipOutOfOrder";
 
-export type TimelineWarning = { kind: WarningKind, 
+export type TimelineWarning = { 
+/**
+ * A regra e os itens envolvidos; é por ela que se marca como intencional.
+ */
+key: string, kind: WarningKind, 
 /**
  * O acontecimento do aviso.
  */
 event: RelatedEntity | null, 
 /**
- * O outro acontecimento (em `twoPlacesAtOnce`).
+ * O outro acontecimento (em `twoPlacesAtOnce` e na relação fora de ordem).
  */
 otherEvent: RelatedEntity | null, 
 /**
- * A ficha envolvida (personagem que participa).
+ * A ficha envolvida (quem participa, ou uma ponta da relação).
  */
 entity: RelatedEntity | null, 
+/**
+ * A outra ponta da relação.
+ */
+otherEntity: RelatedEntity | null, relationshipId: string | null, 
+/**
+ * Capítulos ou cenas: a que está fora da ordem primeiro, depois a outra.
+ */
+scenes: Array<RelationshipAnchor>, 
 /**
  * O período do aviso (em `endBeforeStart` e `outsideCalendar`).
  */
 periodId: string | null, periodName: string | null, };
+
+export type CheckSeverity = "conflict" | "notice";
+
+export type IgnoredCheck = { reason: string, at: string, };
+
+export type TimelineCheck = { warning: TimelineWarning, severity: CheckSeverity, 
+/**
+ * Marcado como intencional, com o motivo.
+ */
+ignored: IgnoredCheck | null, };
+
+export type TimelineChecks = { checks: Array<TimelineCheck>, openConflicts: number, openNotices: number, };
+
+export type MarkLevel = "year" | "month" | "day";
+
+export type RulerMark = { day: number, label: string, level: MarkLevel, };
+
+export type LaneKind = "character" | "place" | "thread";
+
+export type TimelineView = { id: string, name: string, laneKind: LaneKind, 
+/**
+ * Fichas ou linhas fora da lixeira, na ordem do autor.
+ */
+laneIds: Array<string>, updatedAt: string, };
+
+export type TimelineViewInput = { name: string, laneKind: LaneKind, laneIds: Array<string>, };
 
 export type Timeline = { 
 /**
@@ -661,7 +721,11 @@ undated: Array<TimelineEvent>,
 /**
  * Períodos, pelo começo.
  */
-periods: Array<Period>, warnings: Array<TimelineWarning>, };
+periods: Array<Period>, 
+/**
+ * Marcas do eixo da régua, do começo ao fim da linha do tempo.
+ */
+marks: Array<RulerMark>, };
 
 export type AssetGroup = "image" | "document" | "audio";
 

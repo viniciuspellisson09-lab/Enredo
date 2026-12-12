@@ -1,4 +1,4 @@
-import { useNavigate, useParams, useRouter } from '@tanstack/react-router';
+import { Link, useNavigate, useParams } from '@tanstack/react-router';
 import { ChevronDown, ChevronUp, MoreHorizontal, Pencil, Plus, Trash2 } from 'lucide-react';
 import { memo, useMemo, useState, type SyntheticEvent } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -14,7 +14,6 @@ import {
   type RelatedEntity,
   type Timeline,
   type TimelineEvent,
-  type TimelineWarning,
 } from '@/shared/api';
 import { useAfterFirstFrame } from '@/shared/lib/after-first-frame';
 import { cn } from '@/shared/lib/utils';
@@ -35,8 +34,10 @@ import { ErrorState, LoadingState } from '@/shared/ui/states';
 
 import { DateInput } from './DateInput';
 import { formatDate } from './dates';
+import { EventLink } from './EventLink';
 import { EntityLink } from './EventSection';
-import { useCalendars, useTimeline, useTimelineMutation } from './queries';
+import { useCalendars, useTimeline, useTimelineChecks, useTimelineMutation } from './queries';
+import { TimelineNav } from './TimelineNav';
 
 /** Acontecimentos com o mesmo começo, juntos. */
 function bySlot(events: TimelineEvent[]): TimelineEvent[][] {
@@ -130,35 +131,6 @@ function Toolbar({
   );
 }
 
-const eventLinkClass =
-  'rounded-sm font-serif text-foreground underline decoration-border underline-offset-4 outline-none hover:decoration-primary focus-visible:ring-2 focus-visible:ring-ring';
-
-/**
- * Link leve para a ficha do acontecimento. A cronologia pode ter milhares de
- * linhas: um `Link` do roteador em cada uma pesava na abertura da tela.
- */
-function EventLink({ event, eventCategoryId }: { event: TimelineEvent; eventCategoryId: string }) {
-  const router = useRouter();
-  const location = {
-    to: '/projects/$projectId/world',
-    params: { projectId: useParams({ from: '/projects/$projectId' }).projectId },
-    search: { category: eventCategoryId, entity: event.id },
-  } as const;
-  return (
-    <a
-      href={router.buildLocation(location).href}
-      className={eventLinkClass}
-      onClick={(click) => {
-        if (click.button !== 0 || click.ctrlKey || click.metaKey || click.shiftKey) return;
-        click.preventDefault();
-        void router.navigate(location);
-      }}
-    >
-      {event.name}
-    </a>
-  );
-}
-
 function EventEntry({
   event,
   calendars,
@@ -176,7 +148,9 @@ function EventEntry({
       className="flex max-w-[22rem] min-w-[12rem] flex-1 flex-col gap-0.5"
     >
       <h3 className="text-[1rem] leading-snug">
-        <EventLink event={event} eventCategoryId={eventCategoryId} />
+        <EventLink eventId={event.id} eventCategoryId={eventCategoryId}>
+          {event.name}
+        </EventLink>
       </h3>
       {event.endShown ? (
         <p className="text-[0.75rem] text-muted-foreground">
@@ -328,49 +302,34 @@ const SlotRow = memo(function SlotRow({
   );
 });
 
-function Warnings({ warnings }: { warnings: TimelineWarning[] }) {
+/** Quantos conflitos e avisos a verificação tem em aberto, com o caminho até ela. */
+function ChecksSummary({ projectId }: { projectId: string }) {
   const { t } = useTranslation();
-  if (warnings.length === 0) return null;
-  const text = (warning: TimelineWarning): string => {
-    const event = warning.event?.name ?? '';
-    const period = warning.periodName ?? '';
-    const entity = warning.entity?.name ?? '';
-    const other = warning.otherEvent?.name ?? '';
-    switch (warning.kind) {
-      case 'endBeforeStart':
-        return warning.periodId
-          ? t('timeline.warning.periodEndBeforeStart', { period })
-          : t('timeline.warning.endBeforeStart', { event });
-      case 'outsideCalendar':
-        return warning.periodId
-          ? t('timeline.warning.periodOutsideCalendar', { period })
-          : t('timeline.warning.outsideCalendar', { event });
-      case 'twoPlacesAtOnce':
-        return t('timeline.warning.twoPlacesAtOnce', { entity, event, other });
-      case 'beforeBirth':
-        return t('timeline.warning.beforeBirth', { entity, event });
-      case 'afterDeath':
-        return t('timeline.warning.afterDeath', { entity, event });
-    }
-  };
+  const checks = useTimelineChecks(projectId);
+  if (!checks.data) return null;
+  const { openConflicts, openNotices } = checks.data;
+  if (openConflicts === 0 && openNotices === 0) return null;
   return (
-    <PageSection
-      id="avisos"
-      title={t('timeline.warnings')}
-      description={t('timeline.warningsDescription')}
+    <p
+      className={cn(
+        'flex flex-wrap items-baseline gap-x-3 border-l-2 py-0.5 pl-3 text-[0.875rem] text-foreground',
+        openConflicts > 0 ? 'border-primary' : 'border-foreground/40',
+      )}
     >
-      <ul aria-label={t('timeline.warnings')} className="flex flex-col gap-2">
-        {warnings.map((warning, index) => (
-          <li
-            key={`${warning.kind}-${String(index)}`}
-            data-warning={warning.kind}
-            className="border-l-2 border-primary py-0.5 pl-3 text-[0.875rem] text-foreground"
-          >
-            {text(warning)}
-          </li>
-        ))}
-      </ul>
-    </PageSection>
+      <span>
+        {t('timeline.checks.summary', {
+          conflicts: t('timeline.checks.conflictCount', { count: openConflicts }),
+          notices: t('timeline.checks.noticeCount', { count: openNotices }),
+        })}
+      </span>
+      <Link
+        from="/projects/$projectId"
+        to="./timeline/checks"
+        className="rounded-sm text-[0.8125rem] underline decoration-border underline-offset-4 outline-none hover:decoration-primary focus-visible:ring-2 focus-visible:ring-ring"
+      >
+        {t('timeline.checks.open')}
+      </Link>
+    </p>
   );
 }
 
@@ -766,26 +725,20 @@ export function TimelinePage() {
   const eventCategory = eventCategories?.hidden ? undefined : eventCategories;
   const eventCategoryId = eventCategories?.id ?? '';
 
-  const header = (
-    <header className="flex items-end justify-between gap-6">
-      <h1 className="font-serif text-[1.75rem] leading-tight font-semibold tracking-[-0.015em]">
-        {t('timeline.title')}
-      </h1>
-      {eventCategory ? (
-        <Button
-          size="sm"
-          variant="outline"
-          onClick={() => {
-            createEntity.reset();
-            setCreating(true);
-          }}
-        >
-          <Plus aria-hidden="true" />
-          {t('timeline.newEvent')}
-        </Button>
-      ) : null}
-    </header>
-  );
+  const checks = useTimelineChecks(projectId);
+  const newEvent = eventCategory ? (
+    <Button
+      size="sm"
+      variant="outline"
+      onClick={() => {
+        createEntity.reset();
+        setCreating(true);
+      }}
+    >
+      <Plus aria-hidden="true" />
+      {t('timeline.newEvent')}
+    </Button>
+  ) : null;
 
   let body: React.ReactNode;
   if (categories.isError || calendars.isError || timeline.isError) {
@@ -812,6 +765,7 @@ export function TimelinePage() {
     const nothing = data.events.length === 0 && data.undated.length === 0;
     body = (
       <>
+        <ChecksSummary projectId={projectId} />
         <Toolbar
           calendars={calendars.data}
           timeline={data}
@@ -844,7 +798,6 @@ export function TimelinePage() {
             eventCategoryId={eventCategoryId}
           />
         )}
-        <Warnings warnings={data.warnings} />
         <Undated
           projectId={projectId}
           events={undated}
@@ -857,10 +810,14 @@ export function TimelinePage() {
   }
 
   return (
-    <div className="h-full overflow-y-auto">
-      <div className="mx-auto flex w-full max-w-4xl flex-col gap-8 px-10 pt-10 pb-16">
-        {header}
-        {body}
+    <div className="flex h-full flex-col">
+      <TimelineNav
+        projectId={projectId}
+        openConflicts={checks.data?.openConflicts ?? 0}
+        actions={newEvent}
+      />
+      <div className="min-h-0 flex-1 overflow-y-auto">
+        <div className="mx-auto flex w-full max-w-4xl flex-col gap-8 px-10 pt-8 pb-16">{body}</div>
       </div>
       {eventCategory ? (
         <NameDialog

@@ -26,9 +26,30 @@ function start(path = '/world/map') {
     core: { projects: [mares], entities },
   });
   app.sheets.nodeAnchors = [
-    { kind: 'node', id: 'cap-1', label: 'A chegada', group: 'Marés', nodeKind: 'chapter' },
-    { kind: 'node', id: 'cena-1', label: 'No cais', group: 'Marés', nodeKind: 'scene' },
-    { kind: 'node', id: 'cap-2', label: 'A tempestade', group: 'Marés', nodeKind: 'chapter' },
+    {
+      kind: 'node',
+      id: 'cap-1',
+      label: 'A chegada',
+      group: 'Marés',
+      nodeKind: 'chapter',
+      bookId: 'b',
+    },
+    {
+      kind: 'node',
+      id: 'cena-1',
+      label: 'No cais',
+      group: 'Marés',
+      nodeKind: 'scene',
+      bookId: 'b',
+    },
+    {
+      kind: 'node',
+      id: 'cap-2',
+      label: 'A tempestade',
+      group: 'Marés',
+      nodeKind: 'chapter',
+      bookId: 'b',
+    },
   ];
   const point = (nodeId: string, state: string) => ({
     id: `p-${nodeId}-${state}`,

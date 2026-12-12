@@ -352,6 +352,7 @@ fn anchor_from_point_row(row: &SqliteRow) -> CoreResult<Option<RelationshipAncho
             label: row.try_get("event_name")?,
             group: row.try_get("event_group")?,
             node_kind: None,
+            book_id: None,
         }));
     }
     let node_id: Option<String> = row.try_get("node_id")?;
@@ -363,6 +364,7 @@ fn anchor_from_point_row(row: &SqliteRow) -> CoreResult<Option<RelationshipAncho
             label: row.try_get("node_title")?,
             group: row.try_get("book_title")?,
             node_kind: Some(node_kind(&kind)?),
+            book_id: row.try_get("book_id")?,
         }));
     }
     Ok(None)
@@ -376,7 +378,7 @@ pub async fn points_of(
     let rows = sqlx::query(concat!(
         "SELECT p.id, p.relationship_id, p.event_id, p.node_id, p.state, p.intensity, p.note, ",
         "e.name AS event_name, c.name AS event_group, n.title AS node_title, n.kind AS node_kind, ",
-        "b.title AS book_title FROM relationship_points p ",
+        "b.title AS book_title, b.id AS book_id FROM relationship_points p ",
         "LEFT JOIN entities e ON e.id = p.event_id LEFT JOIN categories c ON c.id = e.category_id ",
         "LEFT JOIN manuscript_nodes n ON n.id = p.node_id LEFT JOIN books b ON b.id = n.book_id ",
         "WHERE p.relationship_id IN ",
@@ -518,6 +520,7 @@ pub async fn event_anchors(conn: &mut SqliteConnection) -> CoreResult<Vec<Relati
                 label: row.try_get("name")?,
                 group: row.try_get("category_name")?,
                 node_kind: None,
+                book_id: None,
             })
         })
         .collect()
@@ -605,6 +608,7 @@ pub async fn node_anchors(conn: &mut SqliteConnection) -> CoreResult<Vec<Relatio
             label: node.title,
             group: node.book_title,
             node_kind: Some(node.kind),
+            book_id: Some(node.book_id),
         })
         .collect())
 }

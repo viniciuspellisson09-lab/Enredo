@@ -161,8 +161,17 @@ Mudanças visíveis de cada versão. O formato segue o
   busca pelo nome e "como estavam até o capítulo X". Ao lado, a lista "Fichas no mapa" diz o
   mesmo em texto, pelo teclado (Enter abre a ficha). Arrastar uma ficha a fixa no lugar.
 - Mapas salvos: guardam os filtros e as fichas fixadas, com nome; renomear e apagar.
+- Verificação da Cronologia: conflitos (personagem em dois lugares ao mesmo tempo, antes de nascer
+  ou depois de morrer, datas que não fecham, momento de relação fora de ordem) e avisos (cena que
+  vem depois no livro mas conta algo anterior), cada um com o porquê e links para os
+  acontecimentos, fichas e cenas. "Marcar como intencional", com o motivo, e "Voltar a avisar".
+- Régua da Cronologia: o tempo em escala real, com os períodos e faixas por personagem, lugar ou
+  linha de enredo; aproximar, afastar e ajustar; vistas salvas com nome.
 
 ### Alterado
+
+- A Cronologia ganhou três vistas (Lista, Régua e Verificação). Os avisos saíram do fim da Lista
+  para a Verificação; a Lista mostra quantos estão em aberto.
 
 - Visual novo, mais editorial e calmo para longas sessões: fontes Literata (texto e títulos) e
   IBM Plex Sans (interface), cores de papel e tinta com um só destaque, listas em linhas no lugar

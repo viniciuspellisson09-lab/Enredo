@@ -470,6 +470,23 @@ NULL`), `position`, datas.
   valor absoluto). Fichas na lixeira não aparecem nos pinos lidos e voltam com elas.
 - As quatro tabelas contam alterações em `project_changes`.
 
+### Verificação temporal e vistas da régua (migração `project/0020_timeline_checks`, etapa 3.6)
+
+Os conflitos e avisos não são guardados: são calculados a cada pedido. Fica guardado só o que o
+autor decidiu.
+
+- `timeline_checks_ignored`: `check_key` (chave primária, 1 a 1.000 caracteres: a regra e os
+  itens envolvidos, como `sceneOutOfOrder:<cena>:<outra>`), `kind` (uma das sete regras),
+  `reason` (1 a 500, sem espaços nas pontas), `created_at`. Uma marca cuja situação deixou de
+  existir não tem efeito; se a situação voltar igual, volta marcada.
+- `timeline_views`: vistas salvas da régua. Nome (1 a 120), `lane_kind` (`character`, `place` ou
+  `thread`), `position`, datas.
+- `timeline_view_lanes`: vista (`ON DELETE CASCADE`), `position` e exatamente uma de
+  `entity_id` (ficha, `ON DELETE CASCADE`) ou `thread_id` (linha de enredo, `ON DELETE CASCADE`).
+  Sem cópia de acontecimentos. Fichas e linhas na lixeira não aparecem nas faixas lidas e voltam
+  com elas.
+- As três tabelas contam alterações em `project_changes`.
+
 ## Arquivo de backup `.enredo` (etapa 1.5)
 
 Um zip comum, com exatamente estas entradas:

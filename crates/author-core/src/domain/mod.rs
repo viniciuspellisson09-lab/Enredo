@@ -20,5 +20,6 @@ pub mod settings;
 pub mod sheet;
 pub mod text;
 pub mod timeline;
+pub mod timeline_check;
 pub mod timestamp;
 pub mod version;

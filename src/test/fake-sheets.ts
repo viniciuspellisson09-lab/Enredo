@@ -241,6 +241,11 @@ export class FakeSheets {
         .filter((stored) => this.category(stored.sheet.categoryId).builtInKey === 'event')
         .map((stored) => stored.sheet.id),
     nodeAnchors: () => this.nodeAnchors,
+    isPlace: (id) => {
+      const stored = this.entities.get(id);
+      const key = stored ? this.category(stored.sheet.categoryId).builtInKey : null;
+      return key !== null && ['place', 'city', 'country', 'continent', 'planet'].includes(key);
+    },
   });
   /** Notas, acervo de arquivos e tags (etapa 2.6). */
   library = new FakeNotesFiles(
@@ -672,6 +677,7 @@ export class FakeSheets {
         label: stored.sheet.name,
         group: this.category(stored.sheet.categoryId).name,
         nodeKind: null,
+        bookId: null,
       }));
   }
 

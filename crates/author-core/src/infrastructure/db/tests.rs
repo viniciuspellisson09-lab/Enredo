@@ -1496,3 +1496,94 @@ async fn project_database_from_step_3_4_gains_saved_maps_that_follow_the_sheets(
     assert_eq!((center, pins), (None, 0));
     assert!(upgraded.integrity_check().await.unwrap().is_ok());
 }
+
+const PROJECT_STEP_3_6: [(&str, &str); 19] = [
+    PROJECT_STEP_3_5[0],
+    PROJECT_STEP_3_5[1],
+    PROJECT_STEP_3_5[2],
+    PROJECT_STEP_3_5[3],
+    PROJECT_STEP_3_5[4],
+    PROJECT_STEP_3_5[5],
+    PROJECT_STEP_3_5[6],
+    PROJECT_STEP_3_5[7],
+    PROJECT_STEP_3_5[8],
+    PROJECT_STEP_3_5[9],
+    PROJECT_STEP_3_5[10],
+    PROJECT_STEP_3_5[11],
+    PROJECT_STEP_3_5[12],
+    PROJECT_STEP_3_5[13],
+    PROJECT_STEP_3_5[14],
+    PROJECT_STEP_3_5[15],
+    PROJECT_STEP_3_5[16],
+    PROJECT_STEP_3_5[17],
+    (
+        "0019_relationship_maps.sql",
+        include_str!("../../../migrations/project/0019_relationship_maps.sql"),
+    ),
+];
+
+#[tokio::test]
+async fn project_database_from_step_3_5_gains_timeline_checks_and_ruler_views() {
+    let dir = TempDir::new().unwrap();
+    let path = dir.path().join("project.db");
+
+    let before = migrator_from(&dir.path().join("step-3-6"), &PROJECT_STEP_3_6).await;
+    let old = Database::open_with_migrator(&path, &before).await.unwrap();
+    for statement in [
+        "INSERT INTO entities (id, category_id, template_id, name, created_at, updated_at) \
+         VALUES ('ines', 'category-character', 'template-character', 'Inês', 'x', 'x')",
+        "UPDATE project_changes SET backed_up = counter",
+    ] {
+        sqlx::query(statement).execute(old.pool()).await.unwrap();
+    }
+    old.close().await;
+
+    let upgraded = Database::open(&path, DatabaseKind::Project).await.unwrap();
+    assert_eq!(
+        upgraded.schema_version().await.unwrap(),
+        upgraded.latest_known_version()
+    );
+    let pending: i64 = sqlx::query_scalar("SELECT counter - backed_up FROM project_changes")
+        .fetch_one(upgraded.pool())
+        .await
+        .unwrap();
+    assert_eq!(pending, 0, "atualizar não conta como alteração");
+    for statement in [
+        "INSERT INTO timeline_checks_ignored (check_key, kind, reason, created_at) \
+         VALUES ('sceneOutOfOrder:a:b', 'sceneOutOfOrder', 'Flashback', 'x')",
+        "INSERT INTO timeline_views (id, name, lane_kind, position, created_at, updated_at) \
+         VALUES ('v-1', 'Família', 'character', 0, 'x', 'x')",
+        "INSERT INTO timeline_view_lanes (view_id, position, entity_id) VALUES ('v-1', 0, 'ines')",
+        "DELETE FROM entities WHERE id = 'ines'",
+    ] {
+        sqlx::query(statement)
+            .execute(upgraded.pool())
+            .await
+            .unwrap();
+    }
+    let lanes: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM timeline_view_lanes")
+        .fetch_one(upgraded.pool())
+        .await
+        .unwrap();
+    assert_eq!(lanes, 0, "a faixa some com a ficha apagada de vez");
+    // Faixa sem ficha nem linha, ou com as duas, é recusada; motivo vazio também.
+    for statement in [
+        "INSERT INTO timeline_view_lanes (view_id, position) VALUES ('v-1', 1)",
+        "INSERT INTO timeline_checks_ignored (check_key, kind, reason, created_at) \
+         VALUES ('k', 'afterDeath', '  ', 'x')",
+        "INSERT INTO timeline_checks_ignored (check_key, kind, reason, created_at) \
+         VALUES ('k', 'outraCoisa', 'Motivo', 'x')",
+    ] {
+        assert!(
+            sqlx::query(statement)
+                .execute(upgraded.pool())
+                .await
+                .is_err()
+        );
+    }
+    let pending: i64 = sqlx::query_scalar("SELECT counter - backed_up FROM project_changes")
+        .fetch_one(upgraded.pool())
+        .await
+        .unwrap();
+    assert!(pending > 0, "marcas e vistas contam como alteração");
+}

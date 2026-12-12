@@ -2,7 +2,10 @@
 //! participantes e cenas dos acontecimentos, períodos e linha do tempo.
 
 use author_core::domain::calendar::{Calendar, CalendarDraft};
-use author_core::domain::timeline::{EventDatesInput, EventDetails, Period, PeriodInput, Timeline};
+use author_core::domain::timeline::{
+    EventDatesInput, EventDetails, Period, PeriodInput, Timeline, TimelineChecks, TimelineView,
+    TimelineViewInput,
+};
 use tauri::State;
 
 use crate::error::CommandResult;
@@ -196,4 +199,77 @@ pub async fn period_delete(
 ) -> CommandResult<()> {
     let sheets = state.core()?.library().sheets(&project_id).await?;
     Ok(sheets.delete_period(&id).await?)
+}
+
+// ------------------------------------------- verificação e régua (3.6)
+
+/// Conflitos e avisos, com as marcas de intencional.
+#[tauri::command]
+pub async fn timeline_checks(
+    state: State<'_, AppState>,
+    project_id: String,
+) -> CommandResult<TimelineChecks> {
+    let sheets = state.core()?.library().sheets(&project_id).await?;
+    Ok(sheets.timeline_checks().await?)
+}
+
+#[tauri::command]
+pub async fn timeline_check_ignore(
+    state: State<'_, AppState>,
+    project_id: String,
+    key: String,
+    reason: String,
+) -> CommandResult<TimelineChecks> {
+    let sheets = state.core()?.library().sheets(&project_id).await?;
+    Ok(sheets.ignore_timeline_check(&key, &reason).await?)
+}
+
+#[tauri::command]
+pub async fn timeline_check_restore(
+    state: State<'_, AppState>,
+    project_id: String,
+    key: String,
+) -> CommandResult<TimelineChecks> {
+    let sheets = state.core()?.library().sheets(&project_id).await?;
+    Ok(sheets.restore_timeline_check(&key).await?)
+}
+
+#[tauri::command]
+pub async fn timeline_views_list(
+    state: State<'_, AppState>,
+    project_id: String,
+) -> CommandResult<Vec<TimelineView>> {
+    let sheets = state.core()?.library().sheets(&project_id).await?;
+    Ok(sheets.timeline_views().await?)
+}
+
+#[tauri::command]
+pub async fn timeline_view_create(
+    state: State<'_, AppState>,
+    project_id: String,
+    view: TimelineViewInput,
+) -> CommandResult<TimelineView> {
+    let sheets = state.core()?.library().sheets(&project_id).await?;
+    Ok(sheets.create_timeline_view(view).await?)
+}
+
+#[tauri::command]
+pub async fn timeline_view_update(
+    state: State<'_, AppState>,
+    project_id: String,
+    id: String,
+    view: TimelineViewInput,
+) -> CommandResult<TimelineView> {
+    let sheets = state.core()?.library().sheets(&project_id).await?;
+    Ok(sheets.update_timeline_view(&id, view).await?)
+}
+
+#[tauri::command]
+pub async fn timeline_view_delete(
+    state: State<'_, AppState>,
+    project_id: String,
+    id: String,
+) -> CommandResult<()> {
+    let sheets = state.core()?.library().sheets(&project_id).await?;
+    Ok(sheets.delete_timeline_view(&id).await?)
 }

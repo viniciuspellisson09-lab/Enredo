@@ -32,6 +32,7 @@ const dialog = () => $('[role="dialog"]');
 const projectNav = () => $('ul[aria-label="Seções do projeto"]');
 const sheet = (name: string) => $(`article[aria-label="${name}"]`);
 const dated = () => $('ol[aria-label="Acontecimentos em ordem"]');
+const views = () => $('nav[aria-label="Vistas da cronologia"]');
 
 /**
  * Preenche uma data pelas partes e grava saindo do grupo (clique num ponto
@@ -138,8 +139,8 @@ describe('cronologia', () => {
     await expect(row(1)).toHaveText(expect.stringContaining('12 de maio de 1890'));
     await expect(row(1)).toHaveText(expect.stringMatching(/simultâneos/i));
     await expect(row(1)).toHaveText(expect.stringContaining('Com Inês'));
-    await expect($('ul[aria-label="Avisos"]')).toHaveText(
-      expect.stringContaining('Inês participa de “O naufrágio” antes de nascer.'),
+    await expect($('main')).toHaveText(
+      expect.stringContaining('Em aberto na verificação: 1 conflito e nenhum aviso.'),
     );
     await expect($('ol[aria-label="Sem data"]')).toHaveText(expect.stringContaining('A lenda'));
 
@@ -161,6 +162,68 @@ describe('cronologia', () => {
     await $('select[aria-label="Filtrar por ficha"]').selectByVisibleText('Inês');
     await expect(dated().$$('article')).toBeElementsArrayOfSize(1);
     await $('select[aria-label="Filtrar por ficha"]').selectByVisibleText('Todas as fichas');
+  });
+
+  it('a verificação explica o conflito e aceita marcar como intencional', async () => {
+    await views().$('a*=Verificação').click();
+    const conflicts = $('ul[aria-label="Conflitos"]');
+    await expect(conflicts).toHaveText(
+      expect.stringContaining('Inês participa de “O naufrágio” antes de nascer.'),
+    );
+    await expect(conflicts.$('a=Inês')).toBeDisplayed();
+    await expect(conflicts.$('a=O naufrágio')).toBeDisplayed();
+    await captureBothThemes('fase3-verificacao');
+
+    // O motivo é obrigatório.
+    await conflicts.$('button=Marcar como intencional').click();
+    await dialog().waitForDisplayed();
+    await expect(dialog().$('button[type="submit"]')).toBeDisabled();
+    await dialog().$('[name="reason"]').setValue('Ela conta a lenda que ouviu da avó');
+    await captureBothThemes('fase3-marcar-intencional');
+    await dialog().$('button[type="submit"]').click();
+    await dialog().waitForExist({ reverse: true });
+    await expect($('main')).toHaveText(expect.stringContaining('Nenhum conflito.'));
+    const ignored = $('ul[aria-label="Marcados como intencionais"]');
+    await expect(ignored).toHaveText(
+      expect.stringContaining('Intencional: Ela conta a lenda que ouviu da avó'),
+    );
+    await ignored.$('button=Voltar a avisar').click();
+    await expect(conflicts).toHaveText(expect.stringContaining('antes de nascer'));
+  });
+
+  it('a régua mostra o tempo em escala, com faixas e uma vista salva', async () => {
+    await views().$('a=Régua').click();
+    const all = $('ul[aria-label="Todos os acontecimentos"]');
+    await expect(all.$$('li')).toBeElementsArrayOfSize(3);
+    await expect($('ul[aria-label="Períodos"]')).toBeDisplayed();
+    const width = async () => (await all.getSize()).width;
+    const fitted = await width();
+    await $('button[aria-label="Aproximar"]').click();
+    await browser.waitUntil(async () => (await width()) > fitted * 1.5);
+    await $('button=Ajustar').click();
+
+    await $('button=Escolher faixas').click();
+    await dialog().waitForDisplayed();
+    await dialog().$('label*=Inês').click();
+    await dialog().$('button=Mostrar').click();
+    await dialog().waitForExist({ reverse: true });
+    const ines = $('ul[aria-label="Inês"]');
+    await expect(ines.$$('li')).toBeElementsArrayOfSize(1);
+    await expect(ines.$('a')).toHaveAttribute(
+      'aria-label',
+      expect.stringContaining('O naufrágio, 12 de maio de 1890'),
+    );
+    await $('button*=Salvar vista').click();
+    await dialog().waitForDisplayed();
+    await dialog().$('[name="name"]').setValue('Inês');
+    await dialog().$('button[type="submit"]').click();
+    await dialog().waitForExist({ reverse: true });
+    await expect($('select[aria-label="Vista salva"]')).toHaveValue(expect.stringMatching(/.+/));
+    await captureBothThemes('fase3-regua');
+    await browser.setWindowSize(960, 640);
+    await captureBothThemes('fase3-regua-960');
+    await browser.setWindowSize(1280, 800);
+    await views().$('a=Lista').click();
   });
 
   it('um calendário inventado entra na mesma linha do tempo', async () => {
@@ -203,6 +266,9 @@ describe('cronologia', () => {
     await expect($('ul[aria-label="Períodos"]')).toHaveText(
       expect.stringContaining('Era dos faróis'),
     );
+    await views().$('a=Régua').click();
+    await expect($('select[aria-label="Vista salva"]')).toHaveText(expect.stringContaining('Inês'));
+    await views().$('a=Lista').click();
     await dated().$('a=O naufrágio').click();
     await expect(sheet('O naufrágio')).toBeDisplayed();
     await expect($('input[aria-label="Início: Ano"]')).toHaveValue('1890');

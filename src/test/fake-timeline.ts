@@ -10,13 +10,20 @@ import type {
   CommandError,
   DateParts,
   EventDetails,
+  IgnoredCheck,
   Period,
   PeriodInput,
   RelatedEntity,
   RelationshipAnchor,
+  RulerMark,
   Timeline,
+  TimelineCheck,
+  TimelineChecks,
   TimelineEvent,
+  TimelineView,
+  TimelineViewInput,
   TimelineWarning,
+  WarningKind,
 } from '@/shared/api';
 
 function fail(code: CommandError['code'], message: string): never {
@@ -98,6 +105,31 @@ function key(date: DateParts): number {
   );
 }
 
+/** Dias da linha comum, aproximados (anos de 365 dias), para a régua. */
+function dayOf(date: DateParts, end = false): number {
+  const year = date.era === 'era-gregorian-bc' ? 1 - date.year : date.year;
+  const month = date.month ?? (end ? 12 : 1);
+  const before = DAYS.slice(0, month - 1).reduce((sum, days) => sum + days, 0);
+  const day = date.day ?? (end ? (DAYS[month - 1] ?? 30) : 1);
+  return year * 365 + before + day - 1;
+}
+
+/** Aviso com só a regra e os itens; o resto vazio. */
+export function warningOf(kind: WarningKind, ids: string[]): TimelineWarning {
+  return {
+    key: [kind, ...ids].join(':'),
+    kind,
+    event: null,
+    otherEvent: null,
+    entity: null,
+    otherEntity: null,
+    relationshipId: null,
+    scenes: [],
+    periodId: null,
+    periodName: null,
+  };
+}
+
 interface StoredEvent {
   start: DateParts | null;
   end: DateParts | null;
@@ -120,12 +152,20 @@ export interface TimelineHost {
   summaryOf(id: string): string;
   liveEventIds(): string[];
   nodeAnchors(): RelationshipAnchor[];
+  /** A ficha é de uma categoria de lugar. */
+  isPlace(id: string): boolean;
 }
 
 export class FakeTimeline {
   calendars: Calendar[] = [structuredClone(GREGORIAN)];
   events = new Map<string, StoredEvent>();
   periods: StoredPeriod[] = [];
+  /** Linhas de enredo de cada acontecimento (pelas cenas ligadas); semeadas nos testes. */
+  eventThreads = new Map<string, string[]>();
+  /** Avisos além dos calculados aqui (cenas e relações fora de ordem); semeados nos testes. */
+  extraWarnings: TimelineWarning[] = [];
+  ignored = new Map<string, IgnoredCheck>();
+  views: TimelineView[] = [];
   private created = 0;
 
   private readonly host: TimelineHost;
@@ -229,13 +269,50 @@ export class FakeTimeline {
       ...structuredClone(period),
       startShown: structuredClone(period.start),
       endShown: period.end ? structuredClone(period.end) : null,
+      startDay: dayOf(period.start),
+      endDay: period.end ? dayOf(period.end, true) : null,
     };
+  }
+
+  private warnings(): TimelineWarning[] {
+    const warnings: TimelineWarning[] = [];
+    for (const id of this.host.liveEventIds()) {
+      const event = this.events.get(id);
+      if (event?.start && event.end && key(event.end) < key(event.start)) {
+        warnings.push({ ...warningOf('endBeforeStart', [id]), event: this.host.related(id) });
+      }
+    }
+    return [...warnings, ...this.extraWarnings];
+  }
+
+  private checks(): TimelineChecks {
+    const rank = (check: TimelineCheck) =>
+      check.ignored ? 2 : check.severity === 'conflict' ? 0 : 1;
+    const checks = this.warnings()
+      .map((warning): TimelineCheck => ({
+        warning,
+        severity: warning.kind === 'sceneOutOfOrder' ? 'notice' : 'conflict',
+        ignored: this.ignored.get(warning.key) ?? null,
+      }))
+      .sort((a, b) => rank(a) - rank(b));
+    return {
+      checks,
+      openConflicts: checks.filter((check) => rank(check) === 0).length,
+      openNotices: checks.filter((check) => rank(check) === 1).length,
+    };
+  }
+
+  private view(input: TimelineViewInput, id: string): TimelineView {
+    const name = input.name.trim();
+    if (name === '') fail('VALIDATION', 'name: is empty');
+    const laneIds = [...new Set(input.laneIds)];
+    if (laneIds.length > 40) fail('VALIDATION', 'laneIds: at most 40');
+    return { id, name, laneKind: input.laneKind, laneIds, updatedAt: '2026-12-12T12:00:00.000Z' };
   }
 
   private timeline(calendarId: string | null): Timeline {
     const live = this.host.liveEventIds();
     const periods = [...this.periods].sort((a, b) => key(a.start) - key(b.start));
-    const warnings: TimelineWarning[] = [];
     const view = (id: string, event: StoredEvent, slot: number): TimelineEvent => {
       const entity = this.host.related(id);
       const at = event.start ? key(event.start) : null;
@@ -250,6 +327,10 @@ export class FakeTimeline {
         startWeekDay: null,
         slot,
         participants: event.participants.flatMap((p) => this.host.related(p.id) ?? []),
+        startDay: event.start ? dayOf(event.start) : 0,
+        endDay: event.start ? dayOf(event.end ?? event.start, true) : 0,
+        placeIds: event.participants.map((p) => p.id).filter((pid) => this.host.isPlace(pid)),
+        threadIds: this.eventThreads.get(id) ?? [],
         periodIds:
           at === null
             ? []
@@ -268,19 +349,7 @@ export class FakeTimeline {
       })
       .sort((a, b) => a.at - b.at);
     const slots = [...new Set(dated.map((item) => item.at))];
-    const events = dated.map(({ id, event, at }) => {
-      if (event.end && event.start && key(event.end) < key(event.start)) {
-        warnings.push({
-          kind: 'endBeforeStart',
-          event: this.host.related(id),
-          otherEvent: null,
-          entity: null,
-          periodId: null,
-          periodName: null,
-        });
-      }
-      return view(id, event, slots.indexOf(at));
-    });
+    const events = dated.map(({ id, event, at }) => view(id, event, slots.indexOf(at)));
     const undated = live
       .map((id) => ({ id, event: this.stored(id) }))
       .filter(({ event }) => event.start === null)
@@ -291,8 +360,28 @@ export class FakeTimeline {
       events,
       undated,
       periods: periods.map((period) => this.periodView(period)),
-      warnings,
+      marks: this.marks(events, periods),
     };
+  }
+
+  /** Um ano por marca, do primeiro ao último dia da linha do tempo. */
+  private marks(events: TimelineEvent[], periods: StoredPeriod[]): RulerMark[] {
+    const days = [
+      ...events.flatMap((event) => [event.startDay, event.endDay]),
+      ...periods.flatMap((period) => [
+        dayOf(period.start),
+        ...(period.end ? [dayOf(period.end, true)] : []),
+      ]),
+    ];
+    if (days.length === 0) return [];
+    const first = Math.floor(Math.min(...days) / 365);
+    const last = Math.floor(Math.max(...days) / 365);
+    const marks: RulerMark[] = [];
+    for (let year = first; year <= last + 1; year += 1) {
+      if (year === 0) continue;
+      marks.push({ day: year * 365, label: String(year), level: 'year' });
+    }
+    return marks;
   }
 
   /** Comandos da cronologia; `undefined` quando o comando não é daqui. */
@@ -406,6 +495,38 @@ export class FakeTimeline {
       }
       case 'period_delete':
         this.periods = this.periods.filter((period) => period.id !== text('id'));
+        return null;
+      case 'timeline_checks':
+        return this.checks();
+      case 'timeline_check_ignore': {
+        const reason = text('reason').trim();
+        if (reason === '') fail('VALIDATION', 'reason: is empty');
+        if (!this.warnings().some((warning) => warning.key === text('key'))) {
+          fail('NOT_FOUND', 'timeline check');
+        }
+        this.ignored.set(text('key'), { reason, at: '2026-12-12T12:00:00.000Z' });
+        return this.checks();
+      }
+      case 'timeline_check_restore':
+        if (!this.ignored.delete(text('key'))) fail('NOT_FOUND', 'timeline check');
+        return this.checks();
+      case 'timeline_views_list':
+        return structuredClone(this.views);
+      case 'timeline_view_create': {
+        const view = this.view(args.view as TimelineViewInput, this.nextId('view'));
+        this.views.push(view);
+        return structuredClone(view);
+      }
+      case 'timeline_view_update': {
+        const index = this.views.findIndex((view) => view.id === text('id'));
+        if (index < 0) fail('NOT_FOUND', text('id'));
+        const view = this.view(args.view as TimelineViewInput, text('id'));
+        this.views[index] = view;
+        return structuredClone(view);
+      }
+      case 'timeline_view_delete':
+        if (!this.views.some((view) => view.id === text('id'))) fail('NOT_FOUND', text('id'));
+        this.views = this.views.filter((view) => view.id !== text('id'));
         return null;
       default:
         return undefined;

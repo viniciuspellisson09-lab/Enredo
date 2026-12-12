@@ -529,23 +529,23 @@ núcleo grava o calendário padrão. Data que não existe no calendário (mês 1
 Os comandos de acontecimento recebem `entityId`, uma ficha viva da categoria Acontecimento (senão
 `NOT_FOUND`), e devolvem `EventDetails`.
 
-| Comando                                                                             | Devolve        | Efeito                                                                                                                                                    |
-| ----------------------------------------------------------------------------------- | -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `calendars_list({ projectId })`                                                     | `Calendar[]`   | Calendários na ordem, com `startsOn` (no gregoriano) e a contagem de datas que usam cada um.                                                              |
-| `calendar_create({ projectId, calendar })`                                          | `Calendar`     | Calendário do autor. `startsOn` (data de outro calendário) diz onde cai o dia 1 do ano 1.                                                                 |
-| `calendar_update({ projectId, id, calendar })`                                      | `Calendar`     | Troca tudo; recusa o pronto e recusa (`VALIDATION`) se alguma data gravada deixaria de existir.                                                           |
-| `calendar_set_default({ projectId, id })`                                           | `Calendar[]`   | Novo padrão; só vale para datas novas.                                                                                                                    |
-| `calendar_delete({ projectId, id })`                                                | `null`         | Exclui calendário do autor que não é o padrão e não tem datas; senão `VALIDATION`.                                                                        |
-| `event_get({ projectId, entityId })`                                                | `EventDetails` | Início, fim, participantes (com papel) e capítulos e cenas ligados, na ordem do manuscrito.                                                               |
-| `event_set_dates({ projectId, entityId, dates })`                                   | `EventDetails` | Grava início e fim (fim exige início). Fim antes do início é aceito e vira aviso.                                                                         |
-| `event_participant_add({ projectId, entityId, participantId, role })`               | `EventDetails` | Qualquer ficha viva, menos o próprio acontecimento; repetida: `CONFLICT`.                                                                                 |
-| `event_participant_update({ projectId, entityId, participantId, role })`            | `EventDetails` | Troca o papel (até 200).                                                                                                                                  |
-| `event_participant_remove({ projectId, entityId, participantId })`                  | `EventDetails` | Tira o participante.                                                                                                                                      |
-| `event_node_link({ projectId, entityId, nodeId })` / `event_node_unlink`            | `EventDetails` | Liga ou desliga um capítulo ou cena fora da lixeira.                                                                                                      |
-| `event_move_undated({ projectId, entityId, index })`                                | `null`         | Muda a posição de um acontecimento sem data.                                                                                                              |
-| `timeline_get({ projectId, calendarId })`                                           | `Timeline`     | Datados em ordem (com `slot` igual nos simultâneos), sem data na ordem do autor, períodos e avisos; datas convertidas para `calendarId` (nulo: o padrão). |
-| `period_create({ projectId, period })` / `period_update({ projectId, id, period })` | `Period`       | Nome (1 a 120), descrição (até 2.000), início obrigatório e fim opcional.                                                                                 |
-| `period_delete({ projectId, id })`                                                  | `null`         | Apaga o período; os acontecimentos continuam.                                                                                                             |
+| Comando                                                                             | Devolve        | Efeito                                                                                                                                                                                                                |
+| ----------------------------------------------------------------------------------- | -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `calendars_list({ projectId })`                                                     | `Calendar[]`   | Calendários na ordem, com `startsOn` (no gregoriano) e a contagem de datas que usam cada um.                                                                                                                          |
+| `calendar_create({ projectId, calendar })`                                          | `Calendar`     | Calendário do autor. `startsOn` (data de outro calendário) diz onde cai o dia 1 do ano 1.                                                                                                                             |
+| `calendar_update({ projectId, id, calendar })`                                      | `Calendar`     | Troca tudo; recusa o pronto e recusa (`VALIDATION`) se alguma data gravada deixaria de existir.                                                                                                                       |
+| `calendar_set_default({ projectId, id })`                                           | `Calendar[]`   | Novo padrão; só vale para datas novas.                                                                                                                                                                                |
+| `calendar_delete({ projectId, id })`                                                | `null`         | Exclui calendário do autor que não é o padrão e não tem datas; senão `VALIDATION`.                                                                                                                                    |
+| `event_get({ projectId, entityId })`                                                | `EventDetails` | Início, fim, participantes (com papel) e capítulos e cenas ligados, na ordem do manuscrito.                                                                                                                           |
+| `event_set_dates({ projectId, entityId, dates })`                                   | `EventDetails` | Grava início e fim (fim exige início). Fim antes do início é aceito e vira aviso.                                                                                                                                     |
+| `event_participant_add({ projectId, entityId, participantId, role })`               | `EventDetails` | Qualquer ficha viva, menos o próprio acontecimento; repetida: `CONFLICT`.                                                                                                                                             |
+| `event_participant_update({ projectId, entityId, participantId, role })`            | `EventDetails` | Troca o papel (até 200).                                                                                                                                                                                              |
+| `event_participant_remove({ projectId, entityId, participantId })`                  | `EventDetails` | Tira o participante.                                                                                                                                                                                                  |
+| `event_node_link({ projectId, entityId, nodeId })` / `event_node_unlink`            | `EventDetails` | Liga ou desliga um capítulo ou cena fora da lixeira.                                                                                                                                                                  |
+| `event_move_undated({ projectId, entityId, index })`                                | `null`         | Muda a posição de um acontecimento sem data.                                                                                                                                                                          |
+| `timeline_get({ projectId, calendarId })`                                           | `Timeline`     | Datados em ordem (com `slot` igual nos simultâneos), sem data na ordem do autor, períodos e marcas da régua; datas convertidas para `calendarId` (nulo: o padrão). Os avisos saíram daqui na 3.6 (`timeline_checks`). |
+| `period_create({ projectId, period })` / `period_update({ projectId, id, period })` | `Period`       | Nome (1 a 120), descrição (até 2.000), início obrigatório e fim opcional.                                                                                                                                             |
+| `period_delete({ projectId, id })`                                                  | `null`         | Apaga o período; os acontecimentos continuam.                                                                                                                                                                         |
 
 Avisos (`WarningKind`), que nunca bloqueiam: `endBeforeStart` (acontecimento ou período),
 `twoPlacesAtOnce` (personagem em dois acontecimentos do mesmo momento, com precisão de dia ou
@@ -689,6 +689,33 @@ momento até o capítulo escolhido (sem estado no momento, valem os da relação
 começaram são contadas em `notYet`. `VALIDATION` para distância fora de 1 e 2, nome vazio ou longo
 demais, posição fora do limite, ou `untilNodeId` que não é capítulo ao salvar; `NOT_FOUND` para
 ficha, categoria, tipo ou mapa inexistentes.
+
+Etapa 3.6 (verificação temporal e régua). Tipos novos: `CheckSeverity` (`conflict` ou `notice`),
+`IgnoredCheck` (`reason`, `at`), `TimelineCheck` (`warning`, `severity`, `ignored`),
+`TimelineChecks` (`checks`, `openConflicts`, `openNotices`), `RulerMark` (`day`, `label`, `level`),
+`MarkLevel`, `LaneKind`, `TimelineView`, `TimelineViewInput`. Mudanças: `TimelineEvent` ganha
+`startDay`, `endDay` (dias da linha comum), `placeIds` (lugares e os que os contêm) e `threadIds`
+(linhas das cenas ligadas, inclusive as cenas de um capítulo ligado); `Period` ganha `startDay` e
+`endDay`; `Timeline` perde `warnings` e ganha `marks`; `TimelineWarning` ganha `key`,
+`otherEntity`, `relationshipId` e `scenes`; `WarningKind` ganha `sceneOutOfOrder` (aviso) e
+`relationshipOutOfOrder` (conflito); `RelationshipAnchor` ganha `bookId` (nos itens do livro).
+
+| Comando                                             | Devolve          | Efeito                                                                                           |
+| --------------------------------------------------- | ---------------- | ------------------------------------------------------------------------------------------------ |
+| `timeline_checks({ projectId })`                    | `TimelineChecks` | Conflitos em aberto, avisos em aberto, depois os marcados como intencionais.                     |
+| `timeline_check_ignore({ projectId, key, reason })` | `TimelineChecks` | Marca como intencional; motivo de 1 a 500. Chave que não está na verificação atual: `NOT_FOUND`. |
+| `timeline_check_restore({ projectId, key })`        | `TimelineChecks` | Volta a avisar; chave não marcada: `NOT_FOUND`.                                                  |
+| `timeline_views_list({ projectId })`                | `TimelineView[]` | Vistas salvas na ordem, só com faixas vivas.                                                     |
+| `timeline_view_create({ projectId, view })`         | `TimelineView`   | Nome de 1 a 120; até 40 faixas, sem repetir, do tipo da vista (personagem, lugar ou linha viva). |
+| `timeline_view_update({ projectId, id, view })`     | `TimelineView`   | Troca nome, tipo e faixas.                                                                       |
+| `timeline_view_delete({ projectId, id })`           | `null`           | Apaga de vez (a tela confirma); fichas, linhas e acontecimentos continuam.                       |
+
+Regras da verificação: as cinco da etapa 2.5 (conflitos), mais `sceneOutOfOrder` (num mesmo livro,
+um capítulo ou cena cujo acontecimento ligado mais antigo é anterior ao de um item que vem antes:
+aviso, porque pode ser flashback) e `relationshipOutOfOrder` (na evolução de uma relação, um
+momento posto depois de outro mas que acontece antes; acontecimentos se comparam entre si, itens
+do livro entre si). Faixa de personagem que não é do grupo Personagens, de lugar que não é de uma
+categoria de lugar, ou linha na lixeira: `NOT_FOUND`.
 
 Erros: `NOT_FOUND` para item inexistente ou na lixeira (inclusive coluna ou faixa de outro
 quadro); `VALIDATION` para texto vazio ou longo demais, tom fora da faixa, faixa repetida ou coluna

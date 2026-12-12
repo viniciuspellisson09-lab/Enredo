@@ -180,6 +180,18 @@ describe('acessibilidade', () => {
     await sections.$('a=Cronologia').click();
     await $('ol[aria-label="Acontecimentos em ordem"]').waitForDisplayed();
     await auditBothThemes('Cronologia');
+    const timelineViews = $('nav[aria-label="Vistas da cronologia"]');
+    await timelineViews.$('a=Régua').click();
+    await $('ul[aria-label="Todos os acontecimentos"]').waitForDisplayed();
+    await auditBothThemes('Régua da cronologia');
+    await $('button=Escolher faixas').click();
+    await $('[role="dialog"]').waitForDisplayed();
+    await auditBothThemes('Faixas da régua (diálogo)');
+    await browser.keys('Escape');
+    await $('[role="dialog"]').waitForExist({ reverse: true });
+    await timelineViews.$('a*=Verificação').click();
+    await $('section#conflitos').waitForDisplayed();
+    await auditBothThemes('Verificação da cronologia');
 
     await sections.$('a=Notas').click();
     await $('main').$('button*=Nova nota').click();

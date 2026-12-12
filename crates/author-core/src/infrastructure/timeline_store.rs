@@ -1,6 +1,8 @@
 //! SQL da cronologia: calendários, datas e participantes dos acontecimentos,
 //! ligações com o manuscrito e períodos.
 
+use std::collections::HashMap;
+
 use serde_json::Value;
 use sqlx::sqlite::SqliteRow;
 use sqlx::{Row, SqliteConnection};
@@ -673,4 +675,33 @@ pub async fn delete_period(conn: &mut SqliteConnection, id: &str) -> CoreResult<
         .execute(conn)
         .await?;
     Ok(done.rows_affected() > 0)
+}
+
+/// Linhas de enredo de cada acontecimento: as das cenas ligadas a ele e, num
+/// capítulo ligado, as das cenas do capítulo. Só cenas e linhas fora da
+/// lixeira.
+pub async fn event_threads(
+    conn: &mut SqliteConnection,
+) -> CoreResult<HashMap<String, Vec<String>>> {
+    let rows = sqlx::query(concat!(
+        "SELECT DISTINCT ne.entity_id, st.thread_id, t.position ",
+        "FROM node_entities ne JOIN manuscript_nodes n ON n.id = ne.node_id ",
+        "JOIN manuscript_nodes s ON (s.id = n.id OR s.parent_id = n.id) AND s.deleted_at IS NULL ",
+        "JOIN scene_threads st ON st.node_id = s.id ",
+        "JOIN plot_threads t ON t.id = st.thread_id AND t.deleted_at IS NULL ",
+        "WHERE n.deleted_at IS NULL ",
+        "ORDER BY ne.entity_id, t.position, st.thread_id"
+    ))
+    .fetch_all(conn)
+    .await?;
+    let mut threads: HashMap<String, Vec<String>> = HashMap::new();
+    for row in &rows {
+        let event: String = row.try_get("entity_id")?;
+        let thread: String = row.try_get("thread_id")?;
+        let list = threads.entry(event).or_default();
+        if !list.contains(&thread) {
+            list.push(thread);
+        }
+    }
+    Ok(threads)
 }

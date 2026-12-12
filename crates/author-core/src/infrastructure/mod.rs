@@ -17,5 +17,6 @@ pub mod search_store;
 pub mod settings_repository;
 pub mod sheet_store;
 pub mod tag_store;
+pub mod timeline_check_store;
 pub mod timeline_store;
 pub mod version_store;

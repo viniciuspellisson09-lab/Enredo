@@ -25,6 +25,8 @@ const emptyRect = () => new DOMRect(0, 0, 0, 0);
 Range.prototype.getClientRects = emptyRects;
 Range.prototype.getBoundingClientRect = emptyRect;
 window.scrollTo = vi.fn();
+// Sem canvas no jsdom: a régua estima a largura dos nomes.
+HTMLCanvasElement.prototype.getContext = vi.fn(() => null) as never;
 // Capas viram endereços `blob:`, que o jsdom não cria.
 let blobUrls = 0;
 URL.createObjectURL = vi.fn(() => {

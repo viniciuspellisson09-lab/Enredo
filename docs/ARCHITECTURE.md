@@ -133,6 +133,15 @@ própria.** Toda leitura e escrita passa por um comando declarado, que delega ao
   mapa", o mesmo mapa em texto para teclado e leitor de tela) e as regras puras de `map-view.ts`.
   Rota `world/map` (`map` e `center` na busca da URL). Simulado em
   `src/test/fake-relationship-map.ts`.
+- Verificação temporal e régua (etapa 3.6): regras puras em `domain/timeline_check.rs` (cenas e
+  relações fora de ordem, junção com as marcas de intencional, marcas do eixo da régua); as
+  regras da 2.5 continuam em `application/sheets/timeline.rs` (`build_timeline`, que também dá
+  os dias e as faixas de cada acontecimento). SQL em `infrastructure/timeline_check_store.rs` e o
+  serviço em `application/sheets/timeline_checks.rs` (`impl Sheets`). Comandos em
+  `src-tauri/src/commands/timeline.rs`. Interface em `src/modules/timeline`: `TimelineNav` (Lista,
+  Régua, Verificação), `ChecksPage`, `RulerPage` (com `LanePicker`) e as contas puras de
+  `ruler.ts` (escala, arrumação sem sobreposição, marcas que cabem). Rotas `timeline/ruler`
+  (`view` na busca da URL) e `timeline/checks`. Simulado em `src/test/fake-timeline.ts`.
 - Busca e participação (etapa 2.7): `domain/project_search.rs` (texto simples do JSON do editor,
   montagem da consulta FTS5, trechos, comparação sem acentos), `infrastructure/search_store.rs`
   (texto de cada item e manutenção do índice), `application/project_search.rs` (`ProjectSearch`:

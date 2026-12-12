@@ -27,6 +27,7 @@ function start(path: string) {
       label: 'A chegada',
       group: 'Marés',
       nodeKind: 'chapter',
+      bookId: 'book-1',
     },
   ];
   return app;
@@ -117,7 +118,7 @@ describe('Ficha de acontecimento', () => {
 });
 
 describe('Cronologia', () => {
-  it('mostra os acontecimentos em ordem, os simultâneos juntos e os avisos', async () => {
+  it('mostra os acontecimentos em ordem, os simultâneos juntos e a conta dos conflitos', async () => {
     const app = start('/timeline');
     setDates(app, 'naufragio', { year: 1890, month: 5, day: 12 });
     setDates(app, 'festa', { year: 1890, month: 5, day: 12 });
@@ -137,10 +138,14 @@ describe('Cronologia', () => {
     expect(within(second).getByRole('link', { name: 'O naufrágio' })).toBeInTheDocument();
     expect(within(second).getByText('Com Inês')).toBeInTheDocument();
 
-    const warnings = screen.getByRole('list', { name: 'Avisos' });
+    // Os conflitos ficam na Verificação; a lista só conta e leva até lá.
     expect(
-      within(warnings).getByText('“A tempestade” termina antes de começar.'),
+      await screen.findByText('Em aberto na verificação: 1 conflito e nenhum aviso.'),
     ).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Ver a verificação' })).toHaveAttribute(
+      'href',
+      `/projects/${mares.id}/timeline/checks`,
+    );
 
     // Filtro por ficha: só onde Inês participa.
     await app.user.selectOptions(

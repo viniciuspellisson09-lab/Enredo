@@ -106,6 +106,8 @@ pub struct RelationshipAnchor {
     pub group: String,
     /// Só nos itens do manuscrito.
     pub node_kind: Option<NodeKind>,
+    /// Livro do item do manuscrito, para abrir o texto.
+    pub book_id: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]

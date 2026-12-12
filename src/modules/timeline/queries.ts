@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
-import { commands, queryKeys, type EventDetails } from '@/shared/api';
+import { commands, queryKeys, type EventDetails, type TimelineChecks } from '@/shared/api';
 
 export function useCalendars(projectId: string) {
   return useQuery({
@@ -56,5 +56,45 @@ export function useTimelineMutation<TInput, TOutput>(
   return useMutation({
     mutationFn,
     onSettled: () => queryClient.invalidateQueries({ queryKey: queryKeys.sheets(projectId) }),
+  });
+}
+
+export function useTimelineChecks(projectId: string) {
+  return useQuery({
+    queryKey: queryKeys.timelineChecks(projectId),
+    queryFn: () => commands.timelineChecks(projectId),
+  });
+}
+
+/** Marcar ou desmarcar um aviso: a resposta já é a verificação inteira. */
+export function useCheckMutation<TInput>(
+  projectId: string,
+  mutationFn: (input: TInput) => Promise<TimelineChecks>,
+) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn,
+    onSuccess: (checks) => {
+      queryClient.setQueryData(queryKeys.timelineChecks(projectId), checks);
+    },
+  });
+}
+
+export function useTimelineViews(projectId: string) {
+  return useQuery({
+    queryKey: queryKeys.timelineViews(projectId),
+    queryFn: () => commands.timelineViewsList(projectId),
+  });
+}
+
+export function useViewMutation<TInput, TOutput>(
+  projectId: string,
+  mutationFn: (input: TInput) => Promise<TOutput>,
+) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn,
+    onSettled: () =>
+      queryClient.invalidateQueries({ queryKey: queryKeys.timelineViews(projectId) }),
   });
 }

@@ -52,6 +52,9 @@ export const queryKeys = {
   timelines: (projectId: string) => ['sheets', projectId, 'timeline'] as const,
   timeline: (projectId: string, calendarId: string | null) =>
     ['sheets', projectId, 'timeline', calendarId] as const,
+  // Verificação e vistas: calculadas das fichas, das cenas e das linhas.
+  timelineChecks: (projectId: string) => ['sheets', projectId, 'timeline-checks'] as const,
+  timelineViews: (projectId: string) => ['sheets', projectId, 'timeline-views'] as const,
   // Notas e acervo ficam sob `sheets`: uma mudança neles aparece nas fichas.
   notes: (projectId: string) => ['sheets', projectId, 'notes'] as const,
   note: (projectId: string, id: string) => ['sheets', projectId, 'note', id] as const,

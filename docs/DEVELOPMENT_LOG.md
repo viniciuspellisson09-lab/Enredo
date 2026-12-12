@@ -1194,3 +1194,37 @@ ficha escolhida tem agora altura fixa.
 
 **Pendente.** As metas de tempo (mapa de uma ficha a dois passos em 500 ms; mapa geral com 1.000
 fichas e 5.000 relações em 1,5 s) entram na medição da 3.8.
+
+## FASE 3, etapa 3.6: verificação temporal e régua proporcional (2026-12-12)
+
+**Feito.** Migração `project/0020_timeline_checks` (marcas de intencional com motivo; vistas salvas
+da régua e as faixas delas). Núcleo: a verificação junta as cinco regras da 2.5 a duas novas, cena
+fora da ordem dos acontecimentos (aviso, por livro) e momento de relação fora de ordem
+(conflito); marcar como intencional e voltar a avisar; dias da linha comum, lugares (com os que os
+contêm) e linhas de enredo de cada acontecimento; marcas do eixo da régua no calendário escolhido,
+inclusive inventado e com eras; vistas salvas; 7 comandos novos. Interface: a Cronologia ganhou
+as abas Lista, Régua e Verificação. A Verificação separa conflitos, avisos e os marcados como
+intencionais, cada um com a frase do porquê e links para acontecimentos, fichas e cenas (a cena
+abre no texto). A Régua mostra o tempo em escala real, com os períodos em faixas, uma faixa por
+personagem, lugar ou linha escolhida, aproximar, afastar, ajustar e vistas salvas na URL.
+
+| Verificação                                  | Onde   | Resultado                                                    |
+| -------------------------------------------- | ------ | ------------------------------------------------------------ |
+| `cargo test --workspace`                     | Linux  | Passaram (299 do núcleo, 14 novos, com a migração 3.5→3.6)   |
+| clippy (workspace e `x86_64-pc-windows-gnu`) | Linux  | Sem avisos                                                   |
+| `pnpm format:check`, `lint`, `typecheck`     | Linux  | Passaram                                                     |
+| `pnpm test`                                  | Linux  | 431 passaram (10 novos)                                      |
+| E2E `timeline.e2e.ts` (2 roteiros novos)     | Linux  | Passaram; marcar e voltar a avisar, vista salva após reabrir |
+| axe (Régua, faixas, Verificação; 2 temas)    | Linux  | Sem violações                                                |
+| E2E (todos os roteiros)                      | Linux  | Passaram (15 roteiros)                                       |
+| CI em Linux e Windows                        | GitHub | A conferir                                                   |
+
+**Ajustes.** Os avisos saíram do fim da Lista (eram uma seção da página) para a Verificação, e a
+Lista mostra só quantos estão em aberto; `Timeline.warnings` deu lugar a `timeline_checks`.
+`RelationshipAnchor` ganhou `bookId` para a cena citada abrir no texto. As vistas da Cronologia e
+os conflitos ignorados entraram aqui (estavam previstos para a 0019); a busca de linhas e cartões
+fica com a migração `0021` (3.7). A captura em 960 × 640 mostrou o nome da última marca do eixo
+passando da ponta: marcas sem espaço para o nome agora ficam só com o fio.
+
+**Pendente.** As metas de tempo (régua com 2.000 acontecimentos em 300 ms; verificação em 1 s)
+entram na medição da 3.8.

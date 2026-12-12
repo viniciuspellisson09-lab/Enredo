@@ -16,7 +16,7 @@ import { FilesPage } from '@/modules/files';
 import { NotesPage } from '@/modules/notes';
 import { RelationshipMapPage } from '@/modules/relationship-map';
 import { ArcsPage, BoardsPage, StoryboardPage, ThreadsPage } from '@/modules/plot';
-import { TimelinePage } from '@/modules/timeline';
+import { ChecksPage, RulerPage, TimelinePage } from '@/modules/timeline';
 import { WritingPage } from '@/modules/writing';
 import { closeProject } from '@/shared/api';
 import { isSettingsSection, type SettingsSection } from '@/shared/navigation';
@@ -103,6 +103,20 @@ const timelineRoute = createRoute({
   getParentRoute: () => projectRoute,
   path: 'timeline',
   component: TimelinePage,
+});
+
+const rulerRoute = createRoute({
+  getParentRoute: () => projectRoute,
+  path: 'timeline/ruler',
+  component: RulerPage,
+  validateSearch: (search: Record<string, unknown>): { view?: string } =>
+    typeof search.view === 'string' ? { view: search.view } : {},
+});
+
+const checksRoute = createRoute({
+  getParentRoute: () => projectRoute,
+  path: 'timeline/checks',
+  component: ChecksPage,
 });
 
 const plotIndexRoute = createRoute({
@@ -193,6 +207,8 @@ const routeTree = rootRoute.addChildren([
     worldRoute,
     relationshipMapRoute,
     timelineRoute,
+    rulerRoute,
+    checksRoute,
     plotIndexRoute,
     threadsRoute,
     storyboardRoute,

@@ -649,102 +649,8 @@ pub fn validated_draft(draft: &CalendarDraft) -> CoreResult<CalendarDraft> {
 mod tests {
     use serde_json::json;
 
+    use super::fixtures::{gregorian, invented};
     use super::*;
-
-    fn gregorian() -> Calendar {
-        Calendar {
-            id: String::from("calendar-gregorian"),
-            name: String::from("Gregoriano"),
-            built_in_key: Some(GREGORIAN_KEY.to_owned()),
-            is_default: true,
-            months: gregorian_months(),
-            eras: vec![
-                CalendarEra {
-                    id: String::from("bc"),
-                    name: String::from("antes de Cristo"),
-                    abbreviation: String::from("a.C."),
-                    backward: true,
-                    length_years: None,
-                },
-                CalendarEra {
-                    id: String::from("ad"),
-                    name: String::from("depois de Cristo"),
-                    abbreviation: String::from("d.C."),
-                    backward: false,
-                    length_years: None,
-                },
-            ],
-            week_days: [
-                "Domingo", "Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado",
-            ]
-            .map(String::from)
-            .to_vec(),
-            week_offset: 1,
-            hours_per_day: 24,
-            leap: LeapRule::Gregorian,
-            epoch_day: 0,
-            starts_on: first_day(),
-            position: 0,
-            date_count: 0,
-        }
-    }
-
-    /// Um calendário inventado: 3 meses de 30 dias, o 2º ganha 1 dia a cada
-    /// 4 anos, dias de 20 horas, duas eras para a frente.
-    fn invented() -> Calendar {
-        Calendar {
-            id: String::from("aurora"),
-            name: String::from("Aurora"),
-            built_in_key: None,
-            is_default: false,
-            months: vec![
-                CalendarMonth {
-                    name: String::from("Geada"),
-                    days: 30,
-                },
-                CalendarMonth {
-                    name: String::from("Broto"),
-                    days: 30,
-                },
-                CalendarMonth {
-                    name: String::from("Colheita"),
-                    days: 30,
-                },
-            ],
-            eras: vec![
-                CalendarEra {
-                    id: String::from("sol"),
-                    name: String::from("Era do Sol"),
-                    abbreviation: String::from("ES"),
-                    backward: false,
-                    length_years: Some(100),
-                },
-                CalendarEra {
-                    id: String::from("cinza"),
-                    name: String::from("Era das Cinzas"),
-                    abbreviation: String::from("EC"),
-                    backward: false,
-                    length_years: None,
-                },
-            ],
-            week_days: vec![
-                String::from("Lua"),
-                String::from("Fogo"),
-                String::from("Água"),
-            ],
-            week_offset: 0,
-            hours_per_day: 20,
-            leap: LeapRule::Every {
-                years: 4,
-                month: 1,
-                days: 1,
-            },
-            epoch_day: 1_000,
-            starts_on: first_day(),
-            position: 1,
-            date_count: 0,
-        }
-    }
 
     fn first_day() -> DateParts {
         DateParts::from_value(&json!({ "year": 1, "month": 1, "day": 1 })).unwrap()
@@ -946,5 +852,118 @@ mod tests {
         let mut bad = good;
         bad.hours_per_day = 0;
         assert!(validated_draft(&bad).is_err());
+    }
+}
+
+/// Calendários de exemplo para os testes do núcleo.
+#[cfg(test)]
+pub(crate) mod fixtures {
+    use super::*;
+
+    pub fn gregorian() -> Calendar {
+        Calendar {
+            id: String::from("calendar-gregorian"),
+            name: String::from("Gregoriano"),
+            built_in_key: Some(GREGORIAN_KEY.to_owned()),
+            is_default: true,
+            months: gregorian_months(),
+            eras: vec![
+                CalendarEra {
+                    id: String::from("bc"),
+                    name: String::from("antes de Cristo"),
+                    abbreviation: String::from("a.C."),
+                    backward: true,
+                    length_years: None,
+                },
+                CalendarEra {
+                    id: String::from("ad"),
+                    name: String::from("depois de Cristo"),
+                    abbreviation: String::from("d.C."),
+                    backward: false,
+                    length_years: None,
+                },
+            ],
+            week_days: [
+                "Domingo", "Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado",
+            ]
+            .map(String::from)
+            .to_vec(),
+            week_offset: 1,
+            hours_per_day: 24,
+            leap: LeapRule::Gregorian,
+            epoch_day: 0,
+            starts_on: first_day(),
+            position: 0,
+            date_count: 0,
+        }
+    }
+
+    /// Um calendário inventado: 3 meses de 30 dias, o 2º ganha 1 dia a cada
+    /// 4 anos, dias de 20 horas, duas eras para a frente.
+    pub fn invented() -> Calendar {
+        Calendar {
+            id: String::from("aurora"),
+            name: String::from("Aurora"),
+            built_in_key: None,
+            is_default: false,
+            months: vec![
+                CalendarMonth {
+                    name: String::from("Geada"),
+                    days: 30,
+                },
+                CalendarMonth {
+                    name: String::from("Broto"),
+                    days: 30,
+                },
+                CalendarMonth {
+                    name: String::from("Colheita"),
+                    days: 30,
+                },
+            ],
+            eras: vec![
+                CalendarEra {
+                    id: String::from("sol"),
+                    name: String::from("Era do Sol"),
+                    abbreviation: String::from("ES"),
+                    backward: false,
+                    length_years: Some(100),
+                },
+                CalendarEra {
+                    id: String::from("cinza"),
+                    name: String::from("Era das Cinzas"),
+                    abbreviation: String::from("EC"),
+                    backward: false,
+                    length_years: None,
+                },
+            ],
+            week_days: vec![
+                String::from("Lua"),
+                String::from("Fogo"),
+                String::from("Água"),
+            ],
+            week_offset: 0,
+            hours_per_day: 20,
+            leap: LeapRule::Every {
+                years: 4,
+                month: 1,
+                days: 1,
+            },
+            epoch_day: 1_000,
+            starts_on: first_day(),
+            position: 1,
+            date_count: 0,
+        }
+    }
+
+    fn first_day() -> DateParts {
+        DateParts {
+            calendar_id: None,
+            era: None,
+            year: 1,
+            month: Some(1),
+            day: Some(1),
+            hour: None,
+            minute: None,
+        }
     }
 }

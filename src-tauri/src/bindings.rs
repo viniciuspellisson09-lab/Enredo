@@ -56,8 +56,9 @@ use author_core::domain::sheet::{
     TemplateField, TemplateSection, TemplateSummary,
 };
 use author_core::domain::timeline::{
-    EventDatesInput, EventDetails, EventParticipant, Period, PeriodInput, Timeline, TimelineEvent,
-    TimelineWarning, WarningKind,
+    CheckSeverity, EventDatesInput, EventDetails, EventParticipant, IgnoredCheck, LaneKind,
+    MarkLevel, Period, PeriodInput, RulerMark, Timeline, TimelineCheck, TimelineChecks,
+    TimelineEvent, TimelineView, TimelineViewInput, TimelineWarning, WarningKind,
 };
 use author_core::domain::version::{DocumentVersion, VersionContent, VersionKind};
 use ts_rs::{Config, TS};
@@ -176,6 +177,15 @@ fn generate() -> String {
         PeriodInput::decl(&config),
         WarningKind::decl(&config),
         TimelineWarning::decl(&config),
+        CheckSeverity::decl(&config),
+        IgnoredCheck::decl(&config),
+        TimelineCheck::decl(&config),
+        TimelineChecks::decl(&config),
+        MarkLevel::decl(&config),
+        RulerMark::decl(&config),
+        LaneKind::decl(&config),
+        TimelineView::decl(&config),
+        TimelineViewInput::decl(&config),
         Timeline::decl(&config),
         AssetGroup::decl(&config),
         AssetSummary::decl(&config),

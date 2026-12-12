@@ -75,6 +75,9 @@ import type {
   Period,
   PeriodInput,
   Timeline,
+  TimelineChecks,
+  TimelineView,
+  TimelineViewInput,
   Appearance,
   SceneCast,
   SearchHit,
@@ -424,6 +427,21 @@ export const commands = {
   periodUpdate: (projectId: string, id: string, period: PeriodInput) =>
     call<Period>('period_update', { projectId, id, period }),
   periodDelete: (projectId: string, id: string) => call<null>('period_delete', { projectId, id }),
+
+  // Verificação temporal e vistas da régua (FASE 3, etapa 3.6).
+  timelineChecks: (projectId: string) => call<TimelineChecks>('timeline_checks', { projectId }),
+  timelineCheckIgnore: (projectId: string, key: string, reason: string) =>
+    call<TimelineChecks>('timeline_check_ignore', { projectId, key, reason }),
+  timelineCheckRestore: (projectId: string, key: string) =>
+    call<TimelineChecks>('timeline_check_restore', { projectId, key }),
+  timelineViewsList: (projectId: string) =>
+    call<TimelineView[]>('timeline_views_list', { projectId }),
+  timelineViewCreate: (projectId: string, view: TimelineViewInput) =>
+    call<TimelineView>('timeline_view_create', { projectId, view }),
+  timelineViewUpdate: (projectId: string, id: string, view: TimelineViewInput) =>
+    call<TimelineView>('timeline_view_update', { projectId, id, view }),
+  timelineViewDelete: (projectId: string, id: string) =>
+    call<null>('timeline_view_delete', { projectId, id }),
 
   // Notas, acervo de arquivos e tags (FASE 2, etapa 2.6).
   notesList: (projectId: string) => call<NoteSummary[]>('notes_list', { projectId }),

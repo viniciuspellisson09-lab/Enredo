@@ -58,11 +58,11 @@ impl Fixture {
     }
 
     async fn kinds(&self) -> Vec<WarningKind> {
-        let timeline = self.sheets.timeline(None).await.unwrap();
-        timeline
-            .warnings
+        let checks = self.sheets.timeline_checks().await.unwrap();
+        checks
+            .checks
             .iter()
-            .map(|warning| warning.kind)
+            .map(|check| check.warning.kind)
             .collect()
     }
 }
@@ -701,10 +701,11 @@ async fn conflicts_are_warnings() {
         .await;
     fixture.take_part(&at_ilha, &ines).await;
     fixture.take_part(&at_ilha, &ilha).await;
-    let timeline = fixture.sheets.timeline(None).await.unwrap();
-    let clashes: Vec<(String, String)> = timeline
-        .warnings
+    let checks = fixture.sheets.timeline_checks().await.unwrap();
+    let clashes: Vec<(String, String)> = checks
+        .checks
         .iter()
+        .map(|check| &check.warning)
         .filter(|warning| warning.kind == WarningKind::TwoPlacesAtOnce)
         .map(|warning| {
             let mut pair = [

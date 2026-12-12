@@ -24,6 +24,7 @@ use crate::domain::timeline::{
     PERIOD_NAME_MAX_CHARS, PLACE_CATEGORY_KEYS, Period, PeriodInput, ROLE_MAX_CHARS, Timeline,
     TimelineEvent, TimelineWarning, WarningKind,
 };
+use crate::domain::timeline_check::{day_of, ruler_marks};
 use crate::error::{CoreError, CoreResult};
 use crate::infrastructure::relationship_store;
 use crate::infrastructure::timeline_store::{self as store, EventRecord, ParticipantRecord};
@@ -459,15 +460,20 @@ impl Sheets {
         let periods = store::periods(&mut tx).await?;
         let life = store::life_dates(&mut tx).await?;
         let located = store::located_in(&mut tx).await?;
+        let threads = store::event_threads(&mut tx).await?;
         Ok(build_timeline(
             &calendars,
             display,
             events,
-            &participants,
+            &TimelineInputs {
+                participants: &participants,
+                life: &life,
+                located: &located,
+                threads: &threads,
+            },
             periods,
-            &life,
-            &located,
-        ))
+        )
+        .timeline)
     }
 }
 
@@ -554,12 +560,15 @@ async fn write_period(
     } else if !store::update_period(conn, &write).await? {
         return Err(CoreError::not_found("period", id));
     }
+    let place = placement(&calendars, &start, end.as_ref());
     Ok(Period {
         id: id.to_owned(),
         name,
         description,
         start_shown: start.clone(),
         end_shown: end.clone(),
+        start_day: day_of(place.span.start),
+        end_day: end.as_ref().map(|_| day_of(place.span.end)),
         start,
         end,
     })
@@ -607,16 +616,37 @@ fn containers(located: &[(String, String)]) -> HashMap<&str, HashSet<&str>> {
     all
 }
 
+/// O que a linha do tempo lê além dos acontecimentos e períodos.
+pub(super) struct TimelineInputs<'a> {
+    pub participants: &'a [ParticipantRecord],
+    pub life: &'a [(String, String, DateParts)],
+    pub located: &'a [(String, String)],
+    /// Acontecimento → linhas de enredo das cenas ligadas.
+    pub threads: &'a HashMap<String, Vec<String>>,
+}
+
+/// A linha do tempo, os avisos sobre os acontecimentos e períodos, e o começo
+/// de cada acontecimento datado (para a verificação das cenas e relações).
+pub(super) struct BuiltTimeline {
+    pub timeline: Timeline,
+    pub warnings: Vec<TimelineWarning>,
+    pub starts: HashMap<String, i64>,
+}
+
 #[allow(clippy::too_many_lines)]
-fn build_timeline(
+pub(super) fn build_timeline(
     calendars: &[Calendar],
     display: &Calendar,
     events: Vec<EventRecord>,
-    participants: &[ParticipantRecord],
+    inputs: &TimelineInputs<'_>,
     periods: Vec<store::PeriodRecord>,
-    life: &[(String, String, DateParts)],
-    located: &[(String, String)],
-) -> Timeline {
+) -> BuiltTimeline {
+    let TimelineInputs {
+        participants,
+        life,
+        located,
+        threads,
+    } = *inputs;
     let mut warnings = Vec::new();
     let mut by_event: HashMap<&str, Vec<&ParticipantRecord>> = HashMap::new();
     for participant in participants {
@@ -641,27 +671,21 @@ fn build_timeline(
                 i64::MAX
             },
         };
+        let about_period = |kind| {
+            let mut warning = TimelineWarning::new(kind, &["period", &period.id]);
+            warning.period_id = Some(period.id.clone());
+            warning.period_name = Some(period.name.clone());
+            warning
+        };
         if !place.fits {
-            warnings.push(TimelineWarning {
-                kind: WarningKind::OutsideCalendar,
-                event: None,
-                other_event: None,
-                entity: None,
-                period_id: Some(period.id.clone()),
-                period_name: Some(period.name.clone()),
-            });
+            warnings.push(about_period(WarningKind::OutsideCalendar));
         }
         if place.end.is_some_and(|end| end.end < place.start.start) {
-            warnings.push(TimelineWarning {
-                kind: WarningKind::EndBeforeStart,
-                event: None,
-                other_event: None,
-                entity: None,
-                period_id: Some(period.id.clone()),
-                period_name: Some(period.name.clone()),
-            });
+            warnings.push(about_period(WarningKind::EndBeforeStart));
         }
         let item = Period {
+            start_day: day_of(place.span.start),
+            end_day: period.end.as_ref().map(|_| day_of(place.span.end)),
             start_shown: shown(calendars, display, &start),
             end_shown: period
                 .end
@@ -722,25 +746,16 @@ fn build_timeline(
     }
     for (place, event) in &placed_events {
         let this = related(event);
+        let about_event = |kind, ids: &[&str]| {
+            let mut warning = TimelineWarning::new(kind, ids);
+            warning.event = Some(this.clone());
+            warning
+        };
         if !place.fits {
-            warnings.push(TimelineWarning {
-                kind: WarningKind::OutsideCalendar,
-                event: Some(this.clone()),
-                other_event: None,
-                entity: None,
-                period_id: None,
-                period_name: None,
-            });
+            warnings.push(about_event(WarningKind::OutsideCalendar, &[&event.id]));
         }
         if place.end.is_some_and(|end| end.end < place.start.start) {
-            warnings.push(TimelineWarning {
-                kind: WarningKind::EndBeforeStart,
-                event: Some(this.clone()),
-                other_event: None,
-                entity: None,
-                period_id: None,
-                period_name: None,
-            });
+            warnings.push(about_event(WarningKind::EndBeforeStart, &[&event.id]));
         }
         for participant in by_event.get(event.id.as_str()).into_iter().flatten() {
             let id = participant.entity.id.as_str();
@@ -748,27 +763,17 @@ fn build_timeline(
                 .get(id)
                 .is_some_and(|birth| place.span.end < birth.start)
             {
-                warnings.push(TimelineWarning {
-                    kind: WarningKind::BeforeBirth,
-                    event: Some(this.clone()),
-                    other_event: None,
-                    entity: Some(participant.entity.clone()),
-                    period_id: None,
-                    period_name: None,
-                });
+                let mut warning = about_event(WarningKind::BeforeBirth, &[id, &event.id]);
+                warning.entity = Some(participant.entity.clone());
+                warnings.push(warning);
             }
             if deaths
                 .get(id)
                 .is_some_and(|death| place.span.start > death.end)
             {
-                warnings.push(TimelineWarning {
-                    kind: WarningKind::AfterDeath,
-                    event: Some(this.clone()),
-                    other_event: None,
-                    entity: Some(participant.entity.clone()),
-                    period_id: None,
-                    period_name: None,
-                });
+                let mut warning = about_event(WarningKind::AfterDeath, &[id, &event.id]);
+                warning.entity = Some(participant.entity.clone());
+                warnings.push(warning);
             }
         }
     }
@@ -807,6 +812,19 @@ fn build_timeline(
             })
             .unwrap_or_default()
     };
+    let around = |id: &str| -> Vec<String> {
+        let mut ids: Vec<String> = Vec::new();
+        for place in places_of(id) {
+            for found in
+                std::iter::once(place).chain(containers.get(place).into_iter().flatten().copied())
+            {
+                if !ids.iter().any(|known| known == found) {
+                    ids.push(found.to_owned());
+                }
+            }
+        }
+        ids
+    };
     let mut by_character: HashMap<&str, Vec<usize>> = HashMap::new();
     for (index, (_, event)) in placed_events.iter().enumerate() {
         if !precise(event) || places_of(&event.id).is_empty() {
@@ -844,14 +862,14 @@ fn build_timeline(
                     .iter()
                     .find(|record| record.entity.id == **character)
                     .map(|record| record.entity.clone());
-                warnings.push(TimelineWarning {
-                    kind: WarningKind::TwoPlacesAtOnce,
-                    event: Some(related(event_a)),
-                    other_event: Some(related(event_b)),
-                    entity,
-                    period_id: None,
-                    period_name: None,
-                });
+                let mut warning = TimelineWarning::new(
+                    WarningKind::TwoPlacesAtOnce,
+                    &[character, &event_a.id, &event_b.id],
+                );
+                warning.event = Some(related(event_a));
+                warning.other_event = Some(related(event_b));
+                warning.entity = entity;
+                warnings.push(warning);
             }
         }
     }
@@ -892,6 +910,10 @@ fn build_timeline(
                     .filter(|(span, _)| span.overlaps(&place.span))
                     .map(|(_, period)| period.id.clone())
                     .collect(),
+                start_day: day_of(place.span.start),
+                end_day: day_of(place.span.end),
+                place_ids: around(&event.id),
+                thread_ids: threads.get(&event.id).cloned().unwrap_or_default(),
             }
         })
         .collect();
@@ -909,17 +931,48 @@ fn build_timeline(
             slot: 0,
             participants: participants_of(&event.id),
             period_ids: Vec::new(),
+            start_day: 0.0,
+            end_day: 0.0,
+            place_ids: around(&event.id),
+            thread_ids: threads.get(&event.id).cloned().unwrap_or_default(),
         })
         .collect();
-    Timeline {
-        calendar_id: display.id.clone(),
-        events: timeline_events,
-        undated,
-        periods: placed_periods
-            .into_iter()
-            .map(|(_, period)| period)
-            .collect(),
+    let first = placed_events
+        .iter()
+        .map(|(place, _)| place.span.start)
+        .chain(placed_periods.iter().map(|(span, _)| span.start))
+        .min();
+    let last = placed_events
+        .iter()
+        .map(|(place, _)| place.span.end)
+        .chain(
+            placed_periods
+                .iter()
+                .filter(|(span, _)| span.end != i64::MAX)
+                .map(|(span, _)| span.end),
+        )
+        .max();
+    let marks = match (first, last) {
+        (Some(first), Some(last)) => ruler_marks(display, first, last),
+        _ => Vec::new(),
+    };
+    let starts = placed_events
+        .iter()
+        .map(|(place, event)| (event.id.clone(), place.span.start))
+        .collect();
+    BuiltTimeline {
+        timeline: Timeline {
+            calendar_id: display.id.clone(),
+            events: timeline_events,
+            undated,
+            periods: placed_periods
+                .into_iter()
+                .map(|(_, period)| period)
+                .collect(),
+            marks,
+        },
         warnings,
+        starts,
     }
 }
 
