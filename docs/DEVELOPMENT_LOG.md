@@ -1217,7 +1217,7 @@ personagem, lugar ou linha escolhida, aproximar, afastar, ajustar e vistas salva
 | E2E `timeline.e2e.ts` (2 roteiros novos)     | Linux  | Passaram; marcar e voltar a avisar, vista salva após reabrir |
 | axe (Régua, faixas, Verificação; 2 temas)    | Linux  | Sem violações                                                |
 | E2E (todos os roteiros)                      | Linux  | Passaram (15 roteiros)                                       |
-| CI em Linux e Windows                        | GitHub | A conferir                                                   |
+| CI em Linux e Windows                        | GitHub | Verde (run 48972582387)                                      |
 
 **Ajustes.** Os avisos saíram do fim da Lista (eram uma seção da página) para a Verificação, e a
 Lista mostra só quantos estão em aberto; `Timeline.warnings` deu lugar a `timeline_checks`.
