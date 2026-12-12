@@ -1252,4 +1252,11 @@ a abertura da cena e a volta ao quadro.
 
 **Verificação local no Windows.** Passaram 432 testes de interface e 323 testes Rust, incluindo
 os contratos gerados. As quatro medições de desempenho ficam fora da execução padrão.
-Prettier, ESLint e TypeScript passaram. A execução ponta a ponta fica a cargo do CI.
+Prettier, ESLint, TypeScript, rustfmt e Clippy passaram. O aplicativo de depuração foi compilado
+com o identificador temporário `com.enredo.desktop.e2e` para manter a instalação do autor aberta.
+Passaram os 23 testes de ponta a ponta nos três roteiros executados com WebView2 no Windows
+(`plot.e2e.ts`, `search-scenes.e2e.ts` e `backup.e2e.ts`).
+
+**CI pendente.** Na [execução 49002407323](https://github.com/viniciuspellisson09-lab/author-studio/actions/runs/49002407323)
+do commit `cddcfb0`, o GitHub Actions bloqueou os dois jobs antes da primeira etapa por uma
+restrição de cobrança da conta. A execução remota em Linux e Windows precisa ser repetida.
