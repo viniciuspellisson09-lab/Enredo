@@ -1339,3 +1339,85 @@ async fn project_database_from_phase_2_gains_the_planning_without_counting_as_ch
     .unwrap();
     assert!(upgraded.integrity_check().await.unwrap().is_ok());
 }
+
+const PROJECT_STEP_3_4: [(&str, &str); 17] = [
+    PROJECT_STEP_3_1[0],
+    PROJECT_STEP_3_1[1],
+    PROJECT_STEP_3_1[2],
+    PROJECT_STEP_3_1[3],
+    PROJECT_STEP_3_1[4],
+    PROJECT_STEP_3_1[5],
+    PROJECT_STEP_3_1[6],
+    PROJECT_STEP_3_1[7],
+    PROJECT_STEP_3_1[8],
+    PROJECT_STEP_3_1[9],
+    PROJECT_STEP_3_1[10],
+    PROJECT_STEP_3_1[11],
+    PROJECT_STEP_3_1[12],
+    PROJECT_STEP_3_1[13],
+    PROJECT_STEP_3_1[14],
+    (
+        "0016_plot_threads.sql",
+        include_str!("../../../migrations/project/0016_plot_threads.sql"),
+    ),
+    (
+        "0017_plot_boards.sql",
+        include_str!("../../../migrations/project/0017_plot_boards.sql"),
+    ),
+];
+
+#[tokio::test]
+async fn project_database_from_step_3_3_gains_arcs_and_keeps_the_plot_history() {
+    let dir = TempDir::new().unwrap();
+    let path = dir.path().join("project.db");
+
+    let before = migrator_from(&dir.path().join("step-3-4"), &PROJECT_STEP_3_4).await;
+    let old = Database::open_with_migrator(&path, &before).await.unwrap();
+    for statement in [
+        "INSERT INTO plot_threads (id, name, kind, tone, position, created_at, updated_at) \
+         VALUES ('t-1', 'A herança', 'main', 0, 0, 'x', 'x')",
+        "INSERT INTO plot_changes (id, target_kind, target_id, field, old_value, new_value, \
+         changed_at) VALUES ('c-1', 'thread', 't-1', 'name', '\"A casa\"', '\"A herança\"', 'x')",
+        "UPDATE project_changes SET backed_up = counter",
+    ] {
+        sqlx::query(statement).execute(old.pool()).await.unwrap();
+    }
+    old.close().await;
+
+    let upgraded = Database::open(&path, DatabaseKind::Project).await.unwrap();
+    assert_eq!(
+        upgraded.schema_version().await.unwrap(),
+        upgraded.latest_known_version()
+    );
+    for table in ["arcs", "arc_points", "plot_changes"] {
+        assert!(table_exists(&upgraded, table).await, "{table}");
+    }
+    let pending: i64 = sqlx::query_scalar("SELECT counter - backed_up FROM project_changes")
+        .fetch_one(upgraded.pool())
+        .await
+        .unwrap();
+    assert_eq!(pending, 0, "atualizar não conta como alteração");
+    let kept: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM plot_changes WHERE id = 'c-1'")
+        .fetch_one(upgraded.pool())
+        .await
+        .unwrap();
+    assert_eq!(kept, 1, "o histórico de antes continua");
+    // O histórico aceita arcos e ainda some junto com a linha.
+    sqlx::query(
+        "INSERT INTO plot_changes (id, target_kind, target_id, field, changed_at) \
+         VALUES ('c-2', 'arcPoint', 'p-1', 'state', 'x')",
+    )
+    .execute(upgraded.pool())
+    .await
+    .unwrap();
+    sqlx::query("DELETE FROM plot_threads WHERE id = 't-1'")
+        .execute(upgraded.pool())
+        .await
+        .unwrap();
+    let left: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM plot_changes WHERE id = 'c-1'")
+        .fetch_one(upgraded.pool())
+        .await
+        .unwrap();
+    assert_eq!(left, 0);
+    assert!(upgraded.integrity_check().await.unwrap().is_ok());
+}

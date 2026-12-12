@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-arc-purge"
+description = "Enables the arc_purge command without any pre-configured scope."
+commands.allow = ["arc_purge"]
+
+[[permission]]
+identifier = "deny-arc-purge"
+description = "Denies the arc_purge command without any pre-configured scope."
+commands.deny = ["arc_purge"]

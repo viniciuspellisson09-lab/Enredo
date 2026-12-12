@@ -151,6 +151,11 @@ Mudanças visíveis de cada versão. O formato segue o
 - "Criar cena a partir do cartão": a cena entra no fim do capítulo escolhido, com o título, o
   resumo, a situação, as linhas e as fichas do cartão.
 - Quadros e cartões excluídos vão para a Lixeira, com Desfazer na hora.
+- Arcos: a trajetória de uma personagem (ou de qualquer ficha) ou de uma linha de enredo, ponto a
+  ponto, com estado, tensão de 1 a 5 e nota. A linha de tensão mostra o arco ao longo do livro e a
+  tabela logo abaixo diz o mesmo em texto. Cada ponto pode ser marcado por uma cena, um cartão ou
+  um acontecimento; os marcados por cena seguem a ordem do livro sozinhos.
+- "Arcos" na ficha e na linha de enredo, com "Desenhar um arco" a partir delas.
 
 ### Alterado
 

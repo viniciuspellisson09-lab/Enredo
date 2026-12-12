@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-arc-restore"
+description = "Enables the arc_restore command without any pre-configured scope."
+commands.allow = ["arc_restore"]
+
+[[permission]]
+identifier = "deny-arc-restore"
+description = "Denies the arc_restore command without any pre-configured scope."
+commands.deny = ["arc_restore"]

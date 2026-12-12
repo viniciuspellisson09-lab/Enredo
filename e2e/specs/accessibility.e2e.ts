@@ -253,6 +253,26 @@ describe('acessibilidade', () => {
     await submitDialog({ name: 'O testamento' });
     await $('aside[aria-labelledby="cartao-titulo"]').waitForDisplayed();
     await auditBothThemes('Quadro com cartão aberto');
+    await $('a=Arcos').click();
+    await $('main').$('button*=Novo arco').click();
+    await dialog().waitForDisplayed();
+    await auditBothThemes('Novo arco (diálogo)');
+    await submitDialog({ name: 'A volta de Inês' });
+    const arc = $('article[aria-label="A volta de Inês"]');
+    await arc.$('form[aria-label="Novo ponto"] input').waitForDisplayed();
+    await arc.$('form[aria-label="Novo ponto"] input').setValue('Desconfiada');
+    await arc.$('button*=Acrescentar ponto').click();
+    await arc.$('form[aria-label="Novo ponto"] input').setValue('Decide ficar');
+    await arc.$('button*=Acrescentar ponto').click();
+    await arc.$('input[aria-label="Estado do ponto 2"]').waitForDisplayed();
+    await auditBothThemes('Arco com linha de tensão e tabela');
+    await arc
+      .$('//tr[.//input[@aria-label="Estado do ponto 1"]]//button[normalize-space()="Marcar…"]')
+      .click();
+    await dialog().waitForDisplayed();
+    await auditBothThemes('Marcar ponto do arco (diálogo)');
+    await browser.keys(['Escape']);
+    await dialog().waitForExist({ reverse: true });
     await $('a=Storyboard').click();
     await $('article[aria-label="Cais"]').waitForDisplayed();
     await $('article[aria-label="Cais"]').$('button=Cais').click();

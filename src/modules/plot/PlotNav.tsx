@@ -51,6 +51,16 @@ export function PlotNav({ projectId }: { projectId: string }) {
               {t('plot.views.boards')}
             </Link>
           </li>
+          <li>
+            <Link
+              to="/projects/$projectId/plot/arcs"
+              params={{ projectId }}
+              activeOptions={{ exact: true, includeSearch: false }}
+              className={linkClasses}
+            >
+              {t('plot.views.arcs')}
+            </Link>
+          </li>
         </ul>
       </nav>
     </div>

@@ -117,6 +117,12 @@ própria.** Toda leitura e escrita passa por um comando declarado, que delega ao
   arrastar com dnd-kit, Alt + setas e menu), `CardPanel` (o cartão aberto ao lado, com "Criar
   cena a partir do cartão") e as regras puras de `boards.ts`. Rota `plot/boards` (`board` e `card`
   na busca da URL). O simulado dos testes fica em `src/test/fake-boards.ts`.
+- Arcos (etapa 3.4): núcleo em `application/plot/arcs.rs` (`impl Plot`: arcos, pontos e a ordem
+  mostrada) e `infrastructure/arc_store.rs` (SQL de arcos e pontos); `domain::plot::in_book_order`
+  é a regra pura da ordem. Interface: `ArcsPage` (lista, linha de tensão `TensionChart` em SVG e a
+  tabela equivalente dos pontos), `MarkDialog` (marcar por cena, cartão ou acontecimento),
+  `EntityArcsSection` na ficha e a seção "Arcos" na linha; regras puras em `arcs.ts`. Rota
+  `plot/arcs` (`arc` na busca da URL). Simulado em `src/test/fake-arcs.ts`.
 - Busca e participação (etapa 2.7): `domain/project_search.rs` (texto simples do JSON do editor,
   montagem da consulta FTS5, trechos, comparação sem acentos), `infrastructure/search_store.rs`
   (texto de cada item e manutenção do índice), `application/project_search.rs` (`ProjectSearch`:

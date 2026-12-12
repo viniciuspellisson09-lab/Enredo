@@ -4,7 +4,10 @@ use super::*;
 use crate::application::manuscript::Manuscript;
 use crate::application::sheets::Sheets;
 use crate::domain::manuscript::{BookDetails, NewNode, NodeKind};
-use crate::domain::plot::{CardKind, PlanStatus, PlotTrashKind, ThreadKind, ThreadStatus};
+use crate::domain::plot::{
+    ArcFields, ArcMark, ArcMarkKind, ArcPointFields, ArcSummary, CardKind, PlanStatus, PlotArc,
+    PlotTrashKind, ThreadKind, ThreadStatus,
+};
 use crate::error::ErrorCode;
 use crate::infrastructure::project_store;
 
@@ -1016,4 +1019,302 @@ async fn a_card_becomes_a_scene_with_its_plan_threads_and_cast() {
         .await
         .unwrap_err();
     assert_eq!(wrong.code(), ErrorCode::NotFound);
+}
+
+fn arc_fields(name: &str, entity: Option<&str>, thread: Option<&str>) -> ArcFields {
+    ArcFields {
+        name: name.to_owned(),
+        description: String::new(),
+        entity_id: entity.map(str::to_owned),
+        thread_id: thread.map(str::to_owned),
+    }
+}
+
+fn point(state: &str, tension: u8, mark: Option<(ArcMarkKind, &str)>) -> ArcPointFields {
+    ArcPointFields {
+        state: state.to_owned(),
+        tension,
+        note: String::new(),
+        mark: mark.map(|(kind, id)| ArcMark {
+            kind,
+            id: id.to_owned(),
+        }),
+    }
+}
+
+fn states(arc: &PlotArc) -> Vec<&str> {
+    arc.points
+        .iter()
+        .map(|point| point.state.as_str())
+        .collect()
+}
+
+#[tokio::test]
+async fn arc_points_follow_the_book_and_keep_the_free_ones_in_place() {
+    let fixture = Fixture::new().await;
+    let book = fixture.book("A Casa das Marés").await;
+    let chapter = fixture
+        .node(&book, None, NodeKind::Chapter, "A chegada")
+        .await;
+    let first = fixture
+        .node(&book, Some(&chapter), NodeKind::Scene, "No cais")
+        .await;
+    let second = fixture
+        .node(&book, Some(&chapter), NodeKind::Scene, "A casa")
+        .await;
+    let ines = fixture.character("Inês").await;
+
+    let arc = fixture
+        .plot
+        .create_arc(&arc_fields("A desconfiança", Some(&ines), None))
+        .await
+        .unwrap();
+    assert_eq!(arc.summary.entity.as_ref().unwrap().name, "Inês");
+    let id = arc.summary.id.clone();
+
+    // Ponto da segunda cena antes do da primeira: a ordem do livro vence.
+    fixture
+        .plot
+        .add_point(
+            &id,
+            &point("Abre a porta", 4, Some((ArcMarkKind::Scene, &second))),
+            None,
+        )
+        .await
+        .unwrap();
+    fixture
+        .plot
+        .add_point(&id, &point("Sonha com o mar", 1, None), None)
+        .await
+        .unwrap();
+    let arc = fixture
+        .plot
+        .add_point(
+            &id,
+            &point("Chega desconfiada", 2, Some((ArcMarkKind::Scene, &first))),
+            None,
+        )
+        .await
+        .unwrap();
+    assert_eq!(
+        states(&arc),
+        ["Chega desconfiada", "Sonha com o mar", "Abre a porta"]
+    );
+    assert!(arc.points[0].in_book_order);
+    assert!(!arc.points[1].in_book_order);
+    assert_eq!(arc.summary.point_count, 3);
+
+    // Um ponto livre vai para onde o autor pôs.
+    let free = arc.points[1].id.clone();
+    let arc = fixture.plot.move_point(&free, 0).await.unwrap();
+    assert_eq!(
+        states(&arc),
+        ["Sonha com o mar", "Chega desconfiada", "Abre a porta"]
+    );
+
+    // Mover as cenas no manuscrito reordena o arco.
+    fixture
+        .manuscript
+        .move_node(&second, Some(&chapter), 0)
+        .await
+        .unwrap();
+    let arc = fixture.plot.arc(&id).await.unwrap();
+    assert_eq!(
+        states(&arc),
+        ["Sonha com o mar", "Abre a porta", "Chega desconfiada"]
+    );
+
+    // Cartão que aponta para uma cena também segue o livro.
+    let board = fixture.board(BoardStarter::Blank).await;
+    let card = fixture.card(&board, 0, None, "A carta").await;
+    fixture
+        .plot
+        .set_card_scene(&card.id, Some(&first))
+        .await
+        .unwrap();
+    let arc = fixture
+        .plot
+        .add_point(
+            &id,
+            &point("Lê a carta", 5, Some((ArcMarkKind::Card, &card.id))),
+            Some(0),
+        )
+        .await
+        .unwrap();
+    // Na mesma cena, vale a ordem do autor (o cartão entrou antes).
+    assert_eq!(
+        states(&arc),
+        [
+            "Abre a porta",
+            "Sonha com o mar",
+            "Lê a carta",
+            "Chega desconfiada"
+        ]
+    );
+    let card_scene = arc.points[2]
+        .card
+        .as_ref()
+        .and_then(|card| card.scene.as_ref());
+    assert_eq!(
+        card_scene.map(|scene| scene.id.as_str()),
+        Some(first.as_str())
+    );
+
+    // Marca na lixeira esconde o ponto; ela volta, ele volta.
+    fixture.manuscript.delete_node(&second).await.unwrap();
+    let arc = fixture.plot.arc(&id).await.unwrap();
+    assert!(!states(&arc).contains(&"Abre a porta"));
+    assert_eq!(arc.summary.point_count, 3);
+    fixture.manuscript.restore(&second).await.unwrap();
+    assert_eq!(fixture.plot.arc(&id).await.unwrap().points.len(), 4);
+
+    // Marcas inválidas.
+    let bad = fixture
+        .plot
+        .add_point(&id, &point("x", 3, Some((ArcMarkKind::Event, &ines))), None)
+        .await;
+    assert_eq!(code(bad), ErrorCode::NotFound);
+    let bad = fixture
+        .plot
+        .add_point(&id, &point("x", 9, None), None)
+        .await;
+    assert_eq!(code(bad), ErrorCode::Validation);
+
+    // Acontecimento é uma ficha da categoria Acontecimento.
+    let event = fixture
+        .sheets
+        .create_entity("category-event", "O naufrágio")
+        .await
+        .unwrap()
+        .id;
+    let arc = fixture
+        .plot
+        .add_point(
+            &id,
+            &point("Perde o pai", 5, Some((ArcMarkKind::Event, &event))),
+            None,
+        )
+        .await
+        .unwrap();
+    assert_eq!(
+        arc.points.last().unwrap().event.as_ref().unwrap().name,
+        "O naufrágio"
+    );
+
+    // Apagar a cena de vez tira só a marca: o ponto fica livre.
+    fixture.manuscript.delete_node(&second).await.unwrap();
+    fixture.manuscript.purge(&second).await.unwrap();
+    let arc = fixture.plot.arc(&id).await.unwrap();
+    let opened = arc
+        .points
+        .iter()
+        .find(|p| p.state == "Abre a porta")
+        .unwrap();
+    assert!(opened.scene.is_none());
+    assert!(!opened.in_book_order);
+
+    // Editar e apagar um ponto.
+    let mut fields = point("Abre a porta, com medo", 3, None);
+    fields.note = String::from("Primeira vez que ri.");
+    let arc = fixture
+        .plot
+        .update_point(&opened.id, &fields)
+        .await
+        .unwrap();
+    let edited = arc.points.iter().find(|p| p.id == opened.id).unwrap();
+    assert_eq!(edited.tension, 3);
+    assert_eq!(edited.note, "Primeira vez que ri.");
+    let arc = fixture.plot.delete_point(&opened.id).await.unwrap();
+    assert_eq!(arc.points.len(), 4);
+}
+
+#[tokio::test]
+async fn arcs_belong_to_a_sheet_or_a_thread_and_go_to_the_trash() {
+    let fixture = Fixture::new().await;
+    let ines = fixture.character("Inês").await;
+    let heritage = fixture.thread("A herança").await;
+    let plot = &fixture.plot;
+
+    let both = plot
+        .create_arc(&arc_fields("x", Some(&ines), Some(&heritage.id)))
+        .await;
+    assert_eq!(code(both), ErrorCode::Validation);
+    let missing = plot
+        .create_arc(&arc_fields("x", Some("missing"), None))
+        .await;
+    assert_eq!(code(missing), ErrorCode::NotFound);
+
+    let of_ines = plot
+        .create_arc(&arc_fields("Inês aprende a confiar", Some(&ines), None))
+        .await
+        .unwrap();
+    let of_thread = plot
+        .create_arc(&arc_fields("A herança aperta", None, Some(&heritage.id)))
+        .await
+        .unwrap();
+    let list = plot.move_arc(&of_thread.summary.id, 0).await.unwrap();
+    assert_eq!(list[0].name, "A herança aperta");
+
+    // A linha mostra os arcos dela; a ficha, os dela e os das linhas dela.
+    let uses = plot.thread_uses(&heritage.id).await.unwrap();
+    assert_eq!(uses.arcs[0].name, "A herança aperta");
+    assert_eq!(plot.entity_arcs(&ines).await.unwrap().len(), 1);
+    let mut thread_fields = fields("A herança", 0);
+    thread_fields.entity_id = Some(ines.clone());
+    plot.update_thread(&heritage.id, &thread_fields)
+        .await
+        .unwrap();
+    assert_eq!(plot.entity_arcs(&ines).await.unwrap().len(), 2);
+
+    // Assunto na lixeira: o arco some e volta com ele.
+    fixture.sheets.delete_entity(&ines).await.unwrap();
+    assert_eq!(names_of(&plot.arcs().await.unwrap()), ["A herança aperta"]);
+    assert_eq!(
+        code(plot.arc(&of_ines.summary.id).await),
+        ErrorCode::NotFound
+    );
+    fixture.sheets.restore_entity(&ines).await.unwrap();
+    assert_eq!(plot.arcs().await.unwrap().len(), 2);
+
+    // Lixeira do planejamento, restaurar e apagar de vez.
+    plot.delete_arc(&of_ines.summary.id).await.unwrap();
+    let trash = plot.trash().await.unwrap();
+    assert_eq!(trash[0].kind, PlotTrashKind::Arc);
+    assert_eq!(trash[0].title, "Inês aprende a confiar");
+    let restored = plot.restore_arc(&of_ines.summary.id).await.unwrap();
+    assert_eq!(restored.summary.position, 1);
+    plot.delete_arc(&of_ines.summary.id).await.unwrap();
+    plot.purge_arc(&of_ines.summary.id).await.unwrap();
+    assert!(plot.trash().await.unwrap().is_empty());
+
+    // Linha apagada de vez: o arco fica sem assunto até o autor escolher outro.
+    plot.delete_thread(&heritage.id).await.unwrap();
+    assert!(plot.arcs().await.unwrap().is_empty());
+    plot.purge_thread(&heritage.id).await.unwrap();
+    let orphan = plot.arc(&of_thread.summary.id).await.unwrap();
+    assert!(orphan.summary.thread.is_none() && orphan.summary.entity.is_none());
+    let renamed = plot
+        .update_arc(
+            &of_thread.summary.id,
+            &arc_fields("A herança de Inês", Some(&ines), None),
+        )
+        .await
+        .unwrap();
+    assert_eq!(renamed.summary.entity.unwrap().name, "Inês");
+
+    // Histórico do nome, com restauração.
+    let changes = plot
+        .changes(PlotTarget::Arc, &of_thread.summary.id)
+        .await
+        .unwrap();
+    assert_eq!(changes.len(), 1);
+    plot.restore_change(&changes[0].id).await.unwrap();
+    assert_eq!(
+        plot.arc(&of_thread.summary.id).await.unwrap().summary.name,
+        "A herança aperta"
+    );
+}
+
+fn names_of(arcs: &[ArcSummary]) -> Vec<&str> {
+    arcs.iter().map(|arc| arc.name.as_str()).collect()
 }

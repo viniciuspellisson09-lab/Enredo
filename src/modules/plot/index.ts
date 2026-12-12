@@ -1,3 +1,4 @@
+export { ArcsPage } from './ArcsPage';
 export { BoardsPage } from './BoardsPage';
 export { PlanningSection } from './PlanningSection';
 export { PlotTrashSection } from './PlotTrashSection';

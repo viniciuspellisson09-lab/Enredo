@@ -69,6 +69,10 @@ export const queryKeys = {
     ['sheets', projectId, 'plot', 'thread-uses', id] as const,
   boards: (projectId: string) => ['sheets', projectId, 'plot', 'boards'] as const,
   board: (projectId: string, id: string) => ['sheets', projectId, 'plot', 'board', id] as const,
+  arcs: (projectId: string) => ['sheets', projectId, 'plot', 'arcs'] as const,
+  arc: (projectId: string, id: string) => ['sheets', projectId, 'plot', 'arc', id] as const,
+  entityArcs: (projectId: string, entityId: string) =>
+    ['sheets', projectId, 'plot', 'entity-arcs', entityId] as const,
   plotTrash: (projectId: string) => ['sheets', projectId, 'plot', 'trash'] as const,
   plotChanges: (projectId: string, target: string, id: string) =>
     ['sheets', projectId, 'plot', 'changes', target, id] as const,

@@ -13,6 +13,8 @@ function restoreCommand(projectId: string, item: PlotTrashItem) {
       return commands.boardRestore(projectId, item.id);
     case 'card':
       return commands.plotCardRestore(projectId, item.id);
+    case 'arc':
+      return commands.arcRestore(projectId, item.id);
   }
 }
 
@@ -24,10 +26,12 @@ function purgeCommand(projectId: string, item: PlotTrashItem) {
       return commands.boardPurge(projectId, item.id);
     case 'card':
       return commands.plotCardPurge(projectId, item.id);
+    case 'arc':
+      return commands.arcPurge(projectId, item.id);
   }
 }
 
-/** Linhas, quadros e cartões na lixeira do projeto: restaurar ou apagar de vez. */
+/** Linhas, quadros, cartões e arcos na lixeira do projeto: restaurar ou apagar de vez. */
 export function PlotTrashSection({ projectId }: { projectId: string }) {
   const { t } = useTranslation();
   const trash = usePlotTrash(projectId);

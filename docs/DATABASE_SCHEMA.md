@@ -440,6 +440,22 @@ nem sai, e os valores gravados ficam onde estão. O contador de alterações vol
 - Todas as tabelas das duas migrações contam alterações em `project_changes` (backup
   automático).
 
+### Arcos (migração `project/0018_plot_arcs`, etapa 3.4)
+
+- `arcs`: nome (1 a 120), descrição (até 4.000), `entity_id` ou `thread_id` (no máximo um;
+  `ON DELETE SET NULL`), `position`, `deleted_at`. Sem nenhum dos dois, o assunto foi apagado de
+  vez e o arco continua, sem dono. Com a ficha ou a linha na lixeira, o arco some e volta com ela.
+- `arc_points`: arco (`ON DELETE CASCADE`), `position` (ordem do autor), `state` (até 200),
+  `tension` (1 a 5), `note` (até 2.000) e no máximo uma marca: `node_id` (cena), `card_id` (cartão)
+  ou `event_id` (ficha de acontecimento), todas `ON DELETE SET NULL`. Marca na lixeira esconde o
+  ponto; apagar a marca de vez deixa o ponto livre.
+- A ordem mostrada é calculada ao ler: os pontos marcados por uma cena (direto ou pelo cartão
+  ligado a uma cena) ocupam os lugares deles em `position`, ordenados pela ordem do livro; os
+  outros ficam onde o autor os pôs. Até 200 pontos por arco.
+- `plot_changes` é refeita para aceitar `arc` e `arcPoint` no `target_kind` (nome e descrição do
+  arco; estado e nota do ponto), mantendo o histórico existente. As duas tabelas contam alterações
+  em `project_changes`.
+
 Um zip comum, com exatamente estas entradas:
 
 | Entrada         | Conteúdo                                                               |

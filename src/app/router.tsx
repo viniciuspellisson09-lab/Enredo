@@ -14,7 +14,7 @@ import { SettingsPage } from '@/modules/settings';
 import { CharactersPage, ProjectSetupPage, TemplateEditorPage, WorldPage } from '@/modules/sheets';
 import { FilesPage } from '@/modules/files';
 import { NotesPage } from '@/modules/notes';
-import { BoardsPage, StoryboardPage, ThreadsPage } from '@/modules/plot';
+import { ArcsPage, BoardsPage, StoryboardPage, ThreadsPage } from '@/modules/plot';
 import { TimelinePage } from '@/modules/timeline';
 import { WritingPage } from '@/modules/writing';
 import { closeProject } from '@/shared/api';
@@ -126,6 +126,14 @@ const boardsRoute = createRoute({
   }),
 });
 
+const arcsRoute = createRoute({
+  getParentRoute: () => projectRoute,
+  path: 'plot/arcs',
+  component: ArcsPage,
+  validateSearch: (search: Record<string, unknown>): { arc?: string } =>
+    typeof search.arc === 'string' ? { arc: search.arc } : {},
+});
+
 const notesRoute = createRoute({
   getParentRoute: () => projectRoute,
   path: 'notes',
@@ -177,6 +185,7 @@ const routeTree = rootRoute.addChildren([
     threadsRoute,
     storyboardRoute,
     boardsRoute,
+    arcsRoute,
     notesRoute,
     filesRoute,
     setupRoute,

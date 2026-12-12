@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
-import { commands, queryKeys, type Board } from '@/shared/api';
+import { commands, queryKeys, type Board, type PlotArc } from '@/shared/api';
 
 export function useThreads(projectId: string) {
   return useQuery({
@@ -81,6 +81,43 @@ export function usePlotMutation<TInput, TOutput>(
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn,
+    onSettled: () => queryClient.invalidateQueries({ queryKey: queryKeys.plot(projectId) }),
+  });
+}
+
+export function useArcs(projectId: string) {
+  return useQuery({
+    queryKey: queryKeys.arcs(projectId),
+    queryFn: () => commands.arcsList(projectId),
+  });
+}
+
+export function useArc(projectId: string, id: string) {
+  return useQuery({
+    queryKey: queryKeys.arc(projectId, id),
+    queryFn: () => commands.arcGet(projectId, id),
+  });
+}
+
+export function useEntityArcs(projectId: string, entityId: string) {
+  return useQuery({
+    queryKey: queryKeys.entityArcs(projectId, entityId),
+    queryFn: () => commands.entityArcs(projectId, entityId),
+  });
+}
+
+/** Mudança que devolve o arco inteiro: ele entra no cache na hora. */
+export function useArcMutation<TInput>(
+  projectId: string,
+  arcId: string,
+  mutationFn: (input: TInput) => Promise<PlotArc>,
+) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn,
+    onSuccess: (arc) => {
+      queryClient.setQueryData(queryKeys.arc(projectId, arcId), arc);
+    },
     onSettled: () => queryClient.invalidateQueries({ queryKey: queryKeys.plot(projectId) }),
   });
 }

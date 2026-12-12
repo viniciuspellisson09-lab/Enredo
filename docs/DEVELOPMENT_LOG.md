@@ -1129,3 +1129,27 @@ painel do cartão aberto sobravam cerca de 190 px para a grade. Agora, abaixo de
 e com um cartão aberto, a lista de quadros dá lugar à grade (volta ao fechar o cartão), e as
 colunas ficam mais estreitas (faixas 7,5 rem, cartões 13,5 rem). O nome do quadro quebra a linha em
 vez de ser cortado. O E2E abre o cartão com a janela no tamanho mínimo (960 × 640).
+
+## FASE 3, etapa 3.4: arcos narrativos (2026-12-12)
+
+**Feito.** Migração `project/0018_plot_arcs` (arcos, pontos e o histórico aceitando arcos).
+Núcleo: arcos de uma ficha ou de uma linha, pontos com estado, tensão de 1 a 5, nota e marca
+(cena, cartão ou acontecimento); os pontos marcados por cena seguem a ordem do livro, os outros
+ficam no lugar; lixeira dos arcos; o arco some e volta com o assunto; 13 comandos novos.
+Interface: vista Arcos no Enredo, com a lista, a linha de tensão em SVG (ponto cheio = na ordem do
+livro, vazado = posto à mão) e a tabela equivalente logo abaixo (estado, tensão, marca, nota,
+Alt + ↑ ↓ e menu), o diálogo de marcar e Desfazer ao apagar um ponto. "Arcos" na ficha e na linha
+de enredo, com "Desenhar um arco".
+
+| Verificação                                  | Onde   | Resultado                                         |
+| -------------------------------------------- | ------ | ------------------------------------------------- |
+| `cargo test --workspace`                     | Linux  | Passaram (278 do núcleo, 5 novos)                 |
+| clippy (workspace e `x86_64-pc-windows-gnu`) | Linux  | Sem avisos                                        |
+| `pnpm format:check`, `lint`, `typecheck`     | Linux  | Passaram                                          |
+| `pnpm test`                                  | Linux  | 405 passaram (10 novos)                           |
+| E2E `plot.e2e.ts` (2 testes novos) e axe     | Linux  | Passaram; axe sem violações em Arcos e no diálogo |
+| E2E (todos os roteiros)                      | Linux  | Passaram (15 roteiros)                            |
+| CI em Linux e Windows                        | GitHub | A conferir                                        |
+
+**Problemas conhecidos.** Em janelas estreitas a tabela dos pontos rola para o lado (largura
+mínima de 44 rem). A meta de abrir um arco com 50 pontos em 150 ms entra na medição da 3.8.

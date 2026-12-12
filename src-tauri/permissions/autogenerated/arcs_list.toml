@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-arcs-list"
+description = "Enables the arcs_list command without any pre-configured scope."
+commands.allow = ["arcs_list"]
+
+[[permission]]
+identifier = "deny-arcs-list"
+description = "Denies the arcs_list command without any pre-configured scope."
+commands.deny = ["arcs_list"]

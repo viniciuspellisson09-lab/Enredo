@@ -5,6 +5,7 @@
  * cartões para o fim da mesma faixa em outra coluna.
  */
 import type {
+  ArcCard,
   Board,
   BoardColumn,
   BoardFields,
@@ -226,6 +227,19 @@ export class FakeBoards {
     const at = before ? rest.indexOf(before) : rest.length;
     rest.splice(at, 0, card);
     this.cards = rest;
+  }
+
+  /** O cartão como um ponto de arco o mostra (nulo se está na lixeira). */
+  arcCard(id: string): ArcCard | null {
+    const card = this.liveCards().find((candidate) => candidate.id === id);
+    if (!card) return null;
+    return {
+      id: card.id,
+      title: card.fields.title,
+      boardId: card.boardId,
+      boardName: this.board(card.boardId).fields.name,
+      scene: card.nodeId === null ? null : this.host.scene(card.nodeId),
+    };
   }
 
   boardsOfThread(threadId: string): ThreadCard[] {

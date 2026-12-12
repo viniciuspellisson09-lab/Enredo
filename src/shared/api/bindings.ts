@@ -728,9 +728,9 @@ export type PlanStatus = "idea" | "draft" | "revision" | "done";
 
 export type CardKind = "scene" | "conflict" | "twist" | "goal" | "reveal" | "other";
 
-export type PlotTarget = "thread" | "card" | "scene";
+export type PlotTarget = "thread" | "card" | "scene" | "arc" | "arcPoint";
 
-export type PlotTrashKind = "thread" | "board" | "card";
+export type PlotTrashKind = "thread" | "board" | "card" | "arc";
 
 export type BoardStarter = "blank" | "threeActs" | "fourParts" | "chapters";
 
@@ -828,4 +828,54 @@ boardName: string | null, deletedAt: string, };
 
 export type ThreadCard = { id: string, title: string, boardId: string, boardName: string, };
 
-export type ThreadUses = { scenes: Array<PlotScene>, cards: Array<ThreadCard>, };
+export type ThreadUses = { scenes: Array<PlotScene>, cards: Array<ThreadCard>, 
+/**
+ * Arcos da linha (fora da lixeira), na ordem do autor.
+ */
+arcs: Array<ArcRef>, };
+
+export type ArcMarkKind = "scene" | "card" | "event";
+
+export type ArcRef = { id: string, name: string, };
+
+export type ArcSummary = { id: string, name: string, description: string, 
+/**
+ * A ficha de quem o arco conta a trajetória (fora da lixeira)...
+ */
+entity: PlotEntity | null, 
+/**
+ * ...ou a linha de enredo. Os dois nulos: o assunto foi apagado de vez.
+ */
+thread: ThreadRef | null, position: number, 
+/**
+ * Pontos à vista (a marca deles fora da lixeira).
+ */
+pointCount: number, createdAt: string, updatedAt: string, };
+
+export type ArcCard = { id: string, title: string, boardId: string, boardName: string, scene: PlotScene | null, };
+
+export type ArcPoint = { id: string, state: string, tension: number, note: string, scene: PlotScene | null, card: ArcCard | null, event: PlotEntity | null, 
+/**
+ * Segue a ordem do livro (marcado por uma cena, direto ou pelo cartão).
+ */
+inBookOrder: boolean, createdAt: string, updatedAt: string, };
+
+export type PlotArc = { points: Array<ArcPoint>, id: string, name: string, description: string, 
+/**
+ * A ficha de quem o arco conta a trajetória (fora da lixeira)...
+ */
+entity: PlotEntity | null, 
+/**
+ * ...ou a linha de enredo. Os dois nulos: o assunto foi apagado de vez.
+ */
+thread: ThreadRef | null, position: number, 
+/**
+ * Pontos à vista (a marca deles fora da lixeira).
+ */
+pointCount: number, createdAt: string, updatedAt: string, };
+
+export type ArcFields = { name: string, description: string, entityId: string | null, threadId: string | null, };
+
+export type ArcMark = { kind: ArcMarkKind, id: string, };
+
+export type ArcPointFields = { state: string, tension: number, note: string, mark: ArcMark | null, };

@@ -27,10 +27,11 @@ use author_core::domain::note::{
     NoteUrlInput,
 };
 use author_core::domain::plot::{
-    Board, BoardColumn, BoardFields, BoardLane, BoardStarter, BoardSummary, CardFields, CardKind,
-    CardPlace, NewBoard, PlanStatus, PlotCard, PlotChange, PlotEntity, PlotScene, PlotTarget,
-    PlotThread, PlotTrashItem, PlotTrashKind, ScenePlan, ScenePlanFields, ThreadCard, ThreadFields,
-    ThreadKind, ThreadRef, ThreadStatus, ThreadUses,
+    ArcCard, ArcFields, ArcMark, ArcMarkKind, ArcPoint, ArcPointFields, ArcRef, ArcSummary, Board,
+    BoardColumn, BoardFields, BoardLane, BoardStarter, BoardSummary, CardFields, CardKind,
+    CardPlace, NewBoard, PlanStatus, PlotArc, PlotCard, PlotChange, PlotEntity, PlotScene,
+    PlotTarget, PlotThread, PlotTrashItem, PlotTrashKind, ScenePlan, ScenePlanFields, ThreadCard,
+    ThreadFields, ThreadKind, ThreadRef, ThreadStatus, ThreadUses,
 };
 use author_core::domain::project::{ProjectDetails, ProjectSummary};
 use author_core::domain::project_search::{
@@ -218,6 +219,15 @@ fn generate() -> String {
         PlotTrashItem::decl(&config),
         ThreadCard::decl(&config),
         ThreadUses::decl(&config),
+        ArcMarkKind::decl(&config),
+        ArcRef::decl(&config),
+        ArcSummary::decl(&config),
+        ArcCard::decl(&config),
+        ArcPoint::decl(&config),
+        PlotArc::decl(&config),
+        ArcFields::decl(&config),
+        ArcMark::decl(&config),
+        ArcPointFields::decl(&config),
     ];
 
     let mut output = String::from(HEADER);

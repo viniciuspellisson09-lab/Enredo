@@ -5,6 +5,7 @@
 //!   desfecho e as linhas por onde ela passa.
 //! - Quadros com colunas e faixas (uma por linha de enredo) e cartões, que
 //!   citam fichas e linhas e podem apontar para uma cena.
+//! - Arcos de fichas e de linhas, ponto a ponto (`arcs.rs`).
 //!
 //! Títulos, nomes e textos têm histórico por campo, com as regras das fichas
 //! (10 minutos para juntar edições; 12 meses ou os 50 registros mais
@@ -31,7 +32,10 @@ use crate::infrastructure::db::Database;
 use crate::infrastructure::plot_store::{
     self as store, BoardRecord, CardRecord, CardWrite, ThreadRecord,
 };
-use crate::infrastructure::{manuscript_store, timeline_store};
+use crate::infrastructure::{arc_store, manuscript_store, timeline_store};
+
+mod arcs;
+use arcs::point_mark;
 
 pub struct Plot {
     database: Arc<Database>,
@@ -197,6 +201,7 @@ impl Plot {
         Ok(ThreadUses {
             scenes: store::thread_scenes(&mut tx, id).await?,
             cards: store::thread_cards(&mut tx, id).await?,
+            arcs: arc_store::thread_arcs(&mut tx, id).await?,
         })
     }
 
@@ -917,6 +922,37 @@ impl Plot {
                     _ => fields.outcome = old,
                 }
                 self.set_scene_plan(id, &fields).await?;
+            }
+            (PlotTarget::Arc, field @ ("name" | "description")) => {
+                let arc = self.arc(id).await?.summary;
+                let mut fields = crate::domain::plot::ArcFields {
+                    name: arc.name,
+                    description: arc.description,
+                    entity_id: arc.entity.map(|entity| entity.id),
+                    thread_id: arc.thread.map(|thread| thread.id),
+                };
+                if field == "name" {
+                    fields.name = old;
+                } else {
+                    fields.description = old;
+                }
+                self.update_arc(id, &fields).await?;
+            }
+            (PlotTarget::ArcPoint, field @ ("state" | "note")) => {
+                let point = self.point(id).await?;
+                let mark = point_mark(&point);
+                let mut fields = crate::domain::plot::ArcPointFields {
+                    state: point.state,
+                    tension: point.tension,
+                    note: point.note,
+                    mark,
+                };
+                if field == "state" {
+                    fields.state = old;
+                } else {
+                    fields.note = old;
+                }
+                self.update_point(id, &fields).await?;
             }
             _ => return Err(invalid("change", "has an unknown field")),
         }

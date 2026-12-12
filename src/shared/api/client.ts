@@ -78,6 +78,10 @@ import type {
   Appearance,
   SceneCast,
   SearchHit,
+  ArcFields,
+  ArcPointFields,
+  ArcSummary,
+  PlotArc,
   Board,
   BoardFields,
   BoardSummary,
@@ -572,6 +576,27 @@ export const commands = {
     call<PlotCard>('plot_card_restore', { projectId, id }),
   plotCardPurge: (projectId: string, id: string) =>
     call<null>('plot_card_purge', { projectId, id }),
+  arcsList: (projectId: string) => call<ArcSummary[]>('arcs_list', { projectId }),
+  arcGet: (projectId: string, id: string) => call<PlotArc>('arc_get', { projectId, id }),
+  arcCreate: (projectId: string, fields: ArcFields) =>
+    call<PlotArc>('arc_create', { projectId, fields }),
+  arcUpdate: (projectId: string, id: string, fields: ArcFields) =>
+    call<PlotArc>('arc_update', { projectId, id, fields }),
+  arcMove: (projectId: string, id: string, index: number) =>
+    call<ArcSummary[]>('arc_move', { projectId, id, index }),
+  arcDelete: (projectId: string, id: string) => call<null>('arc_delete', { projectId, id }),
+  arcRestore: (projectId: string, id: string) => call<PlotArc>('arc_restore', { projectId, id }),
+  arcPurge: (projectId: string, id: string) => call<null>('arc_purge', { projectId, id }),
+  arcPointAdd: (projectId: string, arcId: string, fields: ArcPointFields, index: number | null) =>
+    call<PlotArc>('arc_point_add', { projectId, arcId, fields, index }),
+  arcPointUpdate: (projectId: string, id: string, fields: ArcPointFields) =>
+    call<PlotArc>('arc_point_update', { projectId, id, fields }),
+  arcPointMove: (projectId: string, id: string, index: number) =>
+    call<PlotArc>('arc_point_move', { projectId, id, index }),
+  arcPointDelete: (projectId: string, id: string) =>
+    call<PlotArc>('arc_point_delete', { projectId, id }),
+  entityArcs: (projectId: string, entityId: string) =>
+    call<ArcSummary[]>('entity_arcs', { projectId, entityId }),
   plotTrash: (projectId: string) => call<PlotTrashItem[]>('plot_trash', { projectId }),
   plotChanges: (projectId: string, target: PlotTarget, id: string) =>
     call<PlotChange[]>('plot_changes', { projectId, target, id }),

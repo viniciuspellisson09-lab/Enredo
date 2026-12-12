@@ -19,13 +19,13 @@ use crate::domain::plot::{
 use crate::error::{CoreError, CoreResult};
 use crate::infrastructure::manuscript_store::count;
 
-fn stored_invalid(what: &str) -> CoreError {
+pub(crate) fn stored_invalid(what: &str) -> CoreError {
     CoreError::Database(sqlx::Error::Decode(
         format!("stored {what} is invalid").into(),
     ))
 }
 
-fn tone(row: &SqliteRow, column: &str) -> CoreResult<u8> {
+pub(crate) fn tone(row: &SqliteRow, column: &str) -> CoreResult<u8> {
     let value: i64 = row.try_get(column)?;
     u8::try_from(value).map_err(|_| stored_invalid(column))
 }
@@ -98,7 +98,7 @@ pub async fn book_chapters(
         .map(Some)
 }
 
-fn entity_from_row(row: &SqliteRow, prefix: &str) -> CoreResult<PlotEntity> {
+pub(crate) fn entity_from_row(row: &SqliteRow, prefix: &str) -> CoreResult<PlotEntity> {
     Ok(PlotEntity {
         id: row.try_get(format!("{prefix}id").as_str())?,
         name: row.try_get(format!("{prefix}name").as_str())?,
@@ -106,7 +106,7 @@ fn entity_from_row(row: &SqliteRow, prefix: &str) -> CoreResult<PlotEntity> {
     })
 }
 
-fn scene_from_row(row: &SqliteRow) -> CoreResult<PlotScene> {
+pub(crate) fn scene_from_row(row: &SqliteRow) -> CoreResult<PlotScene> {
     Ok(PlotScene {
         id: row.try_get("scene_id")?,
         title: row.try_get("scene_title")?,
@@ -283,7 +283,7 @@ pub async fn delete_thread(conn: &mut SqliteConnection, id: &str) -> CoreResult<
     Ok(())
 }
 
-fn thread_ref_from_row(row: &SqliteRow) -> CoreResult<ThreadRef> {
+pub(crate) fn thread_ref_from_row(row: &SqliteRow) -> CoreResult<ThreadRef> {
     let kind: String = row.try_get("thread_kind")?;
     Ok(ThreadRef {
         id: row.try_get("thread_id")?,
@@ -1235,7 +1235,9 @@ pub async fn trash(conn: &mut SqliteConnection) -> CoreResult<Vec<PlotTrashItem>
         "WHERE deleted_at IS NOT NULL ",
         "UNION ALL SELECT 'card', c.id, c.title, bo.name, c.deleted_at FROM plot_cards c ",
         "JOIN boards bo ON bo.id = c.board_id WHERE c.deleted_at IS NOT NULL ",
-        "AND bo.deleted_at IS NULL ORDER BY deleted_at DESC, id"
+        "AND bo.deleted_at IS NULL ",
+        "UNION ALL SELECT 'arc', id, name, NULL, deleted_at FROM arcs WHERE deleted_at IS NOT NULL ",
+        "ORDER BY deleted_at DESC, id"
     ))
     .fetch_all(conn)
     .await?;

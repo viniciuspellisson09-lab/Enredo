@@ -647,6 +647,24 @@ citadas ligadas a ela. Se for a primeira cena do capítulo, o texto do capítulo
 em `manuscript_create_node`. `VALIDATION` se o cartão já aponta para uma cena; `NOT_FOUND` se o
 capítulo não existe, está na lixeira ou não é capítulo.
 
+Etapa 3.4 (arcos). Tipos novos: `ArcMarkKind` (`scene`, `card`, `event`), `ArcRef`,
+`ArcSummary` (com `entity` ou `thread` e `pointCount`), `ArcCard` (o cartão com a cena dele),
+`ArcPoint` (estado, tensão, nota, marca e `inBookOrder`), `PlotArc` (resumo + pontos na ordem
+mostrada), `ArcFields`, `ArcMark`, `ArcPointFields`. `ThreadUses` ganha `arcs`; `plot_trash`
+traz `kind: 'arc'`; `PlotTarget` ganha `arc` e `arcPoint` (histórico por campo).
+
+| Comando                                                             | Devolve          | Efeito                                                                                                |
+| ------------------------------------------------------------------- | ---------------- | ----------------------------------------------------------------------------------------------------- |
+| `arcs_list`                                                         | `ArcSummary[]`   | Arcos fora da lixeira e com o assunto fora dela, na ordem do autor.                                   |
+| `arc_get({ id })`                                                   | `PlotArc`        | O arco com os pontos à vista: os marcados por cena seguem a ordem do livro, os outros ficam no lugar. |
+| `arc_create({ fields })` / `arc_update({ id, fields })`             | `PlotArc`        | Exatamente um assunto vivo (ficha ou linha); nome e descrição entram no histórico.                    |
+| `arc_move({ id, index })`                                           | `ArcSummary[]`   | Reordena.                                                                                             |
+| `arc_delete` / `arc_purge({ id })`, `arc_restore({ id })`           | `null`/`PlotArc` | Lixeira; restaurar põe o arco no fim da lista; apagar de vez leva os pontos.                          |
+| `arc_point_add({ arcId, fields, index })`                           | `PlotArc`        | `index` na ordem mostrada (nulo = fim); marca viva; até 200 pontos.                                   |
+| `arc_point_update({ id, fields })`, `arc_point_move({ id, index })` | `PlotArc`        | Estado e nota entram no histórico. Dois pontos na ordem do livro não trocam de lugar à mão.           |
+| `arc_point_delete({ id })`                                          | `PlotArc`        | Apaga de vez (a tela oferece Desfazer, que recria o ponto no mesmo lugar).                            |
+| `entity_arcs({ entityId })`                                         | `ArcSummary[]`   | Arcos da ficha e das linhas ligadas a ela, para "Arcos" na ficha.                                     |
+
 Erros: `NOT_FOUND` para item inexistente ou na lixeira (inclusive coluna ou faixa de outro
 quadro); `VALIDATION` para texto vazio ou longo demais, tom fora da faixa, faixa repetida ou coluna
 de destino igual à apagada.

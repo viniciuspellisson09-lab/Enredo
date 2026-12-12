@@ -171,6 +171,50 @@ async function addScene(chapter: string, title: string): Promise<void> {
   await submitDialog({ title });
 }
 
+const arcView = (name: string) => $(`article[aria-label="${name}"]`);
+
+/** Estados dos pontos do arco, na ordem da tabela. */
+async function arcStates(): Promise<string[]> {
+  return browser.execute(() =>
+    Array.from(
+      document.querySelectorAll<HTMLInputElement>('input[aria-label^="Estado do ponto"]'),
+    ).map((input) => input.value),
+  );
+}
+
+async function expectArc(expected: string[]): Promise<void> {
+  await browser.waitUntil(
+    async () => JSON.stringify(await arcStates()) === JSON.stringify(expected),
+    { timeoutMsg: `arco diferente do esperado: ${JSON.stringify(await arcStates())}` },
+  );
+}
+
+async function addPoint(state: string, tension: string): Promise<void> {
+  const form = $('form[aria-label="Novo ponto"]');
+  await form.$('input').setValue(state);
+  await form.$('select').selectByAttribute('value', tension);
+  await form.$('button[type="submit"]').click();
+  await browser.waitUntil(async () => (await arcStates()).includes(state));
+}
+
+async function markPoint(
+  number: number,
+  kind: string,
+  field: string,
+  value: string,
+): Promise<void> {
+  await $(
+    `//tr[.//input[@aria-label="Estado do ponto ${String(number)}"]]//button[normalize-space()="Marcar…"]`,
+  ).click();
+  await dialog().waitForDisplayed();
+  await dialog().$(`.//button[@role="radio"][.//span[normalize-space()="${kind}"]]`).click();
+  await dialog()
+    .$(`.//label[normalize-space()="${field}"]/following-sibling::select`)
+    .selectByVisibleText(value);
+  await dialog().$('button[type="submit"]').click();
+  await dialog().waitForExist({ reverse: true });
+}
+
 describe('linhas de enredo, Storyboard e quadros', () => {
   it('prepara um livro com cenas e uma personagem', async () => {
     await $('button=Criar o primeiro projeto').click();
@@ -358,6 +402,55 @@ describe('linhas de enredo, Storyboard e quadros', () => {
     });
   });
 
+  it('desenha o arco de Inês com pontos marcados por cena e por cartão', async () => {
+    await projectNav().$('a=Enredo').click();
+    await $('a=Arcos').click();
+    await expect($('main')).toHaveText(expect.stringContaining('Nenhum arco ainda.'));
+    await $('main').$('button*=Novo arco').click();
+    await dialog().waitForDisplayed();
+    await expect(
+      dialog().$('.//label[normalize-space()="De quem é o arco"]/following-sibling::select'),
+    ).toHaveValue(expect.stringContaining('entity:'));
+    await submitDialog({ name: 'Inês muda' });
+    await arcView('Inês muda').waitForDisplayed();
+
+    await addPoint('Desconfiada', '2');
+    await addPoint('Enfrenta o testamento', '5');
+    await addPoint('Lê a carta', '4');
+    await markPoint(2, 'Cartão', 'Cartão', 'O testamento');
+    await markPoint(3, 'Cena', 'Cena', 'A carta');
+    // A carta vem antes do testamento no livro; o ponto livre fica no lugar.
+    await expectArc(['Desconfiada', 'Lê a carta', 'Enfrenta o testamento']);
+    await expect($('svg[role="img"]')).toHaveAttribute(
+      'aria-label',
+      expect.stringContaining('em 3 pontos, de 2 a 5'),
+    );
+    await captureBothThemes('fase3-arco');
+  });
+
+  it('o arco segue a nova ordem do livro depois de mover uma cena', async () => {
+    await $('a=Storyboard').click();
+    await focusCard('A carta');
+    await browser.keys(['Alt', 'ArrowDown']);
+    await browser.keys(['Alt', 'ArrowRight']);
+    await browser.keys(['Alt', 'ArrowRight']);
+    await expectStoryboard({
+      'A chegada': ['A casa'],
+      'O sótão': ['A estação', 'O testamento', 'A carta'],
+    });
+    await $('a=Arcos').click();
+    await arcView('Inês muda').waitForDisplayed();
+    await expectArc(['Desconfiada', 'Enfrenta o testamento', 'Lê a carta']);
+
+    // A ficha mostra o arco, com o caminho de volta.
+    await projectNav().$('a=Personagens').click();
+    await $('//main//li/button[contains(., "Inês")]').click();
+    const ines = $('article[aria-label="Inês"]');
+    await ines.waitForDisplayed();
+    await ines.$('ul[aria-label="Arcos"]').$('a=Inês muda').click();
+    await arcView('Inês muda').waitForDisplayed();
+  });
+
   it('tudo continua depois de reabrir o aplicativo', async () => {
     await browser.reloadSession();
     await $('li[data-project-id] h3 a').click();
@@ -370,5 +463,8 @@ describe('linhas de enredo, Storyboard e quadros', () => {
       'Ato I, A herança': ['O farol apaga', 'Inês decide ficar'],
       'Ato II, A herança': ['O testamento'],
     });
+    await $('a=Arcos').click();
+    await arcView('Inês muda').waitForDisplayed();
+    await expectArc(['Desconfiada', 'Enfrenta o testamento', 'Lê a carta']);
   });
 });

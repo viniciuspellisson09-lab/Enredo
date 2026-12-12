@@ -1,5 +1,14 @@
 export { AppError, commands, isDesktopRuntime, toAppError } from './client';
 export type {
+  ArcCard,
+  ArcFields,
+  ArcMark,
+  ArcMarkKind,
+  ArcPoint,
+  ArcPointFields,
+  ArcRef,
+  ArcSummary,
+  PlotArc,
   Board,
   BoardColumn,
   BoardFields,

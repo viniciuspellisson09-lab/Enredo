@@ -1,5 +1,5 @@
 //! Planejamento narrativo (FASE 3): linhas de enredo, planejamento das
-//! cenas, quadros e cartões.
+//! cenas, quadros, cartões e arcos.
 //!
 //! Uma linha de enredo é a trama principal, uma subtrama ou o arco de um
 //! personagem. O planejamento de uma cena fica na própria cena; um cartão
@@ -27,6 +27,15 @@ pub const CARD_TITLE_MAX_CHARS: usize = 200;
 pub const CARD_SUMMARY_MAX_CHARS: usize = 4_000;
 /// Fichas citadas por um cartão, e linhas por cena ou cartão.
 pub const LINKS_MAX: usize = 50;
+pub const ARC_NAME_MAX_CHARS: usize = 120;
+pub const ARC_DESCRIPTION_MAX_CHARS: usize = 4_000;
+pub const POINT_STATE_MAX_CHARS: usize = 200;
+pub const POINT_NOTE_MAX_CHARS: usize = 2_000;
+/// Pontos de um arco.
+pub const ARC_POINTS_MAX: usize = 200;
+/// Tensão de um ponto do arco: de 1 (calma) a 5 (máxima).
+pub const TENSION_MIN: u8 = 1;
+pub const TENSION_MAX: u8 = 5;
 
 macro_rules! db_enum {
     ($(#[$meta:meta])* $name:ident { $($variant:ident => $db:literal),+ $(,)? }) => {
@@ -77,12 +86,23 @@ db_enum!(
 
 db_enum!(
     /// O que tem histórico no planejamento.
-    PlotTarget { Thread => "thread", Card => "card", Scene => "scene" }
+    PlotTarget {
+        Thread => "thread",
+        Card => "card",
+        Scene => "scene",
+        Arc => "arc",
+        ArcPoint => "arcPoint",
+    }
 );
 
 db_enum!(
     /// O que está na lixeira do planejamento.
-    PlotTrashKind { Thread => "thread", Board => "board", Card => "card" }
+    PlotTrashKind { Thread => "thread", Board => "board", Card => "card", Arc => "arc" }
+);
+
+db_enum!(
+    /// O que marca um ponto do arco.
+    ArcMarkKind { Scene => "scene", Card => "card", Event => "event" }
 );
 
 db_enum!(
@@ -228,6 +248,8 @@ pub struct ThreadCard {
 pub struct ThreadUses {
     pub scenes: Vec<PlotScene>,
     pub cards: Vec<ThreadCard>,
+    /// Arcos da linha (fora da lixeira), na ordem do autor.
+    pub arcs: Vec<ArcRef>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -315,6 +337,102 @@ pub struct CardPlace {
     pub column_id: String,
     pub lane_id: Option<String>,
     pub index: u32,
+}
+
+/// Um arco citado em outra tela (a ficha da linha, a ficha).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+#[cfg_attr(feature = "ts-export", derive(ts_rs::TS))]
+pub struct ArcRef {
+    pub id: String,
+    pub name: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+#[cfg_attr(feature = "ts-export", derive(ts_rs::TS))]
+pub struct ArcSummary {
+    pub id: String,
+    pub name: String,
+    pub description: String,
+    /// A ficha de quem o arco conta a trajetória (fora da lixeira)...
+    pub entity: Option<PlotEntity>,
+    /// ...ou a linha de enredo. Os dois nulos: o assunto foi apagado de vez.
+    pub thread: Option<ThreadRef>,
+    pub position: u32,
+    /// Pontos à vista (a marca deles fora da lixeira).
+    pub point_count: u32,
+    pub created_at: String,
+    pub updated_at: String,
+}
+
+/// O cartão que marca um ponto, com o quadro e a cena para onde ele aponta.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+#[cfg_attr(feature = "ts-export", derive(ts_rs::TS))]
+pub struct ArcCard {
+    pub id: String,
+    pub title: String,
+    pub board_id: String,
+    pub board_name: String,
+    pub scene: Option<PlotScene>,
+}
+
+/// Um ponto do arco. No máximo uma marca (cena, cartão ou acontecimento).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+#[cfg_attr(feature = "ts-export", derive(ts_rs::TS))]
+pub struct ArcPoint {
+    pub id: String,
+    pub state: String,
+    pub tension: u8,
+    pub note: String,
+    pub scene: Option<PlotScene>,
+    pub card: Option<ArcCard>,
+    pub event: Option<PlotEntity>,
+    /// Segue a ordem do livro (marcado por uma cena, direto ou pelo cartão).
+    pub in_book_order: bool,
+    pub created_at: String,
+    pub updated_at: String,
+}
+
+/// Um arco aberto: os pontos na ordem do livro.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+#[cfg_attr(feature = "ts-export", derive(ts_rs::TS))]
+pub struct PlotArc {
+    #[serde(flatten)]
+    pub summary: ArcSummary,
+    pub points: Vec<ArcPoint>,
+}
+
+/// Tudo o que o autor edita num arco. Uma ficha ou uma linha, nunca as duas.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "camelCase")]
+#[cfg_attr(feature = "ts-export", derive(ts_rs::TS))]
+pub struct ArcFields {
+    pub name: String,
+    pub description: String,
+    pub entity_id: Option<String>,
+    pub thread_id: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "camelCase")]
+#[cfg_attr(feature = "ts-export", derive(ts_rs::TS))]
+pub struct ArcMark {
+    pub kind: ArcMarkKind,
+    pub id: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "camelCase")]
+#[cfg_attr(feature = "ts-export", derive(ts_rs::TS))]
+pub struct ArcPointFields {
+    pub state: String,
+    pub tension: u8,
+    pub note: String,
+    pub mark: Option<ArcMark>,
 }
 
 /// Uma alteração de um campo de texto do planejamento.
@@ -406,6 +524,65 @@ pub fn validated_card(fields: &CardFields) -> CoreResult<CardFields> {
     })
 }
 
+pub fn validated_arc(fields: &ArcFields) -> CoreResult<ArcFields> {
+    match (&fields.entity_id, &fields.thread_id) {
+        (Some(_), Some(_)) => {
+            return Err(invalid(
+                "subject",
+                "must be an entity or a thread, not both",
+            ));
+        }
+        (None, None) => return Err(invalid("subject", "is required")),
+        _ => {}
+    }
+    Ok(ArcFields {
+        name: validated_label("name", &fields.name, ARC_NAME_MAX_CHARS)?,
+        description: validated_text(
+            "description",
+            &fields.description,
+            ARC_DESCRIPTION_MAX_CHARS,
+            true,
+        )?,
+        entity_id: fields.entity_id.clone(),
+        thread_id: fields.thread_id.clone(),
+    })
+}
+
+pub fn validated_point(fields: &ArcPointFields) -> CoreResult<ArcPointFields> {
+    if !(TENSION_MIN..=TENSION_MAX).contains(&fields.tension) {
+        return Err(invalid("tension", "must be between 1 and 5"));
+    }
+    Ok(ArcPointFields {
+        state: validated_label("state", &fields.state, POINT_STATE_MAX_CHARS)?,
+        tension: fields.tension,
+        note: validated_text("note", &fields.note, POINT_NOTE_MAX_CHARS, true)?,
+        mark: fields.mark.clone(),
+    })
+}
+
+/// Põe na ordem do livro os itens que têm lugar nele (`book` devolve a
+/// posição no manuscrito), sem tirar os outros de onde o autor os deixou: os
+/// itens do livro trocam de lugar só entre si, nas mesmas casas.
+pub fn in_book_order<T>(items: Vec<T>, book: impl Fn(&T) -> Option<usize>) -> Vec<T> {
+    let mut placed: Vec<(usize, usize)> = Vec::new();
+    for (index, item) in items.iter().enumerate() {
+        if let Some(order) = book(item) {
+            placed.push((order, index));
+        }
+    }
+    let slots: Vec<usize> = placed.iter().map(|(_, index)| *index).collect();
+    placed.sort();
+    let mut target: Vec<usize> = (0..items.len()).collect();
+    for (slot, (_, from)) in slots.iter().zip(&placed) {
+        target[*slot] = *from;
+    }
+    let mut taken: Vec<Option<T>> = items.into_iter().map(Some).collect();
+    target
+        .into_iter()
+        .filter_map(|from| taken.get_mut(from).and_then(Option::take))
+        .collect()
+}
+
 /// Ids sem repetição, na ordem em que vieram, até [`LINKS_MAX`].
 pub fn validated_ids(field: &'static str, ids: &[String]) -> CoreResult<Vec<String>> {
     let mut result: Vec<String> = Vec::new();
@@ -466,6 +643,48 @@ mod tests {
             Some(BoardStarter::ThreeActs)
         );
         assert_eq!(PlanStatus::from_db("x"), None);
+    }
+
+    #[test]
+    fn book_order_moves_only_the_items_in_the_book() {
+        // Manual: a(livro 2), x, b(livro 0), y, c(livro 1).
+        let items = vec![
+            ("a", Some(2)),
+            ("x", None),
+            ("b", Some(0)),
+            ("y", None),
+            ("c", Some(1)),
+        ];
+        let ordered: Vec<&str> = in_book_order(items, |item| item.1)
+            .into_iter()
+            .map(|item| item.0)
+            .collect();
+        assert_eq!(ordered, ["b", "x", "c", "y", "a"]);
+        let empty: Vec<(&str, Option<usize>)> = Vec::new();
+        assert!(in_book_order(empty, |item| item.1).is_empty());
+    }
+
+    #[test]
+    fn arcs_need_one_subject_and_points_a_tension_from_1_to_5() {
+        let arc = |entity: Option<&str>, thread: Option<&str>| ArcFields {
+            name: String::from(" Inês "),
+            description: String::new(),
+            entity_id: entity.map(str::to_owned),
+            thread_id: thread.map(str::to_owned),
+        };
+        assert_eq!(validated_arc(&arc(Some("e"), None)).unwrap().name, "Inês");
+        assert!(validated_arc(&arc(None, None)).is_err());
+        assert!(validated_arc(&arc(Some("e"), Some("t"))).is_err());
+        let point = |tension: u8| ArcPointFields {
+            state: String::from("Desconfia"),
+            tension,
+            note: String::new(),
+            mark: None,
+        };
+        assert!(validated_point(&point(1)).is_ok());
+        assert!(validated_point(&point(5)).is_ok());
+        assert!(validated_point(&point(0)).is_err());
+        assert!(validated_point(&point(6)).is_err());
     }
 
     #[test]

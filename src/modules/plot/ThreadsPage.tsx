@@ -18,6 +18,7 @@ import { quietControl, quietSelect } from '@/shared/ui/quiet-controls';
 import { ErrorState, LoadingState } from '@/shared/ui/states';
 import { UndoNotice } from '@/shared/ui/undo-notice';
 
+import { clip } from './arcs';
 import { PlotNav } from './PlotNav';
 import { usePlotMutation, useThreads, useThreadUses } from './queries';
 import { TONES, toneClass, useToneName } from './tones';
@@ -146,6 +147,15 @@ function ThreadSheet({
     commands.plotThreadUpdate(projectId, thread.id, fields),
   );
   const remove = usePlotMutation(projectId, () => commands.plotThreadDelete(projectId, thread.id));
+  const navigate = useNavigate();
+  const newArc = usePlotMutation(projectId, () =>
+    commands.arcCreate(projectId, {
+      name: clip(t('plot.arcs.ofThread', { name: thread.name })),
+      description: '',
+      entityId: null,
+      threadId: thread.id,
+    }),
+  );
 
   const save = (next: ThreadFields) => {
     const fields = { ...next, name: next.name.trim() };
@@ -352,6 +362,57 @@ function ThreadSheet({
           </ul>
         ) : uses.data ? (
           <p className="text-[0.8125rem] text-muted-foreground">{t('plot.threads.cardsEmpty')}</p>
+        ) : null}
+      </section>
+
+      <section aria-labelledby="linha-arcos" className="flex flex-col gap-2">
+        <h2
+          id="linha-arcos"
+          className="border-b border-foreground/70 pb-1.5 text-[0.6875rem] font-semibold tracking-[0.14em] text-foreground uppercase"
+        >
+          {t('plot.threads.arcs')}
+        </h2>
+        {uses.data && uses.data.arcs.length > 0 ? (
+          <ul aria-label={t('plot.threads.arcs')} className="flex flex-col">
+            {uses.data.arcs.map((arc) => (
+              <li key={arc.id} className="border-b border-border/60 py-1.5">
+                <Link
+                  to="/projects/$projectId/plot/arcs"
+                  params={{ projectId }}
+                  search={{ arc: arc.id }}
+                  className="rounded-sm font-serif break-words text-foreground underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  {arc.name}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        ) : uses.data ? (
+          <div className="flex flex-col items-start gap-1">
+            <p className="text-[0.8125rem] text-muted-foreground">{t('plot.threads.arcsEmpty')}</p>
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={newArc.isPending}
+              onClick={() => {
+                newArc.mutate(undefined, {
+                  onSuccess: (arc) => {
+                    void navigate({
+                      to: '/projects/$projectId/plot/arcs',
+                      params: { projectId },
+                      search: { arc: arc.id },
+                    });
+                  },
+                });
+              }}
+            >
+              <Plus aria-hidden="true" />
+              {t('plot.threads.newArc')}
+            </Button>
+            {newArc.isError ? (
+              <ErrorState error={newArc.error} title={t('plot.arcs.saveError')} />
+            ) : null}
+          </div>
         ) : null}
       </section>
 

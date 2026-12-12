@@ -15,6 +15,7 @@ import type {
   ThreadUses,
 } from '@/shared/api';
 
+import { FakeArcs } from './fake-arcs';
 import { FakeBoards } from './fake-boards';
 import type { FakeManuscript } from './fake-manuscript';
 import type { FakeSheets } from './fake-sheets';
@@ -50,6 +51,7 @@ export class FakePlot {
   threads: StoredThread[] = [];
   plans = new Map<string, StoredPlan>();
   readonly boards: FakeBoards;
+  readonly arcs: FakeArcs;
   private created = 0;
   private readonly now: string;
   private readonly manuscript: FakeManuscript;
@@ -92,6 +94,35 @@ export class FakePlot {
       planScene: (nodeId, status, threadIds) => {
         Object.assign(this.stored(nodeId), { status, threads: threadIds });
       },
+    });
+    this.arcs = new FakeArcs(now, {
+      entity: (id) => this.entity(id),
+      threadRef: (id) => {
+        const thread = this.live().find((candidate) => candidate.id === id);
+        return thread ? this.ref(thread) : null;
+      },
+      threadEntity: (id) => this.live().find((thread) => thread.id === id)?.fields.entityId ?? null,
+      scene: (id) => {
+        const found = this.scenes().find(({ node }) => node.id === id);
+        return found
+          ? {
+              id: found.node.id,
+              title: found.node.title,
+              bookId: found.node.bookId,
+              bookTitle: found.bookTitle,
+            }
+          : null;
+      },
+      card: (id) => this.boards.arcCard(id),
+      event: (id) => {
+        const found = this.sheets
+          .searchable()
+          .find((entry) => entry.summary.id === id && entry.category.builtInKey === 'event');
+        return found
+          ? { id: found.summary.id, name: found.summary.name, categoryId: found.summary.categoryId }
+          : null;
+      },
+      sceneOrder: () => this.scenes().map(({ node }) => node.id),
     });
   }
 
@@ -244,6 +275,7 @@ export class FakePlot {
               bookTitle,
             })),
           cards: this.boards.boardsOfThread(text('id')),
+          arcs: this.arcs.threadArcs(text('id')),
         } satisfies ThreadUses;
       }
       case 'plot_trash':
@@ -258,6 +290,7 @@ export class FakePlot {
               deletedAt: thread.deletedAt ?? this.now,
             })),
           ...this.boards.trash(),
+          ...this.arcs.trash(),
         ];
       case 'scene_plan_get':
         this.scene(text('nodeId'));
@@ -290,7 +323,9 @@ export class FakePlot {
           .map(({ node }) => this.plan(node.id));
       }
       default:
-        return this.boards.handle(command, args);
+        return command.startsWith('arc') || command === 'entity_arcs'
+          ? this.arcs.handle(command, args)
+          : this.boards.handle(command, args);
     }
   }
 }

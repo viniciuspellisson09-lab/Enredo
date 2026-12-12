@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { AssetImage, AssetPickerDialog, useTags } from '@/modules/files';
+import { EntityArcsSection } from '@/modules/plot/EntityArcsSection';
 import { EventSection } from '@/modules/timeline/EventSection';
 import { useCalendars } from '@/modules/timeline/queries';
 import type { Category, EntitySheet, EntitySummary, TemplateSection } from '@/shared/api';
@@ -543,6 +544,10 @@ export function EntitySheetView({
 
       {!rest || category?.builtInKey === 'event' ? null : (
         <AppearancesSection sheet={sheet} projectId={projectId} />
+      )}
+
+      {!rest || category?.builtInKey === 'event' ? null : (
+        <EntityArcsSection sheet={sheet} projectId={projectId} />
       )}
 
       {rest ? <AttachmentsSection sheet={sheet} projectId={projectId} /> : null}

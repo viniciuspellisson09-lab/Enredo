@@ -1,9 +1,10 @@
 //! Planejamento narrativo (FASE 3): linhas de enredo, planejamento das
-//! cenas, quadros e cartões. Tudo por id; nenhum comando recebe caminho.
+//! cenas, quadros, cartões e arcos. Tudo por id; nenhum comando recebe caminho.
 
 use author_core::domain::plot::{
-    Board, BoardFields, BoardSummary, CardFields, CardPlace, NewBoard, PlotCard, PlotChange,
-    PlotTarget, PlotThread, PlotTrashItem, ScenePlan, ScenePlanFields, ThreadFields, ThreadUses,
+    ArcFields, ArcPointFields, ArcSummary, Board, BoardFields, BoardSummary, CardFields, CardPlace,
+    NewBoard, PlotArc, PlotCard, PlotChange, PlotTarget, PlotThread, PlotTrashItem, ScenePlan,
+    ScenePlanFields, ThreadFields, ThreadUses,
 };
 use tauri::State;
 
@@ -452,4 +453,145 @@ pub async fn plot_card_create_scene(
 ) -> CommandResult<PlotCard> {
     let plot = state.core()?.library().plot(&project_id).await?;
     Ok(plot.create_card_scene(&id, &chapter_id).await?)
+}
+
+/// Arcos à vista, na ordem do autor.
+#[tauri::command]
+pub async fn arcs_list(
+    state: State<'_, AppState>,
+    project_id: String,
+) -> CommandResult<Vec<ArcSummary>> {
+    let plot = state.core()?.library().plot(&project_id).await?;
+    Ok(plot.arcs().await?)
+}
+
+/// Um arco com os pontos na ordem do livro.
+#[tauri::command]
+pub async fn arc_get(
+    state: State<'_, AppState>,
+    project_id: String,
+    id: String,
+) -> CommandResult<PlotArc> {
+    let plot = state.core()?.library().plot(&project_id).await?;
+    Ok(plot.arc(&id).await?)
+}
+
+#[tauri::command]
+pub async fn arc_create(
+    state: State<'_, AppState>,
+    project_id: String,
+    fields: ArcFields,
+) -> CommandResult<PlotArc> {
+    let plot = state.core()?.library().plot(&project_id).await?;
+    Ok(plot.create_arc(&fields).await?)
+}
+
+#[tauri::command]
+pub async fn arc_update(
+    state: State<'_, AppState>,
+    project_id: String,
+    id: String,
+    fields: ArcFields,
+) -> CommandResult<PlotArc> {
+    let plot = state.core()?.library().plot(&project_id).await?;
+    Ok(plot.update_arc(&id, &fields).await?)
+}
+
+#[tauri::command]
+pub async fn arc_move(
+    state: State<'_, AppState>,
+    project_id: String,
+    id: String,
+    index: u32,
+) -> CommandResult<Vec<ArcSummary>> {
+    let plot = state.core()?.library().plot(&project_id).await?;
+    Ok(plot.move_arc(&id, index).await?)
+}
+
+/// Manda o arco para a lixeira.
+#[tauri::command]
+pub async fn arc_delete(
+    state: State<'_, AppState>,
+    project_id: String,
+    id: String,
+) -> CommandResult<()> {
+    let plot = state.core()?.library().plot(&project_id).await?;
+    Ok(plot.delete_arc(&id).await?)
+}
+
+#[tauri::command]
+pub async fn arc_restore(
+    state: State<'_, AppState>,
+    project_id: String,
+    id: String,
+) -> CommandResult<PlotArc> {
+    let plot = state.core()?.library().plot(&project_id).await?;
+    Ok(plot.restore_arc(&id).await?)
+}
+
+/// Apaga de vez um arco da lixeira.
+#[tauri::command]
+pub async fn arc_purge(
+    state: State<'_, AppState>,
+    project_id: String,
+    id: String,
+) -> CommandResult<()> {
+    let plot = state.core()?.library().plot(&project_id).await?;
+    Ok(plot.purge_arc(&id).await?)
+}
+
+/// Acrescenta um ponto (em `index` da ordem vista, ou no fim).
+#[tauri::command]
+pub async fn arc_point_add(
+    state: State<'_, AppState>,
+    project_id: String,
+    arc_id: String,
+    fields: ArcPointFields,
+    index: Option<u32>,
+) -> CommandResult<PlotArc> {
+    let plot = state.core()?.library().plot(&project_id).await?;
+    Ok(plot.add_point(&arc_id, &fields, index).await?)
+}
+
+#[tauri::command]
+pub async fn arc_point_update(
+    state: State<'_, AppState>,
+    project_id: String,
+    id: String,
+    fields: ArcPointFields,
+) -> CommandResult<PlotArc> {
+    let plot = state.core()?.library().plot(&project_id).await?;
+    Ok(plot.update_point(&id, &fields).await?)
+}
+
+#[tauri::command]
+pub async fn arc_point_move(
+    state: State<'_, AppState>,
+    project_id: String,
+    id: String,
+    index: u32,
+) -> CommandResult<PlotArc> {
+    let plot = state.core()?.library().plot(&project_id).await?;
+    Ok(plot.move_point(&id, index).await?)
+}
+
+#[tauri::command]
+pub async fn arc_point_delete(
+    state: State<'_, AppState>,
+    project_id: String,
+    id: String,
+) -> CommandResult<PlotArc> {
+    let plot = state.core()?.library().plot(&project_id).await?;
+    Ok(plot.delete_point(&id).await?)
+}
+
+/// Arcos de uma ficha e das linhas que contam o arco dela.
+#[tauri::command]
+pub async fn entity_arcs(
+    state: State<'_, AppState>,
+    project_id: String,
+    entity_id: String,
+) -> CommandResult<Vec<ArcSummary>> {
+    let plot = state.core()?.library().plot(&project_id).await?;
+    Ok(plot.entity_arcs(&entity_id).await?)
 }
