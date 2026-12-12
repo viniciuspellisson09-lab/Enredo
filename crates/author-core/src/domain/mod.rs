@@ -1,6 +1,7 @@
 //! Entidades, regras e contratos. Nada aqui conhece SQL ou Tauri.
 
 pub mod ai;
+pub mod ai_context;
 pub mod asset;
 pub mod backup;
 pub mod calendar;

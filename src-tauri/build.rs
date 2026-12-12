@@ -158,6 +158,7 @@ const APP_COMMANDS: &[&str] = &[
     "timeline_view_update",
     "timeline_view_delete",
     "project_search",
+    "ai_context_review",
     "scene_cast",
     "scene_link",
     "scene_unlink",

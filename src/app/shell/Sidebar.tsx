@@ -5,7 +5,7 @@ import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { modules } from '@/app/modules';
-import { ProjectSearch } from '@/modules/search';
+import { ContextDialog, ProjectSearch } from '@/modules/search';
 import { commands, queryKeys } from '@/shared/api';
 import type { ModuleDefinition } from '@/shared/navigation';
 import { cn } from '@/shared/lib/utils';
@@ -113,7 +113,12 @@ function ProjectNav({ projectId }: { projectId: string }) {
       <p className="px-3 font-serif text-[1.0625rem] leading-snug font-semibold break-words text-sidebar-accent-foreground">
         {project.data?.name ?? ' '}
       </p>
-      <ProjectSearch projectId={projectId} triggerClassName={itemClasses} />
+      <div className="flex flex-col gap-0.5">
+        <ProjectSearch projectId={projectId} triggerClassName={itemClasses} />
+        {!pathname.includes('/write/') && project.data ? (
+          <ContextDialog key={projectId} projectId={projectId} triggerClassName={itemClasses} />
+        ) : null}
+      </div>
       <ul aria-label={t('nav.projectLabel')} className="flex flex-col gap-0.5">
         <ProjectLink to="/projects/$projectId" projectId={projectId} active={inManuscript}>
           {t('nav.manuscript')}

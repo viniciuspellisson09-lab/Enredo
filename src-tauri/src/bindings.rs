@@ -9,6 +9,7 @@ use std::path::{Path, PathBuf};
 use author_core::ErrorCode;
 use author_core::application::diagnostics::DatabaseDiagnostics;
 use author_core::domain::ai::{AiSettings, AiTest};
+use author_core::domain::ai_context::{ContextRequest, ContextReview, ContextSource, SourceReason};
 use author_core::domain::asset::{
     AssetDetails, AssetFields, AssetFolder, AssetGroup, AssetSummary, AssetTrashItem,
     EntityAttachments, ImportReport, NoteRef, RejectReason, RejectedFile,
@@ -216,6 +217,10 @@ fn generate() -> String {
         SnippetPart::decl(&config),
         SearchTarget::decl(&config),
         SearchHit::decl(&config),
+        SourceReason::decl(&config),
+        ContextRequest::decl(&config),
+        ContextSource::decl(&config),
+        ContextReview::decl(&config),
         SceneCast::decl(&config),
         Appearance::decl(&config),
         ThreadKind::decl(&config),

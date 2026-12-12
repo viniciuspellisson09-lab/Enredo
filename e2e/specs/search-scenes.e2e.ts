@@ -113,6 +113,29 @@ describe('busca no projeto e fichas das cenas', () => {
     await expect($('button=1 ficha')).toBeDisplayed();
   });
 
+  it('revê as fontes da IA, exclui a ficha e volta a incluí-la antes de abrir a origem', async () => {
+    await $('button=Fontes da IA').click();
+    await dialog().$('input[value="entity"]').click();
+    await dialog().$('button=Reunir fontes').click();
+    await expect(dialog().$('blockquote')).toHaveText(
+      'Inês desceu no cais quando o farol se apagou.',
+    );
+    const remove = dialog().$('button[aria-label="Remover Inês"]');
+    await remove.waitForDisplayed();
+    await captureBothThemes('fontes-ia');
+    await remove.click();
+    await expect(dialog().$('button=Reincluir Inês')).toBeDisplayed();
+    await expect(dialog().$('button[aria-label="Abrir F2 Inês"]')).not.toExist();
+    await dialog().$('button=Reincluir Inês').click();
+    await dialog().$('button[aria-label="Abrir F2 Inês"]').click();
+    await expect(sheet('Inês')).toBeDisplayed();
+    await $('button=Fontes da IA').click();
+    await dialog().$('input[type="search"]').setValue('CAIS');
+    await dialog().$('button=Reunir fontes').click();
+    await dialog().$('button[aria-label="Abrir F1 A chegada"]').click();
+    await expect(editor('A chegada')).toBeDisplayed();
+  });
+
   it('a ficha mostra onde aparece, e a busca chega a ela sem o acento', async () => {
     await search('ines');
     await expect(optionsIn('Fichas')).toBeElementsArrayOfSize(1);

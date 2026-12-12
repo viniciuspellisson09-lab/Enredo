@@ -849,6 +849,14 @@ title: string,
  */
 context: string, snippet: Array<SnippetPart>, target: SearchTarget, };
 
+export type SourceReason = "selection" | "current" | "linked" | "mention" | "search";
+
+export type ContextRequest = { nodeId: string | null, selection: string | null, includeCurrent: boolean, kinds: Array<SearchKind>, query: string, excluded: Array<string>, budget: number, };
+
+export type ContextSource = { key: string, version: string, reason: SourceReason, hit: SearchHit, excerpt: string, truncated: boolean, tokens: number, };
+
+export type ContextReview = { sources: Array<ContextSource>, tokens: number, limited: boolean, };
+
 export type SceneCast = { nodeId: string, linked: Array<EntitySummary>, 
 /**
  * Fichas cujo nome ou apelido aparece no texto salvo e que ainda não

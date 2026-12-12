@@ -399,8 +399,8 @@ pelo FreeLLMAPI. O [plano da fase 4](PLANO_FASE_4.md) detalha as etapas e os cri
 | Etapa | Entrega                                               | Estado                                                   |
 | ----- | ----------------------------------------------------- | -------------------------------------------------------- |
 | 4.1   | Configuração e teste do FreeLLMAPI Desktop            | Implementada, falta validar a resposta na conta do autor |
-| 4.2   | Seleção e revisão das fontes do projeto               | Próxima                                                  |
-| 4.3   | Conversas por projeto e assistência à escrita         | Planejada                                                |
+| 4.2   | Seleção e revisão das fontes do projeto               | Implementada                                             |
+| 4.3   | Conversas por projeto e assistência à escrita         | Próxima                                                  |
 | 4.4   | Cânone e continuidade                                 | Planejada                                                |
 | 4.5   | Análise, personagens, planejamento e pesquisa interna | Planejada                                                |
 | 4.6   | Ollama e adaptadores opcionais                        | Planejada                                                |

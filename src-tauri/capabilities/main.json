@@ -157,6 +157,7 @@
     "allow-timeline-view-update",
     "allow-timeline-view-delete",
     "allow-project-search",
+    "allow-ai-context-review",
     "allow-scene-cast",
     "allow-scene-link",
     "allow-scene-unlink",

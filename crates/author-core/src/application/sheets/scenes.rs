@@ -12,7 +12,7 @@ use std::collections::HashSet;
 use sqlx::SqliteConnection;
 
 use super::{Sheets, live_entity, now};
-use crate::domain::project_search::{Appearance, Mentions, SceneCast, plain_text};
+use crate::domain::project_search::{Appearance, Mentions, SceneCast};
 use crate::domain::sheet::EntitySummary;
 use crate::error::{CoreError, CoreResult};
 use crate::infrastructure::relationship_store;
@@ -27,21 +27,6 @@ async fn live_node(conn: &mut SqliteConnection, node_id: &str) -> CoreResult<()>
     }
 }
 
-async fn scene_text(conn: &mut SqliteConnection, node_id: &str) -> CoreResult<String> {
-    let content: Option<String> =
-        sqlx::query_scalar("SELECT content FROM documents WHERE node_id = ?1")
-            .bind(node_id)
-            .fetch_optional(conn)
-            .await?;
-    let Some(content) = content else {
-        return Ok(String::new());
-    };
-    let value = serde_json::from_str(&content).map_err(|_| {
-        CoreError::Database(sqlx::Error::Decode("stored document is invalid".into()))
-    })?;
-    Ok(plain_text(&value))
-}
-
 async fn cast(conn: &mut SqliteConnection, node_id: &str) -> CoreResult<SceneCast> {
     let linked_ids: HashSet<String> =
         sqlx::query_scalar("SELECT entity_id FROM node_entities WHERE node_id = ?1")
@@ -50,7 +35,8 @@ async fn cast(conn: &mut SqliteConnection, node_id: &str) -> CoreResult<SceneCas
             .await?
             .into_iter()
             .collect();
-    let text = Mentions::new(&scene_text(conn, node_id).await?);
+    let text =
+        Mentions::new(&crate::infrastructure::search_store::manuscript_text(conn, node_id).await?);
     let entities: Vec<EntitySummary> = sheet_store::all_live_entities(conn)
         .await?
         .into_iter()

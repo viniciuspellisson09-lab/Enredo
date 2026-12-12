@@ -82,6 +82,8 @@ import type {
   Appearance,
   SceneCast,
   SearchHit,
+  ContextRequest,
+  ContextReview,
   MapPin,
   MapQuery,
   RelationshipGraph,
@@ -525,6 +527,8 @@ export const commands = {
   // Busca no projeto e participação nas cenas (FASE 2, etapa 2.7).
   projectSearch: (projectId: string, query: string) =>
     call<SearchHit[]>('project_search', { projectId, query }),
+  aiContextReview: (projectId: string, request: ContextRequest) =>
+    call<ContextReview>('ai_context_review', { projectId, request }),
   sceneCast: (projectId: string, nodeId: string) =>
     call<SceneCast>('scene_cast', { projectId, nodeId }),
   sceneLink: (projectId: string, nodeId: string, entityId: string) =>

@@ -3,10 +3,20 @@
 Ambiente desktop para criar, organizar, desenvolver, revisar e publicar obras literárias.
 "Author Studio" é o nome de desenvolvimento do projeto; o produto se chama **Enredo**.
 
-**FASE 4 · Inteligência artificial.** A etapa 4.1 permite configurar e testar o Gemini
-Flash Lite pelo FreeLLMAPI Desktop no Windows. O teste usa uma frase fictícia. A seleção
-de fontes e a assistência à escrita são as próximas entregas do [plano](docs/PLANO_FASE_4.md).
+**FASE 4 · Inteligência artificial.** O Enredo permite testar o Gemini Flash Lite pelo
+FreeLLMAPI Desktop e revisar fontes localmente. A próxima entrega do
+[plano](docs/PLANO_FASE_4.md) inclui conversas por projeto e assistência à escrita.
 O [relatório da fase 3](docs/RELATORIO_FASE_3.md) cobre o planejamento narrativo.
+
+### Revisar fontes no projeto
+
+1. Abra **Fontes da IA** no editor. Para limitar o texto atual a um trecho, selecione-o
+   antes de abrir. Nas outras telas, use **Fontes da IA** na barra lateral do projeto.
+2. Marque os tipos de fonte, escolha o limite e clique em **Reunir fontes**. No editor,
+   os vínculos diretos e os nomes citados ajudam a encontrar material relacionado.
+   Para pesquisar no restante do projeto, preencha **Palavras da busca**.
+3. Confira os trechos, remova ou reinclua itens e clique no título para abrir a origem.
+   A revisão é local, funciona sem chave e termina ao fechar a janela.
 
 ### Testar o Gemini Flash Lite
 

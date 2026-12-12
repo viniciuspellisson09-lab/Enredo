@@ -1317,3 +1317,23 @@ desempenho em release e os demais roteiros de ponta a ponta não foram repetidos
 A prévia local de depuração usa o identificador `com.enredo.desktop.preview41`
 para manter os dados e a chave separados da instalação habitual. O instalador
 da etapa 3.8 permanece com o mesmo SHA-256.
+
+## 2026-12-12 · Fase 4, etapa 4.2
+
+**Fontes da IA** reúne trechos para revisão local no projeto ativo. No editor,
+o autor pode partir da seleção ou do texto atual e incluir vínculos e fichas
+citadas pelo nome ou apelido. A pesquisa por palavras também está disponível na
+barra lateral. A tela mostra o motivo de cada inclusão, a origem, os cortes e o
+consumo estimado de tokens. O autor pode abrir a referência, remover fontes e
+reincluí-las. Fechar a janela encerra a revisão. Nenhum trecho é enviado ao modelo.
+
+Os testes cobrem isolamento entre projetos, lixeira, limites da seleção, exclusões,
+orçamento e instruções inseridas em notas que tentam ampliar o escopo. Passaram
+337 testes Rust e 440 testes de interface. No WebView2, os 11 testes de busca,
+cenas e acessibilidade passaram após incluir a referência visível de cada fonte
+no nome acessível do botão. A auditoria nos temas claro e escuro não encontrou
+violações nas telas verificadas. Os quatro testes de desempenho em release
+ficaram fora desta rodada.
+
+A prévia 4.2 reutiliza o perfil da prévia 4.1 e mantém a instalação habitual
+separada. A etapa 4.3 vai integrar as fontes às conversas por projeto.

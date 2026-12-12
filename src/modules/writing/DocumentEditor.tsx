@@ -38,6 +38,7 @@ import {
   type TextDocument,
   type WritingProgress,
 } from '@/shared/api';
+import { ContextDialog } from '@/modules/search';
 import { formatNumber } from '@/shared/lib/format';
 import { cn } from '@/shared/lib/utils';
 import { Button } from '@/shared/ui/button';
@@ -487,6 +488,17 @@ export function DocumentEditor({
             <History aria-hidden="true" />
             {t('writing.history.open')}
           </Button>
+          <ContextDialog
+            projectId={projectId}
+            document={{
+              nodeId,
+              saveNow: history.saveNow,
+              selection: () => {
+                const { from, to } = editor.state.selection;
+                return editor.state.doc.textBetween(from, to, '\n', '\n').trim() || null;
+              },
+            }}
+          />
         </div>
       </div>
 

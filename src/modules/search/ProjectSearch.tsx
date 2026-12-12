@@ -1,5 +1,4 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { useNavigate } from '@tanstack/react-router';
 import { Search } from 'lucide-react';
 import { useEffect, useId, useState, type KeyboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -7,6 +6,8 @@ import { useTranslation } from 'react-i18next';
 import { commands, queryKeys, type SearchHit, type SearchKind } from '@/shared/api';
 import { cn } from '@/shared/lib/utils';
 import { Dialog, DialogContent } from '@/shared/ui/dialog';
+
+import { useOpenSource } from './use-open-source';
 
 const GROUPS: SearchKind[] = ['node', 'entity', 'relationship', 'note', 'thread', 'card'];
 /** Mesmo limite do núcleo: com ele, a lista avisa que há mais. */
@@ -62,7 +63,7 @@ function grouped(hits: SearchHit[]) {
 
 function SearchBody({ projectId, onDone }: { projectId: string; onDone: () => void }) {
   const { t } = useTranslation();
-  const navigate = useNavigate();
+  const open = useOpenSource(projectId, onDone);
   const ids = useId();
   const [text, setText] = useState('');
   const [active, setActive] = useState(0);
@@ -80,55 +81,6 @@ function SearchBody({ projectId, onDone }: { projectId: string; onDone: () => vo
   const ordered = groups.flatMap((group) => group.hits);
   const current = Math.min(active, Math.max(ordered.length - 1, 0));
   const optionId = (index: number) => `${ids}-opcao-${String(index)}`;
-
-  function open(hit: SearchHit) {
-    onDone();
-    const target = hit.target;
-    switch (target.kind) {
-      case 'node':
-        void navigate({
-          to: '/projects/$projectId/books/$bookId/write/$nodeId',
-          params: { projectId, bookId: target.bookId, nodeId: target.nodeId },
-        });
-        return;
-      case 'entity':
-      case 'relationship':
-        if (target.group === 'characters') {
-          void navigate({
-            to: '/projects/$projectId/characters',
-            params: { projectId },
-            search: { entity: target.entityId },
-          });
-        } else {
-          void navigate({
-            to: '/projects/$projectId/world',
-            params: { projectId },
-            search: { category: target.categoryId, entity: target.entityId },
-          });
-        }
-        return;
-      case 'thread':
-        void navigate({
-          to: '/projects/$projectId/plot/threads',
-          params: { projectId },
-          search: { thread: target.threadId },
-        });
-        return;
-      case 'card':
-        void navigate({
-          to: '/projects/$projectId/plot/boards',
-          params: { projectId },
-          search: { board: target.boardId, card: target.cardId },
-        });
-        return;
-      case 'note':
-        void navigate({
-          to: '/projects/$projectId/notes',
-          params: { projectId },
-          search: { note: target.noteId },
-        });
-    }
-  }
 
   function onKeyDown(event: KeyboardEvent<HTMLInputElement>) {
     if (ordered.length === 0) return;

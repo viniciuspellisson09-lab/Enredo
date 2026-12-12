@@ -211,6 +211,7 @@ pub fn run() {
             commands::timeline::timeline_view_update,
             commands::timeline::timeline_view_delete,
             commands::search::project_search,
+            commands::search::ai_context_review,
             commands::search::scene_cast,
             commands::search::scene_link,
             commands::search::scene_unlink,

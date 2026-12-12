@@ -351,22 +351,69 @@ pub async fn matches(
     query: &str,
     limit: i64,
 ) -> CoreResult<Vec<(SearchKind, String, String)>> {
+    matches_in(conn, query, limit, None).await
+}
+
+pub async fn matches_in(
+    conn: &mut SqliteConnection,
+    query: &str,
+    limit: i64,
+    kinds: Option<&[SearchKind]>,
+) -> CoreResult<Vec<(SearchKind, String, String)>> {
+    let scope = kinds.map(|values| serde_json::json!(values).to_string());
     let rows: Vec<(String, String, String)> = sqlx::query_as(concat!(
         "SELECT d.kind, d.target_id, ",
         "snippet(search_index, -1, ?2, ?3, '…', 14) AS marked ",
         "FROM search_index JOIN search_docs d ON d.id = search_index.rowid ",
         "WHERE search_index MATCH ?1 ",
-        "ORDER BY bm25(search_index, 8.0, 1.0) LIMIT ?4"
+        "AND (?5 IS NULL OR d.kind IN (SELECT value FROM json_each(?5))) ",
+        "ORDER BY bm25(search_index, 8.0, 1.0), d.id LIMIT ?4"
     ))
     .bind(query)
     .bind(HIT_START.to_string())
     .bind(HIT_END.to_string())
     .bind(limit)
+    .bind(scope)
     .fetch_all(conn)
     .await?;
     rows.into_iter()
         .map(|(kind, id, marked)| Ok((kind_of(&kind)?, id, marked)))
         .collect()
+}
+
+pub async fn linked_sources(
+    conn: &mut SqliteConnection,
+    node: &str,
+    kind: SearchKind,
+) -> CoreResult<Vec<String>> {
+    let query = match kind {
+        SearchKind::Entity => {
+            "SELECT entity_id FROM node_entities WHERE node_id = ?1 ORDER BY entity_id"
+        }
+        SearchKind::Note => {
+            "SELECT note_id FROM note_links WHERE node_id = ?1 ORDER BY created_at, note_id"
+        }
+        SearchKind::Thread => {
+            "SELECT thread_id FROM scene_threads WHERE node_id = ?1 ORDER BY position, thread_id"
+        }
+        SearchKind::Card => {
+            "SELECT id FROM plot_cards WHERE node_id = ?1 AND deleted_at IS NULL ORDER BY position, id"
+        }
+        _ => return Ok(Vec::new()),
+    };
+    Ok(sqlx::query_scalar(query).bind(node).fetch_all(conn).await?)
+}
+
+pub async fn manuscript_text(conn: &mut SqliteConnection, node: &str) -> CoreResult<String> {
+    let content: Option<String> =
+        sqlx::query_scalar("SELECT content FROM documents WHERE node_id = ?1")
+            .bind(node)
+            .fetch_optional(conn)
+            .await?;
+    match content {
+        Some(json) => Ok(plain_text(&parse_json(&json, "document")?)),
+        None => Ok(String::new()),
+    }
 }
 
 /// Capítulo ou cena fora da lixeira: tipo, título, livro.

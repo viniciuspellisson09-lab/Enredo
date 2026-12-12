@@ -97,6 +97,59 @@ fn code_of<T: std::fmt::Debug>(result: CoreResult<T>) -> ErrorCode {
 }
 
 #[tokio::test]
+async fn context_cannot_open_another_project_or_reuse_a_closed_session() {
+    let fixture = Fixture::new().await;
+    let first = fixture.create("Um").await;
+    let second = fixture.create("Dois").await;
+    let library = &fixture.library;
+    library.open(&first.id).await.unwrap();
+    library
+        .sheets(&first.id)
+        .await
+        .unwrap()
+        .create_entity("category-character", "Inês")
+        .await
+        .unwrap();
+    let request = crate::domain::ai_context::ContextRequest {
+        node_id: None,
+        selection: None,
+        include_current: false,
+        kinds: vec![crate::domain::project_search::SearchKind::Entity],
+        query: "ines".into(),
+        excluded: vec![],
+        budget: 512,
+    };
+    assert_eq!(
+        library
+            .ai_context(&first.id, &request)
+            .await
+            .unwrap()
+            .sources
+            .len(),
+        1
+    );
+    library.open(&second.id).await.unwrap();
+    assert_eq!(
+        code_of(library.ai_context(&first.id, &request).await),
+        ErrorCode::NotFound
+    );
+    assert_eq!(library.open_project_id().await, Some(second.id.clone()));
+    assert!(
+        library
+            .ai_context(&second.id, &request)
+            .await
+            .unwrap()
+            .sources
+            .is_empty()
+    );
+    library.close_project().await;
+    assert_eq!(
+        code_of(library.ai_context(&second.id, &request).await),
+        ErrorCode::NotFound
+    );
+}
+
+#[tokio::test]
 async fn creating_a_project_makes_its_folder_and_database_and_lists_it() {
     let fixture = Fixture::new().await;
 

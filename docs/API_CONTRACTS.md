@@ -1,6 +1,6 @@
 # Contratos entre a interface e o núcleo
 
-Descreve os comandos **implementados** até a etapa 4.1.
+Descreve os comandos **implementados** até a etapa 4.2.
 
 ## Como o contrato é mantido
 
@@ -751,3 +751,20 @@ O cliente traduz os códigos `AI_AUTHENTICATION`, `AI_CREDENTIAL`, `AI_UNAVAILAB
 `AI_TIMEOUT`, `AI_QUOTA`, `AI_RESPONSE`, `AI_MODEL`, `AI_CANCELLED` e `AI_BUSY`.
 Nenhum erro contém o corpo HTTP ou a chave. O comando não aceita texto livre, caminho,
 URL ou identificador de projeto.
+
+## Revisão local de fontes · 4.2
+
+`ai_context_review(projectId, request)` recebe `ContextRequest` e devolve `ContextReview`.
+A sessão do projeto deve estar aberta e continuar a mesma até o fim da consulta.
+
+- `nodeId`, `includeCurrent` e `selection` delimitam o documento em edição. A seleção
+  precisa existir no texto salvo. A busca em outros documentos sempre exclui o atual.
+- `kinds` autoriza os tipos `node`, `entity`, `note`, `thread` e `card`. Somente as
+  palavras de `query` consultam o índice FTS5. O núcleo descarta as chaves de `excluded`
+  em todas as etapas e elimina duplicatas.
+- `budget` aceita de 256 a 3.072 tokens estimados. A estimativa usa três bytes UTF-8
+  por token, inclui título e localização e acrescenta 24 tokens por referência.
+  A prévia indica cortes por fonte e avisa quando o limite impede incluir outras.
+- Cada fonte contém uma chave de tipo e ID, uma versão SHA-256 do conteúdo considerado,
+  o motivo da inclusão, a origem navegável, o trecho e o consumo estimado. A numeração
+  F1, F2 e seguintes é local a cada prévia. A revisão não invoca o provedor.

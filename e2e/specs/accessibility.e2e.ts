@@ -128,6 +128,12 @@ describe('acessibilidade', () => {
       wait: 10000,
     });
     await auditBothThemes('Escrita');
+    await $('button=Fontes da IA').click();
+    await dialog().$('button=Reunir fontes').click();
+    await dialog().$('blockquote').waitForDisplayed();
+    await auditBothThemes('Fontes da IA');
+    await browser.keys('Escape');
+    await dialog().waitForExist({ reverse: true });
   });
 
   it('Personagens e Mundo', async () => {

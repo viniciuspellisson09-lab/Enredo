@@ -1,11 +1,25 @@
 //! Pesquisa interna do projeto e participação das fichas nas cenas (FASE 2,
 //! etapa 2.7).
 
+use author_core::domain::ai_context::{ContextRequest, ContextReview};
 use author_core::domain::project_search::{Appearance, SceneCast, SearchHit};
 use tauri::State;
 
 use crate::error::CommandResult;
 use crate::state::AppState;
+
+#[tauri::command]
+pub async fn ai_context_review(
+    state: State<'_, AppState>,
+    project_id: String,
+    request: ContextRequest,
+) -> CommandResult<ContextReview> {
+    Ok(state
+        .core()?
+        .library()
+        .ai_context(&project_id, &request)
+        .await?)
+}
 
 /// Busca no projeto inteiro: texto, fichas, relações e notas.
 #[tauri::command]

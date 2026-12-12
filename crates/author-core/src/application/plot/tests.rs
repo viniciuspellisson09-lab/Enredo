@@ -1332,6 +1332,26 @@ async fn plot_search_and_scene_cards_follow_edits_trash_restore_and_purge() {
     let id = &board.summary.id;
     let card = f.card(&board, 0, None, "Fuga").await;
     f.plot.set_card_scene(&card.id, Some(&scene)).await.unwrap();
+    f.plot
+        .set_scene_threads(&scene, std::slice::from_ref(&thread.id))
+        .await
+        .unwrap();
+    let request = crate::domain::ai_context::ContextRequest {
+        node_id: Some(scene.clone()),
+        selection: None,
+        include_current: false,
+        kinds: vec![
+            crate::domain::project_search::SearchKind::Thread,
+            crate::domain::project_search::SearchKind::Card,
+        ],
+        query: String::new(),
+        excluded: vec![],
+        budget: 512,
+    };
+    let context = search.context(&request).await.unwrap();
+    assert_eq!(context.sources.len(), 2);
+    assert_eq!(context.sources[0].hit.title, "Dívida");
+    assert_eq!(context.sources[1].hit.title, "Fuga");
     assert_eq!(
         search.search("DIVIDA").await.unwrap()[0].target,
         SearchTarget::Thread {
@@ -1393,6 +1413,7 @@ async fn plot_search_and_scene_cards_follow_edits_trash_restore_and_purge() {
     f.plot.delete_thread(&thread.id).await.unwrap();
     f.plot.delete_card(&card.id).await.unwrap();
     assert!(search.search("perdao").await.unwrap().is_empty());
+    assert!(search.context(&request).await.unwrap().sources.is_empty());
     assert!(f.sheets.scene_cast(&scene).await.unwrap().cards.is_empty());
     f.plot.restore_card(&card.id).await.unwrap();
     assert_eq!(search.search("perdao").await.unwrap().len(), 1);
