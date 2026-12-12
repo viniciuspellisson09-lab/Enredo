@@ -1149,7 +1149,11 @@ de enredo, com "Desenhar um arco".
 | `pnpm test`                                  | Linux  | 405 passaram (10 novos)                           |
 | E2E `plot.e2e.ts` (2 testes novos) e axe     | Linux  | Passaram; axe sem violações em Arcos e no diálogo |
 | E2E (todos os roteiros)                      | Linux  | Passaram (15 roteiros)                            |
-| CI em Linux e Windows                        | GitHub | A conferir                                        |
+| CI em Linux e Windows                        | GitHub | Verde (run 48921950282)                           |
 
 **Problemas conhecidos.** Em janelas estreitas a tabela dos pontos rola para o lado (largura
 mínima de 44 rem). A meta de abrir um arco com 50 pontos em 150 ms entra na medição da 3.8.
+
+**Correção no 1º CI da 3.4 (run 48918035969).** Só o roteiro ponta a ponta falhou, no Windows:
+as teclas Alt + seta enviadas em seguida se perdiam enquanto a cena mudava de lugar no Storyboard.
+O aplicativo estava certo; o roteiro agora espera cada passo e devolve o foco à cena (aac7edd).
