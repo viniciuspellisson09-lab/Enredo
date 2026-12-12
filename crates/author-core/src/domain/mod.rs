@@ -2,6 +2,7 @@
 
 pub mod ai;
 pub mod ai_context;
+pub mod ai_writing;
 pub mod asset;
 pub mod backup;
 pub mod calendar;

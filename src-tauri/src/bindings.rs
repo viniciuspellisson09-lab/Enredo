@@ -10,6 +10,7 @@ use author_core::ErrorCode;
 use author_core::application::diagnostics::DatabaseDiagnostics;
 use author_core::domain::ai::{AiSettings, AiTest};
 use author_core::domain::ai_context::{ContextRequest, ContextReview, ContextSource, SourceReason};
+use author_core::domain::ai_writing::{AiConversation, AiTurn, WritingMode, WritingRequest};
 use author_core::domain::asset::{
     AssetDetails, AssetFields, AssetFolder, AssetGroup, AssetSummary, AssetTrashItem,
     EntityAttachments, ImportReport, NoteRef, RejectReason, RejectedFile,
@@ -221,6 +222,10 @@ fn generate() -> String {
         ContextRequest::decl(&config),
         ContextSource::decl(&config),
         ContextReview::decl(&config),
+        WritingMode::decl(&config),
+        WritingRequest::decl(&config),
+        AiConversation::decl(&config),
+        AiTurn::decl(&config),
         SceneCast::decl(&config),
         Appearance::decl(&config),
         ThreadKind::decl(&config),

@@ -92,7 +92,13 @@ export const config: WebdriverIO.Config = {
   beforeSession: async (_config, _capabilities, specs) => {
     const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'enredo-e2e-'));
     process.env.ENREDO_DATA_DIR = dataDir;
-    if (specs.some((spec) => spec.includes('ai-settings')) && process.platform === 'win32') {
+    if (
+      specs.some(
+        (spec) =>
+          spec.includes('ai-writing') ||
+          (spec.includes('ai-settings') && process.platform === 'win32'),
+      )
+    ) {
       gateway = http.createServer((req, res) => {
         if (req.headers.authorization !== 'Bearer freellmapi-enredo-e2e') {
           res.writeHead(401).end();
@@ -103,16 +109,36 @@ export const config: WebdriverIO.Config = {
           return;
         }
         if (req.url === '/v1/chat/completions' && req.method === 'POST') {
-          req.resume();
-          res.writeHead(200, {
-            'Content-Type': 'text/event-stream',
-            'X-Routed-Via': 'google/gemini-3.1-flash-lite',
+          let body = '';
+          req.setEncoding('utf8');
+          req.on('data', (part: string) => {
+            body += part;
           });
-          res.write('data: {"choices":[{"delta":{"content":"Lu"}}]}\n\n');
-          setTimeout(
-            () => res.end('data: {"choices":[{"delta":{"content":"me"}}]}\n\ndata: [DONE]\n\n'),
-            250,
-          );
+          req.on('end', () => {
+            const call = JSON.parse(body);
+            const test = call.messages.length === 1;
+            if (!test) {
+              const input = JSON.parse(call.messages[1].content);
+              if (
+                call.model !== 'gemini-flash-lite-latest' ||
+                input.fontes.length !== 1 ||
+                input.fontes[0].trecho !== 'Lia correu.' ||
+                input.histórico !== null ||
+                input.pedido !== 'Reveja o verbo.'
+              ) {
+                res.writeHead(400).end();
+                return;
+              }
+            }
+            res.writeHead(200, {
+              'Content-Type': 'text/event-stream',
+              'X-Routed-Via': 'google/gemini-3.1-flash-lite',
+            });
+            const event = (content: string) =>
+              'data: ' + JSON.stringify({ choices: [{ delta: { content } }] }) + '\n\n';
+            res.write(event(test ? 'Lu' : 'Lia '));
+            setTimeout(() => res.end(event(test ? 'me' : 'disparou.') + 'data: [DONE]\n\n'), 250);
+          });
           return;
         }
         res.writeHead(404).end();

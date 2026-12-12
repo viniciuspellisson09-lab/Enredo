@@ -21,9 +21,64 @@ export const ptBR = {
     setup: 'Ajustes',
     search: 'Buscar',
   },
+  assistant: {
+    open: 'Assistente de escrita',
+    history: 'Conversas do projeto',
+    back: 'Voltar às fontes',
+    new: 'Nova conversa',
+    empty: 'As conversas ficam salvas neste projeto após a primeira resposta completa.',
+    needReview: 'Reúna e revise as fontes para enviar um pedido nesta conversa.',
+    review: 'Revisar fontes',
+    disabled:
+      'Para enviar, teste e ative o Gemini Flash Lite em Configurações → Inteligência artificial.',
+    mode: 'O que fazer',
+    modes: { analyze: 'Analisar trecho', revise: 'Revisar seleção', suggest: 'Sugerir texto' },
+    examples: {
+      analyze: 'Onde a narração perde o ritmo? Use exemplos do trecho.',
+      revise: 'Deixe a ação mais clara e preserve a voz da narradora.',
+      suggest: 'Continue a cena em duas frases no passado.',
+    },
+    selectionHint:
+      'Para revisar, selecione uma passagem no editor e inclua a seleção inteira nas fontes.',
+    prompt: 'Seu pedido',
+    previous: 'Enviar também o último pedido e a resposta acima, sem os anexos anteriores',
+    outgoing_one: 'Conferir a fonte do pedido',
+    outgoing_other: 'Conferir as {{count}} fontes do pedido',
+    external:
+      'O pedido e as fontes revisadas serão enviados à nuvem. O histórico fica neste projeto.',
+    externalPrevious:
+      'O pedido, as fontes revisadas e a última troca serão enviados à nuvem. As demais mensagens ficam neste projeto.',
+    send: 'Enviar ao Gemini',
+    wait: 'Recebendo a resposta…',
+    cancel: 'Cancelar resposta',
+    receipt_one: '1 fonte enviada e dados da resposta',
+    receipt_other: '{{count}} fontes enviadas e dados da resposta',
+    includedPrevious: 'O pedido incluiu a troca anterior.',
+    earlier_one: 'Ver a troca anterior',
+    earlier_other: 'Ver {{count}} trocas anteriores',
+    diff: 'Comparar antes de inserir',
+    removal: 'Remover',
+    addition: 'Adicionar',
+    compareHint: 'O texto riscado sai. O sublinhado entra.',
+    promptHint: 'Até 600 caracteres.',
+    lastSent: 'Conferir a troca que será reenviada',
+    replace: 'Substituir seleção',
+    insert: 'Inserir sugestão',
+    changed:
+      'Não foi possível confirmar o texto original. Reabra o painel e revise a seleção novamente.',
+    identical: 'A proposta é idêntica à seleção.',
+    manual:
+      'Para preservar a estrutura, os comentários e a formatação, copie o trecho que quiser aproveitar.',
+    delete: 'Apagar conversa',
+    deleting: 'Apagando…',
+    deleteTitle: 'Apagar esta conversa?',
+    deleteHint:
+      'Os pedidos, respostas e cópias das fontes desta conversa serão apagados do projeto. Os backups anteriores ainda podem conter esses dados. O manuscrito será preservado.',
+  },
   aiContext: {
     title: 'Fontes da IA',
-    description: 'Revise os trechos neste computador. Nada é enviado ao Gemini nesta etapa.',
+    description:
+      'Reúna e confira os trechos localmente. Só o botão “Enviar ao Gemini” envia conteúdo para a nuvem.',
     scope: 'Onde procurar',
     current: 'Texto atual',
     selected: 'Trecho selecionado',
@@ -2175,6 +2230,10 @@ export const ptBR = {
     AI_MODEL:
       'O Gemini Flash Lite não está disponível na rota escolhida. Confira os modelos ativos no FreeLLMAPI.',
     AI_CANCELLED: 'Operação cancelada.',
+    AI_REVIEW_CHANGED:
+      'A prévia mudou ou expirou. Volte às fontes, reúna os trechos e revise-os novamente.',
+    AI_BUDGET: 'O pedido excede a janela de contexto. Reduza as fontes ou retire a troca anterior.',
+    AI_DISABLED: 'Teste e ative o Gemini Flash Lite antes de enviar.',
     AI_BUSY: 'Já existe uma operação de IA em andamento. Aguarde ou cancele a operação anterior.',
   },
 } as const;

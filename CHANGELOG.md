@@ -8,6 +8,10 @@ Mudanças visíveis de cada versão. O formato segue o
 
 ### Adicionado
 
+- Assistente de escrita com Gemini Flash Lite pelo FreeLLMAPI Desktop. A revisão local
+  das fontes antecede o envio. As propostas mostram as alterações antes da inserção.
+  As conversas acompanham o projeto e os backups (migração 0022).
+
 - Aplicativo de desktop Enredo, com janela principal, navegação lateral e as telas Início e
   Configurações.
 - Tema escuro (padrão) e tema claro. A escolha fica salva e é aplicada antes de a janela aparecer.

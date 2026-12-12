@@ -1,26 +1,45 @@
 # Arquitetura
 
 Este documento descreve a arquitetura **efetivamente implementada**. O que ainda é plano está em
-[ROADMAP.md](ROADMAP.md) e [DECISIONS.md](DECISIONS.md). Atualização da etapa 4.1.
+[ROADMAP.md](ROADMAP.md) e [DECISIONS.md](DECISIONS.md). Atualização da etapa 4.3.
 
 ## Conexão com o FreeLLMAPI Desktop
 
 O contrato `AIProvider` fica em `author-core/domain/ai`. O adaptador Rust em
 `infrastructure/freellmapi` usa apenas `http://127.0.0.1:31415/v1`, sem proxy nem
-redirecionamentos. O gateway local pode encaminhar a frase de teste a um provedor
+redirecionamentos. O gateway local pode encaminhar o teste e os pedidos de escrita a um provedor
 externo. O Enredo pede um ID específico e mostra a rota informada pelo gateway.
 Não há conexão automática ao abrir as configurações.
 
 O Tauri entrega os trechos à janela principal por um canal IPC. Uma operação por vez
 evita que duas ativações concorrentes misturem a credencial e o estado da conexão.
-Cancelar, sair da tela ou trocar de projeto encerra a leitura. Apenas a frase fixa do
-teste está disponível na 4.1. A interface continua sem acesso direto à rede.
+Cancelar, sair da tela ou trocar de projeto encerra a leitura. O teste continua a usar uma frase
+fixa. A interface continua sem acesso direto à rede.
 
 O banco do aplicativo guarda o estado e os metadados do último teste em
 `app_settings`, na chave `ai.freellmapi`. A chave unificada fica no Gerenciador
 de Credenciais do Windows. O comando informa apenas se ela está presente.
 O teste de ponta a ponta usa outra entrada no cofre e uma porta temporária
 na compilação de depuração, exclusiva para a chave fictícia.
+
+## Assistência à escrita
+
+A prévia local e o envio usam a mesma leitura de `ProjectSearch`. O núcleo calcula
+`reviewId` sobre a sessão aberta, o escopo e a lista ordenada de fontes. No envio, o
+Rust refaz a consulta e compara o identificador. Uma mudança exige outra revisão.
+O painel pode pedir o último turno pelo ID. O núcleo confirma que ainda é o mais recente
+na conversa escolhida e inclui só o pedido e a resposta dessa troca.
+
+`domain/ai_writing` separa as instruções de sistema do JSON com a tarefa, o pedido,
+os trechos e o histórico autorizado. O adaptador faz o streaming sem manter uma
+transação SQLite aberta. Só depois do fim válido o núcleo confere novamente a sessão
+e grava a troca em uma transação no `project.db`. A leitura e a exclusão de conversas
+são locais. Nenhum comando de IA tem permissão para editar o manuscrito.
+
+A janela compara palavras, espaços e pontuação com `diffWordsWithSpace`. Em mudanças
+extensas, mostra a substituição integral. A aprovação compara a revisão do banco,
+o documento e o intervalo capturado. Entra texto literal em uma transação do ProseMirror,
+com desfazer e salvamento normal. Uma resposta antiga não recebe acesso ao editor atual.
 
 ## Visão geral
 

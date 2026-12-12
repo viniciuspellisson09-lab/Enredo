@@ -5,7 +5,7 @@ use sha2::{Digest, Sha256};
 use crate::domain::project_search::{QUERY_MAX_CHARS, SearchHit, SearchKind};
 use crate::error::{CoreError, CoreResult};
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 #[cfg_attr(feature = "ts-export", derive(ts_rs::TS))]
 pub struct ContextRequest {
@@ -42,7 +42,7 @@ impl ContextRequest {
     }
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 #[cfg_attr(feature = "ts-export", derive(ts_rs::TS))]
 pub enum SourceReason {
@@ -53,7 +53,7 @@ pub enum SourceReason {
     Search,
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 #[cfg_attr(feature = "ts-export", derive(ts_rs::TS))]
 pub struct ContextSource {
@@ -70,6 +70,7 @@ pub struct ContextSource {
 #[serde(rename_all = "camelCase")]
 #[cfg_attr(feature = "ts-export", derive(ts_rs::TS))]
 pub struct ContextReview {
+    pub review_id: String,
     pub sources: Vec<ContextSource>,
     pub tokens: u32,
     pub limited: bool,

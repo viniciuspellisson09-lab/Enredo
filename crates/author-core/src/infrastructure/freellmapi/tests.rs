@@ -1,5 +1,4 @@
 use super::*;
-use crate::domain::ai::TEST_PROMPT;
 use std::{
     io::{Read, Write},
     net::TcpListener,
@@ -9,7 +8,11 @@ use std::{
 const ID: &str = "gemini-flash-lite-latest";
 const KEY: &str = "freellmapi-ficticia";
 
-fn server(status: u16, headers: &str, body: &str) -> (FreeLlmApi, thread::JoinHandle<String>) {
+pub(crate) fn server(
+    status: u16,
+    headers: &str,
+    body: &str,
+) -> (FreeLlmApi, thread::JoinHandle<String>) {
     let listener = TcpListener::bind("127.0.0.1:0").unwrap();
     let mut api = FreeLlmApi::new(KEY.into()).unwrap();
     api.base = format!("http://{}/v1", listener.local_addr().unwrap());
@@ -89,7 +92,7 @@ async fn receives_text_metrics_and_actual_route() {
     );
     let mut output = Vec::new();
     let test = api
-        .stream(ID, TEST_PROMPT, |s| {
+        .stream(ID, Prompt::Test, |s| {
             output.push(s.to_owned());
             Ok(())
         })
@@ -144,7 +147,32 @@ async fn rejects_unfinished_empty_or_misdirected_streams() {
         ("", "data: {bad}\n\n", ErrorCode::AiResponse),
     ] {
         let (api, request) = server(200, headers, body);
-        assert_eq!(api.stream(ID, TEST_PROMPT, |_| Ok(())).await, Err(code));
+        assert_eq!(api.stream(ID, Prompt::Test, |_| Ok(())).await, Err(code));
         request.join().unwrap();
     }
+}
+
+#[tokio::test]
+async fn writing_uses_distinct_roles_and_the_calculated_output_budget() {
+    let (api, request) = server(
+        200,
+        "",
+        "data: {\"choices\":[{\"delta\":{\"content\":\"Olá\"}}]}\n\ndata: [DONE]\n\n",
+    );
+    let prompt = Prompt::Writing {
+        system: "Regras",
+        input: "Trechos",
+        max_tokens: 768,
+    };
+    api.stream(ID, prompt, |_| Ok(())).await.unwrap();
+    let request = request.join().unwrap();
+    let body: Value = serde_json::from_str(request.split_once("\r\n\r\n").unwrap().1).unwrap();
+    assert_eq!(body["max_tokens"], 768);
+    assert_eq!(
+        body["messages"],
+        json!([
+            {"role":"system","content":"Regras"},
+            {"role":"user","content":"Trechos"}
+        ])
+    );
 }

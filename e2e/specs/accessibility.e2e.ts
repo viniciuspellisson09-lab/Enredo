@@ -132,6 +132,9 @@ describe('acessibilidade', () => {
     await dialog().$('button=Reunir fontes').click();
     await dialog().$('blockquote').waitForDisplayed();
     await auditBothThemes('Fontes da IA');
+    await dialog().$('button=Assistente de escrita').click();
+    await dialog().$('button=Nova conversa').waitForDisplayed();
+    await auditBothThemes('Assistente de escrita');
     await browser.keys('Escape');
     await dialog().waitForExist({ reverse: true });
   });

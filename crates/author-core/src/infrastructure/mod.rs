@@ -1,5 +1,6 @@
 //! Implementações concretas: SQLite, arquivos e integrações.
 
+pub(crate) mod ai_store;
 pub mod arc_store;
 pub mod asset_store;
 pub mod backup_archive;

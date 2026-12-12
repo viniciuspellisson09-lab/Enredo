@@ -17,7 +17,7 @@ describe('Fontes da IA', () => {
   it('limita o pedido à seleção, invalida a prévia ao mudar o escopo e não chama o provedor', async () => {
     const review = vi
       .spyOn(commands, 'aiContextReview')
-      .mockResolvedValue({ sources: [], tokens: 0, limited: false });
+      .mockResolvedValue({ reviewId: 'review', sources: [], tokens: 0, limited: false });
     const app = start(true);
     const box = await screen.findByRole('textbox', { name: 'Texto de A estação' });
     const editor = (box as HTMLElement & { editor: Editor }).editor;
@@ -68,7 +68,7 @@ describe('Fontes da IA', () => {
       };
       const review = vi
         .spyOn(commands, 'aiContextReview')
-        .mockResolvedValue({ sources: [source], tokens: 36, limited: false });
+        .mockResolvedValue({ reviewId: 'review', sources: [source], tokens: 36, limited: false });
       const app = start();
       await app.user.click(await screen.findByRole('button', { name: 'Fontes da IA' }));
       const dialog = within(await screen.findByRole('dialog', { name: 'Fontes da IA' }));

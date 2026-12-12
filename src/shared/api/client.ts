@@ -7,6 +7,9 @@
 import { Channel, invoke } from '@tauri-apps/api/core';
 
 import type {
+  AiConversation,
+  AiTurn,
+  WritingRequest,
   AiPreferences,
   AssetDetails,
   AssetFields,
@@ -165,6 +168,23 @@ export const commands = {
     call<string[]>('ai_list_models', { requestId, key }),
   aiTest: (requestId: string, key: string | null, model: string, receive: (text: string) => void) =>
     call<AiPreferences>('ai_test', { requestId, key, model, onText: new Channel<string>(receive) }),
+  aiConversations: (projectId: string) => call<AiConversation[]>('ai_conversations', { projectId }),
+  aiHistory: (projectId: string, conversationId: string) =>
+    call<AiTurn[]>('ai_history', { projectId, conversationId }),
+  aiDeleteConversation: (projectId: string, conversationId: string) =>
+    call<null>('ai_delete_conversation', { projectId, conversationId }),
+  aiWrite: (
+    projectId: string,
+    requestId: string,
+    request: WritingRequest,
+    receive: (text: string) => void,
+  ) =>
+    call<AiTurn>('ai_write', {
+      projectId,
+      requestId,
+      request,
+      onText: new Channel<string>(receive),
+    }),
   aiCancel: (requestId: string) => call<null>('ai_cancel', { requestId }),
   aiDisable: () => call<AiPreferences>('ai_disable'),
   aiForgetKey: () => call<AiPreferences>('ai_forget_key'),

@@ -43,6 +43,7 @@ import { formatNumber } from '@/shared/lib/format';
 import { cn } from '@/shared/lib/utils';
 import { Button } from '@/shared/ui/button';
 
+import { captureWritingTarget } from './ai-target';
 import { showComments } from './comment-mark';
 import { CommentsPanel, type CommentDraft } from './CommentsPanel';
 import { useComments } from './comments-query';
@@ -493,10 +494,8 @@ export function DocumentEditor({
             document={{
               nodeId,
               saveNow: history.saveNow,
-              selection: () => {
-                const { from, to } = editor.state.selection;
-                return editor.state.doc.textBetween(from, to, '\n', '\n').trim() || null;
-              },
+              revision: history.revision,
+              capture: () => captureWritingTarget(editor, history),
             }}
           />
         </div>

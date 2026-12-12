@@ -1,10 +1,11 @@
-//! Única geração exposta na 4.1: teste sintético fixo, sem entrada de projeto.
+//! Teste sintético e assistência à escrita com o modelo ativado no Windows.
 use crate::error::{CommandError, CommandResult};
 use crate::state::AppState;
 use author_core::ErrorCode;
 use author_core::domain::ai::{
-    AIProvider, AiSettings, TEST_PROMPT, is_flash_lite, valid_test_answer,
+    AIProvider, AiSettings, Prompt, TEST_PROMPT, is_flash_lite, valid_test_answer,
 };
+use author_core::domain::ai_writing::{AiConversation, AiTurn, WritingRequest};
 use author_core::infrastructure::freellmapi::{DESKTOP_URL, FreeLlmApi};
 use serde::Serialize;
 use std::sync::Mutex;
@@ -121,13 +122,27 @@ mod vault {
 #[cfg(not(windows))]
 mod vault {
     use super::*;
+    // O WebDriver no Linux só simula a presença da chave sintética em memória.
+    #[cfg(debug_assertions)]
+    static TESTED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
     pub fn read(_: &AppHandle) -> CommandResult<Option<String>> {
+        #[cfg(debug_assertions)]
+        if e2e_port().is_some() && TESTED.load(std::sync::atomic::Ordering::Relaxed) {
+            return Ok(Some("freellmapi-enredo-e2e".into()));
+        }
         Ok(None)
     }
-    pub fn save(_: &AppHandle, _: &str) -> CommandResult<()> {
+    pub fn save(_: &AppHandle, _key: &str) -> CommandResult<()> {
+        #[cfg(debug_assertions)]
+        if e2e_port().is_some() && _key == "freellmapi-enredo-e2e" {
+            TESTED.store(true, std::sync::atomic::Ordering::Relaxed);
+            return Ok(());
+        }
         Err(failure(ErrorCode::AiCredential))
     }
     pub fn forget(_: &AppHandle) -> CommandResult<()> {
+        #[cfg(debug_assertions)]
+        TESTED.store(false, std::sync::atomic::Ordering::Relaxed);
         Ok(())
     }
 }
@@ -200,7 +215,7 @@ pub async fn ai_test(
     }
     let mut answer = String::new();
     let result = op
-        .run(api.stream(&model, TEST_PROMPT, |part| {
+        .run(api.stream(&model, Prompt::Test, |part| {
             answer.push_str(part);
             on_text
                 .send(part.to_owned())
@@ -222,6 +237,78 @@ pub async fn ai_test(
     }
     service.set_ai(&settings).await?;
     Ok(preferences(settings, true))
+}
+
+#[tauri::command]
+pub async fn ai_conversations(
+    state: State<'_, AppState>,
+    project_id: String,
+) -> CommandResult<Vec<AiConversation>> {
+    state
+        .core()?
+        .library()
+        .ai_conversations(&project_id)
+        .await
+        .map_err(|e| failure(e.code()))
+}
+
+#[tauri::command]
+pub async fn ai_history(
+    state: State<'_, AppState>,
+    project_id: String,
+    conversation_id: String,
+) -> CommandResult<Vec<AiTurn>> {
+    state
+        .core()?
+        .library()
+        .ai_history(&project_id, &conversation_id)
+        .await
+        .map_err(|e| failure(e.code()))
+}
+
+#[tauri::command]
+pub async fn ai_delete_conversation(
+    state: State<'_, AppState>,
+    project_id: String,
+    conversation_id: String,
+) -> CommandResult<()> {
+    let _op = state.ai.begin(String::new())?;
+    state
+        .core()?
+        .library()
+        .ai_delete_conversation(&project_id, &conversation_id)
+        .await
+        .map_err(|e| failure(e.code()))
+}
+
+#[tauri::command]
+pub async fn ai_write(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    project_id: String,
+    request_id: String,
+    request: WritingRequest,
+    on_text: Channel<String>,
+) -> CommandResult<AiTurn> {
+    let op = state.ai.begin(request_id)?;
+    let core = state.core()?;
+    let settings = core.settings().ai().await?;
+    if !settings.enabled {
+        return Err(failure(ErrorCode::AiDisabled));
+    }
+    let api = provider(&app, None)?;
+    op.run(
+        core.library()
+            .ai_write(&project_id, &settings, request, &api, |part| {
+                if op.token.is_cancelled() {
+                    return Err(ErrorCode::AiCancelled);
+                }
+                on_text
+                    .send(part.to_owned())
+                    .map_err(|_| ErrorCode::AiCancelled)
+            }),
+    )
+    .await
 }
 
 #[tauri::command]

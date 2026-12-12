@@ -47,6 +47,7 @@ pub struct ReconcileReport {
 }
 
 struct OpenProject {
+    review_session: String,
     id: String,
     database: Arc<Database>,
     /// Pasta do projeto.
@@ -356,6 +357,7 @@ impl Library {
         let previous_session = start_session(&entry.id, &database).await;
         backup::remove_stale_snapshots(&project_dir);
         *open = Some(OpenProject {
+            review_session: new_id(),
             id: entry.id.clone(),
             database: Arc::clone(&database),
             dir: project_dir,
@@ -451,35 +453,6 @@ impl Library {
     /// Identificador do projeto em uso.
     pub async fn open_project_id(&self) -> Option<String> {
         self.open.lock().await.as_ref().map(|open| open.id.clone())
-    }
-
-    /// O pedido de fontes só vale para a sessão que já está aberta.
-    pub async fn ai_context(
-        &self,
-        id: &str,
-        request: &crate::domain::ai_context::ContextRequest,
-    ) -> CoreResult<crate::domain::ai_context::ContextReview> {
-        let database = self
-            .open
-            .lock()
-            .await
-            .as_ref()
-            .filter(|project| project.id == id)
-            .map(|project| Arc::clone(&project.database))
-            .ok_or_else(|| CoreError::not_found("project", id))?;
-        let review = ProjectSearch::new(Arc::clone(&database))
-            .context(request)
-            .await?;
-        if !self
-            .open
-            .lock()
-            .await
-            .as_ref()
-            .is_some_and(|project| Arc::ptr_eq(&project.database, &database))
-        {
-            return Err(CoreError::not_found("project", id));
-        }
-        Ok(review)
     }
 
     /// Tira do catálogo um projeto cuja pasta não existe mais. Não apaga
@@ -738,6 +711,7 @@ fn discard_new_project_dir(project_dir: &Path) {
     }
 }
 
+mod ai;
 mod backup;
 mod covers;
 

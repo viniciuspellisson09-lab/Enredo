@@ -47,6 +47,9 @@ importers:
       d3-force:
         specifier: 3.0.1
         version: 3.0.1
+      diff:
+        specifier: 8.0.4
+        version: 8.0.4
       i18next:
         specifier: ^27.2.11
         version: 27.2.11(typescript@6.0.3)

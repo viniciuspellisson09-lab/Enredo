@@ -32,6 +32,15 @@ pub struct AiTest {
     pub remaining_tokens: Option<u32>,
 }
 
+pub enum Prompt<'a> {
+    Test,
+    Writing {
+        system: &'static str,
+        input: &'a str,
+        max_tokens: u32,
+    },
+}
+
 pub trait AIProvider: Send + Sync {
     fn models(&self) -> impl Future<Output = Result<Vec<String>, ErrorCode>> + Send;
     /// Descartar o futuro interrompe a leitura. O consumidor pode também
@@ -39,7 +48,7 @@ pub trait AIProvider: Send + Sync {
     fn stream(
         &self,
         model: &str,
-        prompt: &str,
+        prompt: Prompt<'_>,
         on_text: impl FnMut(&str) -> Result<(), ErrorCode> + Send,
     ) -> impl Future<Output = Result<AiTest, ErrorCode>> + Send;
 }

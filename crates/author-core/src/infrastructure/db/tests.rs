@@ -1661,3 +1661,60 @@ async fn project_from_step_3_6_keeps_index_and_pending_changes_and_adds_plot() {
     let report = reopened.integrity_check().await.unwrap();
     assert!(report.is_ok(), "{report:?}");
 }
+
+#[tokio::test]
+async fn step_4_2_projects_keep_their_content_and_back_up_changes_to_conversations() {
+    let dir = TempDir::new().unwrap();
+    let path = dir.path().join("project.db");
+    let mut migrations = PROJECT_STEP_3_6.to_vec();
+    migrations.extend([
+        (
+            "0020_timeline_checks.sql",
+            include_str!("../../../migrations/project/0020_timeline_checks.sql"),
+        ),
+        (
+            "0021_plot_search.sql",
+            include_str!("../../../migrations/project/0021_plot_search.sql"),
+        ),
+    ]);
+    let before = migrator_from(&dir.path().join("step-4-2"), &migrations).await;
+    let old = Database::open_with_migrator(&path, &before).await.unwrap();
+    sqlx::query(
+        "INSERT INTO plot_threads (id,name,kind,tone,position,created_at,updated_at)
+                 VALUES ('t','A herança','main',0,0,'x','x')",
+    )
+    .execute(old.pool())
+    .await
+    .unwrap();
+    sqlx::query("UPDATE project_changes SET backed_up = counter")
+        .execute(old.pool())
+        .await
+        .unwrap();
+    assert!(!table_exists(&old, "ai_turns").await);
+    old.close().await;
+    let db = Database::open(&path, DatabaseKind::Project).await.unwrap();
+    assert_eq!(backups_in(dir.path()).len(), 1);
+    let name: String = sqlx::query_scalar("SELECT name FROM plot_threads WHERE id='t'")
+        .fetch_one(db.pool())
+        .await
+        .unwrap();
+    assert_eq!(name, "A herança");
+    for statement in [
+        "INSERT INTO ai_conversations VALUES ('c','Cena','x')",
+        "INSERT INTO ai_turns(id,conversation_id,payload) VALUES ('t','c','{}')",
+        "DELETE FROM ai_conversations WHERE id='c'",
+    ] {
+        sqlx::query(statement).execute(db.pool()).await.unwrap();
+    }
+    let remaining: i64 = sqlx::query_scalar("SELECT count(*) FROM ai_turns")
+        .fetch_one(db.pool())
+        .await
+        .unwrap();
+    assert_eq!(remaining, 0);
+    let pending: i64 = sqlx::query_scalar("SELECT counter - backed_up FROM project_changes")
+        .fetch_one(db.pool())
+        .await
+        .unwrap();
+    assert_eq!(pending, 2);
+    assert!(db.integrity_check().await.unwrap().is_ok());
+}

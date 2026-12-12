@@ -5,6 +5,8 @@ export const queryKeys = {
   bootstrap: ['app', 'bootstrap'],
   appearance: ['settings', 'appearance'],
   ai: ['settings', 'ai'],
+  aiConversations: (projectId: string) => ['ai-conversations', projectId] as const,
+  aiHistory: (projectId: string, id: string) => ['ai-history', projectId, id] as const,
   backupSettings: ['settings', 'backup'],
   diagnostics: ['diagnostics'],
   library: ['library'],

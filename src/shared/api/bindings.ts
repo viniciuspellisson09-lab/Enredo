@@ -12,7 +12,7 @@ export type AiPreferences = { settings: AiSettings, hasKey: boolean, endpoint: s
 
 export type AppearanceSettings = { theme: Theme, };
 
-export type ErrorCode = "AI_AUTHENTICATION" | "AI_CREDENTIAL" | "AI_UNAVAILABLE" | "AI_TIMEOUT" | "AI_QUOTA" | "AI_RESPONSE" | "AI_MODEL" | "AI_CANCELLED" | "AI_BUSY" | "VALIDATION" | "NOT_FOUND" | "CONFLICT" | "DATABASE_CORRUPTED" | "DATABASE_NEWER_THAN_APP" | "MIGRATION_FAILED" | "DATABASE" | "IO" | "STORED_DATA_INVALID" | "INVALID_BACKUP" | "INTERNAL";
+export type ErrorCode = "AI_AUTHENTICATION" | "AI_CREDENTIAL" | "AI_UNAVAILABLE" | "AI_TIMEOUT" | "AI_QUOTA" | "AI_RESPONSE" | "AI_MODEL" | "AI_CANCELLED" | "AI_BUSY" | "AI_REVIEW_CHANGED" | "AI_BUDGET" | "AI_DISABLED" | "VALIDATION" | "NOT_FOUND" | "CONFLICT" | "DATABASE_CORRUPTED" | "DATABASE_NEWER_THAN_APP" | "MIGRATION_FAILED" | "DATABASE" | "IO" | "STORED_DATA_INVALID" | "INVALID_BACKUP" | "INTERNAL";
 
 export type CommandError = { code: ErrorCode, message: string, };
 
@@ -855,7 +855,15 @@ export type ContextRequest = { nodeId: string | null, selection: string | null, 
 
 export type ContextSource = { key: string, version: string, reason: SourceReason, hit: SearchHit, excerpt: string, truncated: boolean, tokens: number, };
 
-export type ContextReview = { sources: Array<ContextSource>, tokens: number, limited: boolean, };
+export type ContextReview = { reviewId: string, sources: Array<ContextSource>, tokens: number, limited: boolean, };
+
+export type WritingMode = "analyze" | "revise" | "suggest";
+
+export type WritingRequest = { model: string, context: ContextRequest, reviewId: string, conversationId: string | null, previousTurnId: string | null, mode: WritingMode, instruction: string, };
+
+export type AiConversation = { id: string, title: string, updatedAt: string, };
+
+export type AiTurn = { id: string, conversationId: string, previousTurnId: string | null, createdAt: string, mode: WritingMode, instruction: string, answer: string, sources: Array<ContextSource>, metrics: AiTest, };
 
 export type SceneCast = { nodeId: string, linked: Array<EntitySummary>, 
 /**

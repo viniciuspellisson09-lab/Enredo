@@ -1,6 +1,6 @@
 //! FreeLLMAPI Desktop. O destino nunca vem da janela.
 use crate::ErrorCode;
-use crate::domain::ai::{AIProvider, AiTest, is_flash_lite};
+use crate::domain::ai::{AIProvider, AiTest, Prompt, TEST_PROMPT, is_flash_lite};
 use reqwest::{Client, Response, redirect::Policy};
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -124,12 +124,23 @@ impl AIProvider for FreeLlmApi {
     async fn stream(
         &self,
         model: &str,
-        prompt: &str,
+        prompt: Prompt<'_>,
         mut on_text: impl FnMut(&str) -> Result<(), ErrorCode> + Send,
     ) -> Result<AiTest, ErrorCode> {
         if !is_flash_lite(model) {
             return Err(ErrorCode::AiModel);
         }
+        let (messages, max_tokens) = match prompt {
+            Prompt::Test => (json!([{"role":"user","content":TEST_PROMPT}]), 128),
+            Prompt::Writing {
+                system,
+                input,
+                max_tokens,
+            } => (
+                json!([{"role":"system","content":system},{"role":"user","content":input}]),
+                max_tokens,
+            ),
+        };
         let start = Instant::now();
         let elapsed = || start.elapsed().as_millis() as u32;
         let mut response = check(
@@ -137,8 +148,8 @@ impl AIProvider for FreeLlmApi {
                 .post(format!("{}/chat/completions", self.base))
                 .bearer_auth(&self.key)
                 .json(&json!({
-                    "model":model,"stream":true,"max_tokens":128,
-                    "messages":[{"role":"user","content":prompt}]
+                    "model":model,"stream":true,"max_tokens":max_tokens,
+                    "messages":messages
                 }))
                 .send()
                 .await
@@ -235,3 +246,6 @@ fn event(line: &[u8]) -> Result<Event, ErrorCode> {
 
 #[cfg(test)]
 mod tests;
+
+#[cfg(test)]
+pub(crate) use tests::server as mock_server;

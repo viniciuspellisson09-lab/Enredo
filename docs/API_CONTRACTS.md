@@ -1,6 +1,6 @@
 # Contratos entre a interface e o núcleo
 
-Descreve os comandos **implementados** até a etapa 4.2.
+Descreve os comandos **implementados** até a etapa 4.3.
 
 ## Como o contrato é mantido
 
@@ -768,3 +768,31 @@ A sessão do projeto deve estar aberta e continuar a mesma até o fim da consult
 - Cada fonte contém uma chave de tipo e ID, uma versão SHA-256 do conteúdo considerado,
   o motivo da inclusão, a origem navegável, o trecho e o consumo estimado. A numeração
   F1, F2 e seguintes é local a cada prévia. A revisão não invoca o provedor.
+
+## Conversas e assistência à escrita · 4.3
+
+| Comando                  | Argumentos                                    | Retorno                                                        |
+| ------------------------ | --------------------------------------------- | -------------------------------------------------------------- |
+| `ai_conversations`       | `projectId`                                   | `AiConversation[]` da mais recente à mais antiga               |
+| `ai_history`             | `projectId`, `conversationId`                 | `AiTurn[]` na ordem em que as respostas foram concluídas       |
+| `ai_write`               | `projectId`, `requestId`, `request`, `onText` | Canal de texto incremental e um `AiTurn` após gravação         |
+| `ai_delete_conversation` | `projectId`, `conversationId`                 | Sem conteúdo. Apaga a conversa e seus turnos no projeto aberto |
+
+`WritingRequest` contém o `model` exibido, o `context` da prévia e o `reviewId` devolvido
+por `ai_context_review`. O destino e a chave vêm da configuração local. O núcleo exige o
+modelo ativado, a mesma sessão, escopo e fontes, na mesma ordem, com os mesmos trechos e
+versões. Só há envio com ao menos uma fonte. `mode` aceita `analyze`, `revise` (seleção
+completa) e `suggest`. `instruction` contém de 1 a 600 caracteres.
+
+`conversationId: null` cria a conversa junto com a primeira resposta completa.
+Em uma conversa existente, `previousTurnId: null` omite o histórico. Outro valor deve
+identificar a última troca desta conversa. Apenas o texto do último pedido e resposta
+pode ser reenviado. A numeração `[F1]` recomeça por turno. Só números válidos abrem
+as respectivas origens da lista enviada. Isso não verifica a veracidade da afirmação.
+
+O núcleo estima o tamanho do JSON e das instruções a três bytes por token, reserva
+64 tokens para o protocolo e destina entre 256 e 1.024 à resposta, dentro de 4.096.
+`AI_BUDGET` exige reduzir o pedido. `AI_REVIEW_CHANGED` exige nova prévia ou atualização
+da conversa. `AI_DISABLED` sinaliza a conexão desativada. O cancelamento usa
+`ai_cancel(requestId)`. Respostas parciais, vazias ou interrompidas não criam turnos.
+As preferências e o cofre são dispensáveis para consultar ou apagar o histórico.

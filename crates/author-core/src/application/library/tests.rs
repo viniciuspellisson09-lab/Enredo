@@ -968,6 +968,7 @@ async fn a_duplicate_of_a_project_in_use_starts_without_its_session() {
     );
 }
 
+mod ai;
 mod backup;
 mod covers;
 

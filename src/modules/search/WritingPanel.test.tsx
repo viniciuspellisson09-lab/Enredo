@@ -1,0 +1,265 @@
+import { act, screen, waitFor, within } from '@testing-library/react';
+import type { Editor } from '@tiptap/react';
+import { describe, expect, it, vi } from 'vitest';
+
+import { AppError, commands, type AiTurn, type ContextSource } from '@/shared/api';
+import { projectFixture, renderApp } from '@/test/app';
+import { maresBook } from '@/test/manuscript-fixtures';
+
+const project = projectFixture();
+const metrics = {
+  model: 'gemini-flash-lite-latest',
+  route: 'google/gemini-3.1-flash-lite',
+  firstTextMs: 12,
+  elapsedMs: 32,
+  remainingTokens: 980,
+};
+const source: ContextSource = {
+  key: 'node:estacao',
+  reason: 'selection',
+  version: 'abc',
+  tokens: 33,
+  excerpt: 'Nena',
+  truncated: false,
+  hit: {
+    kind: 'node',
+    title: 'A estação',
+    context: 'Marés',
+    snippet: [],
+    target: { kind: 'node', bookId: 'livro-mares', nodeId: 'estacao', nodeKind: 'chapter' },
+  },
+};
+const original = 'Nena chegou ao cais.';
+const saved: AiTurn = {
+  id: 't1',
+  conversationId: 'c1',
+  previousTurnId: null,
+  mode: 'analyze',
+  createdAt: '2026-12-12T17:00:00Z',
+  instruction: 'Quem chegou?',
+  answer: 'Nena [F1]. Sem apoio [F32].',
+  sources: [source],
+  metrics,
+};
+
+async function open({ select = true, history = false, disabled = false, truncated = false } = {}) {
+  const turns: AiTurn[] = history ? [saved] : [];
+  vi.spyOn(commands, 'aiConversations').mockImplementation(() =>
+    Promise.resolve(
+      turns.length ? [{ id: 'c1', title: saved.instruction, updatedAt: saved.createdAt }] : [],
+    ),
+  );
+  vi.spyOn(commands, 'aiHistory').mockImplementation(() => Promise.resolve([...turns]));
+  const erase = vi.spyOn(commands, 'aiDeleteConversation').mockImplementation(() => {
+    turns.length = 0;
+    return Promise.resolve(null);
+  });
+  const write = vi.spyOn(commands, 'aiWrite').mockImplementation((_id, _req, request, receive) => {
+    const turn = {
+      ...saved,
+      id: 't' + String(turns.length + 1),
+      mode: request.mode,
+      instruction: request.instruction,
+      answer:
+        request.mode === 'revise'
+          ? 'Inês'
+          : request.mode === 'suggest'
+            ? 'olhou o <mar>.\nDepois voltou.'
+            : saved.answer,
+    };
+    turns.push(turn);
+    receive(turn.answer);
+    return Promise.resolve(turn);
+  });
+  vi.spyOn(commands, 'aiContextReview').mockResolvedValue({
+    reviewId: 'proof',
+    sources: [
+      {
+        ...source,
+        truncated,
+        ...(select ? {} : { reason: 'current' as const, excerpt: original }),
+      },
+    ],
+    tokens: 33,
+    limited: false,
+  });
+  const app = renderApp({
+    path: '/projects/' + project.id + '/books/livro-mares/write/estacao',
+    core: {
+      projects: [project],
+      books: [maresBook({ estacao: original })],
+      ai: () => ({
+        hasKey: true,
+        settings: { enabled: !disabled, lastTest: metrics },
+        endpoint: 'http://127.0.0.1:31415/v1',
+        prompt: 'Lume',
+      }),
+    },
+  });
+  const box = await screen.findByRole('textbox', { name: 'Texto de A estação' });
+  const editor = (box as HTMLElement & { editor: Editor }).editor;
+  act(() => {
+    editor.commands.setTextSelection({ from: select ? 1 : 5, to: 5 });
+  });
+  const trigger = screen.getByRole('button', { name: 'Fontes da IA' });
+  await app.user.click(trigger);
+  const panel = within(await screen.findByRole('dialog', { name: 'Fontes da IA' }));
+  if (!history) await app.user.click(panel.getByRole('button', { name: 'Reunir fontes' }));
+  await app.user.click(
+    await panel.findByRole('button', {
+      name: history ? 'Conversas do projeto' : 'Assistente de escrita',
+    }),
+  );
+  const send = async (mode: string) => {
+    await app.user.selectOptions(await panel.findByLabelText('O que fazer'), mode);
+    await app.user.type(panel.getByLabelText('Seu pedido'), 'Use a voz de Nena.');
+    await app.user.click(panel.getByRole('button', { name: 'Enviar ao Gemini' }));
+  };
+  return { app, panel, write, editor, erase, send, trigger };
+}
+
+describe('Assistente de escrita', () => {
+  it('exige aprovação da comparação, troca só a seleção e permite desfazer', async () => {
+    const { app, panel, editor, write, send } = await open();
+    expect(await panel.findByText(/enviados à nuvem/)).toBeVisible();
+    expect(write).not.toHaveBeenCalled();
+    await send('revise');
+    const diff = await panel.findByRole('region', { name: 'Comparar antes de inserir' });
+    expect(diff.querySelector('del')).toHaveTextContent('Nena');
+    expect(diff.querySelector('ins')).toHaveTextContent('Inês');
+    expect(editor.getText()).toBe(original);
+    expect(write.mock.calls[0]?.[0]).toBe(project.id);
+    expect(write.mock.calls[0]?.[2]).toMatchObject({
+      mode: 'revise',
+      model: metrics.model,
+      reviewId: 'proof',
+      conversationId: null,
+      previousTurnId: null,
+      context: { selection: 'Nena', kinds: [] },
+    });
+    expect(write.mock.calls[0]?.[2]).not.toHaveProperty('sources');
+    await app.user.click(panel.getByRole('button', { name: 'Substituir seleção' }));
+    await waitFor(() => {
+      expect(editor.getText()).toBe('Inês chegou ao cais.');
+    });
+    act(() => {
+      editor.commands.undo();
+    });
+    expect(editor.getText()).toBe(original);
+  });
+  it('insere prosa literal no cursor sem interpretar HTML e preserva o restante', async () => {
+    const { app, panel, editor, send } = await open({ select: false });
+    expect(await panel.findByRole('option', { name: 'Revisar seleção' })).toBeDisabled();
+    await send('suggest');
+    const insert = await panel.findByRole('button', { name: 'Inserir sugestão' });
+    expect(editor.getText()).toBe(original);
+    await app.user.click(insert);
+    await waitFor(() => {
+      expect(editor.getText({ blockSeparator: '\n' })).toBe(
+        'Nena olhou o <mar>.\nDepois voltou. chegou ao cais.',
+      );
+    });
+  });
+  it('recusa uma proposta se a revisão no disco mudou', async () => {
+    const { app, panel, editor, send } = await open();
+    await send('revise');
+    const button = await panel.findByRole('button', { name: 'Substituir seleção' });
+    const document = app.manuscript.getDocument('estacao');
+    app.manuscript.saveDocument('estacao', document.revision, document.content);
+    await app.user.click(button);
+    expect(await panel.findByRole('alert')).toHaveTextContent('confirmar o texto original');
+    expect(editor.getText()).toBe(original);
+  });
+  it('reenvia só a última troca quando marcada e limita links às fontes confirmadas', async () => {
+    const { app, panel, write, send } = await open();
+    await send('analyze');
+    expect(await panel.findByRole('button', { name: 'Abrir F1 A estação' })).toBeVisible();
+    expect(panel.queryByRole('button', { name: /F32/ })).toBeNull();
+    const previous = panel.getByLabelText(/Enviar também/);
+    expect(previous).not.toBeChecked();
+    await app.user.click(previous);
+    await send('analyze');
+    expect(write.mock.calls[1]?.[2]).toMatchObject({ conversationId: 'c1', previousTurnId: 't1' });
+    expect(await panel.findByText('Ver a troca anterior')).toBeVisible();
+    expect(panel.getByLabelText(/Enviar também/)).not.toBeChecked();
+  });
+  it('lê e apaga o histórico pelo teclado com a IA desligada e avisa sobre backups', async () => {
+    const { app, panel, erase, write, trigger } = await open({ history: true, disabled: true });
+    const item = await panel.findByRole('button', { name: /Quem chegou/ });
+    item.focus();
+    await app.user.keyboard('{Enter}');
+    expect(await panel.findByText(/Sem apoio/)).toBeVisible();
+    const remove = panel.getByRole('button', { name: 'Apagar conversa' });
+    remove.focus();
+    await app.user.keyboard('{Enter}');
+    const confirm = within(await screen.findByRole('dialog', { name: 'Apagar esta conversa?' }));
+    expect(confirm.getByText(/backups anteriores/)).toBeVisible();
+    expect(erase).not.toHaveBeenCalled();
+    await app.user.click(confirm.getByRole('button', { name: 'Apagar conversa' }));
+    await waitFor(() => {
+      expect(erase).toHaveBeenCalledWith(project.id, 'c1');
+    });
+    expect(await panel.findByText(/após a primeira resposta/)).toBeVisible();
+    expect(write).not.toHaveBeenCalled();
+    await app.user.keyboard('{Escape}');
+    await waitFor(() => {
+      expect(trigger).toHaveFocus();
+    });
+  });
+  it('cancela o fluxo por ID e descarta a resposta incompleta', async () => {
+    const { app, panel, write, send, editor } = await open({ truncated: true });
+    expect(await panel.findByRole('option', { name: 'Revisar seleção' })).toBeDisabled();
+    let reject: (error: AppError) => void;
+    write.mockImplementation(
+      (_id, _req, _request, receive) =>
+        new Promise((_resolve, fail) => {
+          reject = fail;
+          receive('Rascunho incompleto');
+        }),
+    );
+    const cancel = vi.spyOn(commands, 'aiCancel').mockImplementation(() => {
+      reject(new AppError('AI_CANCELLED', 'cancelled'));
+      return Promise.resolve(null);
+    });
+    await send('suggest');
+    expect(await panel.findByText('Rascunho incompleto')).toBeVisible();
+    await app.user.click(panel.getByRole('button', { name: 'Cancelar resposta' }));
+    expect(await panel.findByRole('alert')).toHaveTextContent('Operação cancelada');
+    expect(cancel).toHaveBeenCalledWith(write.mock.calls[0]?.[1]);
+    expect(panel.queryByText('Rascunho incompleto')).toBeNull();
+    expect(editor.getText()).toBe(original);
+  });
+  it('Esc cancela a solicitação ativa e ignora uma resposta atrasada', async () => {
+    const { app, panel, write, send, editor, trigger } = await open();
+    let finish: () => void;
+    write.mockImplementation(
+      (_project, _id, _request, receive) =>
+        new Promise((resolve) => {
+          receive('Começo da resposta');
+          finish = () => {
+            resolve(saved);
+          };
+        }),
+    );
+    const cancel = vi.spyOn(commands, 'aiCancel').mockImplementation(() => {
+      finish();
+      return Promise.resolve(null);
+    });
+    await send('revise');
+    expect(await panel.findByRole('button', { name: 'Cancelar resposta' })).toHaveFocus();
+    await app.user.keyboard('{Escape}');
+    await waitFor(() => {
+      expect(trigger).toHaveFocus();
+    });
+    expect(cancel).toHaveBeenCalledWith(write.mock.calls[0]?.[1]);
+    expect(editor.getText()).toBe(original);
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('não permite envio com a IA desativada', async () => {
+    const { panel, write } = await open({ disabled: true });
+    expect(await panel.findByText(/teste e ative/)).toBeVisible();
+    expect(panel.queryByRole('button', { name: 'Enviar ao Gemini' })).toBeNull();
+    expect(write).not.toHaveBeenCalled();
+  });
+});

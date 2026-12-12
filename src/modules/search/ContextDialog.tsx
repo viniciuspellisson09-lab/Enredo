@@ -9,12 +9,28 @@ import { Dialog, DialogContent, DialogTrigger } from '@/shared/ui/dialog';
 import { Field, Input, Select } from '@/shared/ui/field';
 import { EmptyState, ErrorState, LoadingState } from '@/shared/ui/states';
 
+import { WritingPanel } from './WritingPanel';
 import { useOpenSource } from './use-open-source';
+
+export interface WritingTarget {
+  selection: string | null;
+  preview: (
+    replace: boolean,
+    answer: string,
+  ) => {
+    before: string;
+    after: string;
+    left: string;
+    right: string;
+    apply: (revision: number, stillOpen: () => boolean) => Promise<boolean>;
+  } | null;
+}
 
 interface DocumentHost {
   nodeId: string;
   saveNow: () => Promise<boolean>;
-  selection: () => string | null;
+  capture: () => WritingTarget;
+  revision: () => number;
 }
 
 interface Props {
@@ -32,13 +48,18 @@ interface Removed {
 function Review({ projectId, document, onClose }: Props & { onClose: () => void }) {
   const { t } = useTranslation();
   const openSource = useOpenSource(projectId, onClose);
-  const [selection] = useState(() => document?.selection() ?? null);
+  const [target] = useState(() => document?.capture());
+  const selection = target?.selection ?? null;
+  const [assistant, setAssistant] = useState(false);
+  const [conversation, setConversation] = useState('');
   const [includeCurrent, setIncludeCurrent] = useState(!!document);
   const [scope, setScope] = useState<SearchKind[]>(document ? [] : kinds);
   const [query, setQuery] = useState('');
   const [budget, setBudget] = useState(3072);
   const [removed, setRemoved] = useState<Removed[]>([]);
-  const [review, setReview] = useState<ContextReview | null>(null);
+  const [review, setReview] = useState<
+    (ContextReview & { context: ContextRequest; revision: number }) | null
+  >(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<unknown>(null);
   const [unsaved, setUnsaved] = useState(false);
@@ -67,12 +88,30 @@ function Review({ projectId, document, onClose }: Props & { onClose: () => void 
         budget,
         excluded: exclusions.map((item) => item.key),
       };
-      setReview(await commands.aiContextReview(projectId, request));
+      const revision = document?.revision() ?? 0;
+      const result = await commands.aiContextReview(projectId, request);
+      setReview({ ...result, context: request, revision });
     } catch (reason) {
       setError(reason);
     } finally {
       setLoading(false);
     }
+  }
+
+  if (assistant) {
+    return (
+      <WritingPanel
+        projectId={projectId}
+        review={review}
+        target={target}
+        conversation={conversation}
+        onConversation={setConversation}
+        onBack={() => {
+          setAssistant(false);
+        }}
+        onClose={onClose}
+      />
+    );
   }
 
   return (
@@ -158,6 +197,16 @@ function Review({ projectId, document, onClose }: Props & { onClose: () => void 
             {t('aiContext.collect')}
           </Button>
         </fieldset>
+        <Button
+          variant="outline"
+          className="mt-3 w-full"
+          disabled={loading}
+          onClick={() => {
+            setAssistant(true);
+          }}
+        >
+          {t('assistant.history')}
+        </Button>
       </form>
       <section
         aria-label={t('aiContext.preview')}
@@ -174,7 +223,17 @@ function Review({ projectId, document, onClose }: Props & { onClose: () => void 
               : null}
           </span>
         </div>
-        <div className="min-h-0 overflow-y-auto pr-2 md:max-h-[60vh]">
+        {review?.sources.length ? (
+          <Button
+            className="self-start"
+            onClick={() => {
+              setAssistant(true);
+            }}
+          >
+            {t('assistant.open')}
+          </Button>
+        ) : null}
+        <div className="min-h-0 overflow-y-auto pr-2 md:max-h-[55vh]">
           {loading ? (
             <LoadingState label={t('aiContext.loading')} />
           ) : unsaved ? (

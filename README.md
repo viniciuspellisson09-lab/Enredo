@@ -3,9 +3,9 @@
 Ambiente desktop para criar, organizar, desenvolver, revisar e publicar obras literárias.
 "Author Studio" é o nome de desenvolvimento do projeto; o produto se chama **Enredo**.
 
-**FASE 4 · Inteligência artificial.** O Enredo permite testar o Gemini Flash Lite pelo
-FreeLLMAPI Desktop e revisar fontes localmente. A próxima entrega do
-[plano](docs/PLANO_FASE_4.md) inclui conversas por projeto e assistência à escrita.
+**FASE 4 · Etapa 4.3.** O Assistente de escrita usa o Gemini Flash Lite pelo
+FreeLLMAPI Desktop. As [fontes](#revisar-fontes-no-projeto) e as conversas ficam no projeto.
+O [plano](docs/PLANO_FASE_4.md) descreve o restante da fase.
 O [relatório da fase 3](docs/RELATORIO_FASE_3.md) cobre o planejamento narrativo.
 
 ### Revisar fontes no projeto
@@ -27,6 +27,27 @@ O [relatório da fase 3](docs/RELATORIO_FASE_3.md) cobre o planejamento narrativ
    **Testar e ativar**. O teste consome a cota do provedor. A resposta esperada é “Lume”.
 4. Confira a rota e os tempos. **Desativar IA** mantém a chave no Windows.
    **Remover chave** apaga a cópia do Enredo e o resultado do teste.
+
+### Usar o Assistente de escrita
+
+1. Após [ativar a conexão](#testar-o-gemini-flash-lite), reúna as fontes. Escolha
+   **Assistente de escrita**. Selecione uma conversa do projeto ou inicie uma nova.
+2. Use **Analisar trecho** para discutir uma passagem, **Revisar seleção** para obter um
+   substituto ou **Sugerir texto** para escrever no cursor ou depois da seleção.
+   A revisão exige que a seleção inteira caiba nas fontes.
+3. Escreva o pedido e confira as fontes e o ID do modelo. Para dar continuidade, marque a opção
+   de incluir o último pedido e resposta. Por padrão, o histórico não é reenviado.
+4. **Enviar ao Gemini** usa a nuvem mesmo com o FreeLLMAPI no computador. O provedor pode
+   processar e reter o conteúdo segundo as condições da sua conta. Fechar a janela ou escolher
+   **Cancelar resposta** interrompe a leitura local. O provedor pode já ter recebido os dados.
+5. No editor, confira a comparação. Só **Substituir seleção** ou **Inserir sugestão** altera o
+   manuscrito. Use Ctrl+Z para desfazer. Se a revisão mudou ou a seleção envolve comentários,
+   formatação mista ou estruturas incompatíveis, o Enredo preserva o texto original.
+6. Abra **Fontes da IA → Conversas do projeto** mesmo com a IA desativada. Use Tab, Shift+Tab,
+   Enter e Esc. Cada resposta concluída guarda uma cópia dos trechos enviados. A referência
+   abre a origem atual. A cópia pode permanecer na conversa se a origem mudar ou for apagada.
+   **Apagar conversa** remove o histórico do projeto após confirmação. Backups anteriores
+   podem restaurá-lo. Para continuar uma conversa, reúna as fontes novamente.
 
 ## Documentação
 

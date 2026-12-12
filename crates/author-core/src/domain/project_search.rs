@@ -66,7 +66,7 @@ impl SearchKind {
 }
 
 /// Um pedaço do trecho de contexto; `hit` marca o termo encontrado.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 #[cfg_attr(feature = "ts-export", derive(ts_rs::TS))]
 pub struct SnippetPart {
@@ -75,7 +75,7 @@ pub struct SnippetPart {
 }
 
 /// Para onde um resultado leva.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", tag = "kind")]
 #[cfg_attr(feature = "ts-export", derive(ts_rs::TS))]
 pub enum SearchTarget {
@@ -109,7 +109,7 @@ pub enum SearchTarget {
 }
 
 /// Um resultado da busca.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 #[cfg_attr(feature = "ts-export", derive(ts_rs::TS))]
 pub struct SearchHit {

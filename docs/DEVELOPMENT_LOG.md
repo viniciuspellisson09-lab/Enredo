@@ -1337,3 +1337,29 @@ ficaram fora desta rodada.
 
 A prévia 4.2 reutiliza o perfil da prévia 4.1 e mantém a instalação habitual
 separada. A etapa 4.3 vai integrar as fontes às conversas por projeto.
+
+## 2026-12-12 · Fase 4, etapa 4.3
+
+A partir de `f0504a2`, o Assistente de escrita reúne a análise da passagem, a revisão da
+seleção e a sugestão de prosa em um painel separado. O autor escolhe o que enviar ao
+Gemini Flash Lite pelo FreeLLMAPI Desktop. A inclusão da última pergunta e resposta
+é opcional a cada envio. O núcleo confere o projeto aberto, o modelo ativado, a revisão
+das fontes e o orçamento antes de enviar. Somente as referências desta troca viram links.
+
+A migração 0022 guarda conversas e respostas completas no projeto, com cópias das fontes
+e métricas. Apagar exige confirmação e a tela informa que backups anteriores conservam
+a conversa. No editor, o autor compara e aprova a mudança. O editor confere o intervalo
+e a revisão salva, preserva comentários e formatação mista e permite desfazer com Ctrl+Z.
+
+Passaram 346 testes Rust e 453 testes de interface, incluindo migração a partir da
+4.2, envio HTTP a um servidor local simulado, cancelamento, troca de projeto, reabertura,
+restauração, exclusão, teclado e aplicação de propostas. Também passaram formatação,
+Clippy, ESLint, TypeScript e compilação Tauri de depuração para Linux e Windows x64
+(compilação cruzada com GNU). A prévia Windows usa o identificador
+`com.enredo.desktop.preview43`, com perfil e chave separados. A pasta padrão de backups
+continua compartilhada.
+
+O teste E2E do fluxo de escrita e a auditoria de acessibilidade foram ampliados. O ambiente
+Linux bloqueou os sockets locais necessários ao servidor gráfico, impedindo a execução
+no aplicativo. Faltam a execução no WebView2 e o teste com a conta real do autor. Os quatro
+testes de desempenho exclusivos de release ficaram fora desta rodada.

@@ -1,5 +1,9 @@
 export { AppError, commands, isDesktopRuntime, toAppError } from './client';
 export type {
+  AiConversation,
+  AiTurn,
+  WritingRequest,
+  WritingMode,
   AiPreferences,
   AiSettings,
   AiTest,

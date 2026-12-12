@@ -1,6 +1,6 @@
 # Esquema do banco de dados
 
-Descreve o esquema **implementado**. Última atualização: FASE 1, etapa 1.5.
+Descreve o esquema **implementado**. Atualizado até a etapa 4.3.
 
 ## Bancos
 
@@ -497,6 +497,20 @@ Gatilhos de `plot_threads` e `plot_cards` acompanham criação, edição de text
 restauração e exclusão definitiva. Ao excluir ou restaurar um quadro, o gatilho em `boards`
 enfileira os cartões dele. A busca indexa nome e descrição da linha, título e resumo do cartão.
 Lê o nome do quadro ao apresentar o resultado, por isso renomeá-lo dispensa reindexação.
+
+### Conversas do projeto (migração `project/0022_ai_conversations`, etapa 4.3)
+
+- `ai_conversations` guarda o UUID, o título derivado dos primeiros 80 caracteres do
+  pedido inicial e a data da última troca.
+- `ai_turns` usa `sequence` para a ordem e um UUID único para cada troca. A coluna
+  `conversation_id` aponta para a conversa com exclusão em cascata. O índice cobre a
+  leitura ordenada por conversa. O JSON `payload` contém o `AiTurn` completo, com pedido,
+  resposta, modo, metadados de execução e as cópias das fontes com versão e destino.
+- Os trechos enviados ficam preservados independentemente da edição ou exclusão das
+  origens. O histórico não alimenta a pesquisa FTS nem as fontes automáticas.
+  A inserção de um turno e a exclusão de uma conversa incrementam `project_changes`.
+  Uma restauração leva as conversas para o novo projeto com os destinos internos
+  resolvidos nesse projeto. O histórico não inclui credenciais nem o texto de sistema.
 
 ## Arquivo de backup `.enredo` (etapa 1.5)
 

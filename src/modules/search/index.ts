@@ -1,2 +1,2 @@
 export { ProjectSearch } from './ProjectSearch';
-export { ContextDialog } from './ContextDialog';
+export { ContextDialog, type WritingTarget } from './ContextDialog';
