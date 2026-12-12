@@ -1114,7 +1114,7 @@ nome das faixas fica preso à esquerda. Controles silenciosos desligados ficam e
 | `pnpm test`                                  | Linux  | 395 passaram (8 novos)                  |
 | E2E `plot.e2e.ts` (3 testes novos) e axe     | Linux  | Passaram; axe sem violações nos Quadros |
 | E2E (todos os roteiros)                      | Linux  | Passaram (15 roteiros)                  |
-| CI em Linux e Windows                        | GitHub | A conferir                              |
+| CI em Linux e Windows                        | GitHub | Verde (run 48907415274)                 |
 
 **Problemas conhecidos.** Com o painel do cartão aberto, em telas de 1280 px cabem cerca de duas
 colunas; a grade rola para o lado. Conferência manual pendente: arrastar cartões no Windows.
