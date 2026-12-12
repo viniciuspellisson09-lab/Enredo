@@ -6,6 +6,7 @@ pub mod backup_archive;
 pub mod comment_store;
 pub mod db;
 pub mod file_store;
+pub mod freellmapi;
 pub mod manuscript_store;
 pub mod map_store;
 pub mod note_store;

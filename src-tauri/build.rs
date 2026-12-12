@@ -7,6 +7,12 @@
 const APP_COMMANDS: &[&str] = &[
     "app_bootstrap",
     "app_close_window",
+    "ai_get_settings",
+    "ai_list_models",
+    "ai_test",
+    "ai_cancel",
+    "ai_disable",
+    "ai_forget_key",
     "settings_get_appearance",
     "settings_set_theme",
     "diagnostics_get",

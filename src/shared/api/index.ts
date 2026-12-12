@@ -1,5 +1,8 @@
 export { AppError, commands, isDesktopRuntime, toAppError } from './client';
 export type {
+  AiPreferences,
+  AiSettings,
+  AiTest,
   ArcCard,
   ArcFields,
   ArcMark,

@@ -9,8 +9,8 @@ da nova fase é aprovado.
 | 0    | Fundação: repositório, núcleo, banco, casca Tauri, interface base, testes, CI          | Concluída e aceita em 2026-12-10 |
 | 1    | Núcleo de escrita: biblioteca, livros, árvore do manuscrito, editor, versões, backup   | Concluída                        |
 | 2    | Mundo: entidades, fichas, relações, notas e pesquisa, acervo de arquivos               | Concluída e aceita em 2026-12-11 |
-| 3    | Planejamento narrativo: linhas de enredo, Storyboard, quadros, arcos, mapa, cronologia | Concluída, aguardando aceite     |
-| 4    | IA: adaptadores de provedores, contexto do projeto, cânone                             | Não iniciada                     |
+| 3    | Planejamento narrativo: linhas de enredo, Storyboard, quadros, arcos, mapa, cronologia | Concluída                        |
+| 4    | IA: adaptadores de provedores, contexto do projeto, cânone                             | Em andamento                     |
 | 5    | Publicação: revisão, exportação e formatos de saída                                    | Não iniciada                     |
 | 6    | Acabamento: desempenho, acessibilidade, atualização e distribuição                     | Não iniciada                     |
 
@@ -391,4 +391,17 @@ no branch `fase-3/enredo`.
 | Tempos de resposta e acessibilidade                                             | [Relatório da fase 3](RELATORIO_FASE_3.md)       |
 | Testes, auditoria e instalador                                                  | Validação local e pacote NSIS com SHA-256        |
 
-O aceite pelo autor continua pendente. A fase 4 aguarda esse aceite e a aprovação do plano.
+## FASE 4 · Inteligência artificial
+
+O autor autorizou o início em 12 de dezembro de 2026 e escolheu o Gemini Flash Lite
+pelo FreeLLMAPI. O [plano da fase 4](PLANO_FASE_4.md) detalha as etapas e os critérios.
+
+| Etapa | Entrega                                               | Estado                                                   |
+| ----- | ----------------------------------------------------- | -------------------------------------------------------- |
+| 4.1   | Configuração e teste do FreeLLMAPI Desktop            | Implementada, falta validar a resposta na conta do autor |
+| 4.2   | Seleção e revisão das fontes do projeto               | Próxima                                                  |
+| 4.3   | Conversas por projeto e assistência à escrita         | Planejada                                                |
+| 4.4   | Cânone e continuidade                                 | Planejada                                                |
+| 4.5   | Análise, personagens, planejamento e pesquisa interna | Planejada                                                |
+| 4.6   | Ollama e adaptadores opcionais                        | Planejada                                                |
+| 4.7   | Avaliação, acessibilidade e instalador                | Planejada                                                |

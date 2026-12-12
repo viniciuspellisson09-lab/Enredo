@@ -1,5 +1,6 @@
 //! Casos de uso de preferências.
 
+use crate::domain::ai::AiSettings;
 use crate::domain::settings::{
     AppearanceSettings, BACKUP_KEEP_MAX, BACKUP_KEEP_MIN, BackupSettings, SettingKey,
     SettingsRepository, Theme,
@@ -14,6 +15,32 @@ pub struct SettingsService<R> {
 impl<R: SettingsRepository> SettingsService<R> {
     pub fn new(repository: R) -> Self {
         Self { repository }
+    }
+
+    pub async fn ai(&self) -> CoreResult<AiSettings> {
+        Ok(self
+            .repository
+            .get(SettingKey::Ai)
+            .await?
+            .and_then(|raw| serde_json::from_str::<AiSettings>(&raw).ok())
+            .filter(|s| {
+                !s.enabled
+                    || s.last_test
+                        .as_ref()
+                        .is_some_and(|test| crate::domain::ai::is_flash_lite(&test.model))
+            })
+            .unwrap_or_default())
+    }
+
+    pub async fn set_ai(&self, settings: &AiSettings) -> CoreResult<()> {
+        let json =
+            serde_json::to_string(settings).map_err(|source| CoreError::StoredDataInvalid {
+                context: SettingKey::Ai.as_str().to_owned(),
+                source,
+            })?;
+        self.repository
+            .set(SettingKey::Ai, &json, &now_iso_utc())
+            .await
     }
 
     /// Lê as preferências de aparência.

@@ -1,6 +1,7 @@
 //! Comandos expostos à interface. São adaptadores finos: recebem dados já
 //! tipados, delegam ao núcleo e convertem erros para o contrato da interface.
 
+pub mod ai;
 pub mod app;
 pub mod backup;
 pub mod covers;

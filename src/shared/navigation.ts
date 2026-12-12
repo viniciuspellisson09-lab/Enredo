@@ -14,7 +14,7 @@ export interface ModuleDefinition {
 }
 
 /** Seções da tela de Configurações que aceitam link direto. */
-export const SETTINGS_SECTIONS = ['aparencia', 'diagnostico'] as const;
+export const SETTINGS_SECTIONS = ['aparencia', 'ia', 'diagnostico'] as const;
 export type SettingsSection = (typeof SETTINGS_SECTIONS)[number];
 
 export function isSettingsSection(value: unknown): value is SettingsSection {

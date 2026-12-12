@@ -1,7 +1,26 @@
 # Arquitetura
 
 Este documento descreve a arquitetura **efetivamente implementada**. O que ainda é plano está em
-[ROADMAP.md](ROADMAP.md) e [DECISIONS.md](DECISIONS.md). Última atualização: FASE 1, etapa 1.1.
+[ROADMAP.md](ROADMAP.md) e [DECISIONS.md](DECISIONS.md). Atualização da etapa 4.1.
+
+## Conexão com o FreeLLMAPI Desktop
+
+O contrato `AIProvider` fica em `author-core/domain/ai`. O adaptador Rust em
+`infrastructure/freellmapi` usa apenas `http://127.0.0.1:31415/v1`, sem proxy nem
+redirecionamentos. O gateway local pode encaminhar a frase de teste a um provedor
+externo. O Enredo pede um ID específico e mostra a rota informada pelo gateway.
+Não há conexão automática ao abrir as configurações.
+
+O Tauri entrega os trechos à janela principal por um canal IPC. Uma operação por vez
+evita que duas ativações concorrentes misturem a credencial e o estado da conexão.
+Cancelar, sair da tela ou trocar de projeto encerra a leitura. Apenas a frase fixa do
+teste está disponível na 4.1. A interface continua sem acesso direto à rede.
+
+O banco do aplicativo guarda o estado e os metadados do último teste em
+`app_settings`, na chave `ai.freellmapi`. A chave unificada fica no Gerenciador
+de Credenciais do Windows. O comando informa apenas se ela está presente.
+O teste de ponta a ponta usa outra entrada no cofre e uma porta temporária
+na compilação de depuração, exclusiva para a chave fictícia.
 
 ## Visão geral
 

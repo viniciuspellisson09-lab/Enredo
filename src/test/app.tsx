@@ -8,6 +8,7 @@ import { App } from '@/app/App';
 import { createQueryClient } from '@/app/query-client';
 import { createAppRouter } from '@/app/router';
 import type {
+  AiPreferences,
   AppearanceSettings,
   BackupCheck,
   BackupEntry,
@@ -107,6 +108,10 @@ export interface FakeCore {
   getAppearance?: Handler<AppearanceSettings>;
   setTheme?: (theme: Theme) => AppearanceSettings | Promise<AppearanceSettings>;
   diagnostics?: Handler<DiagnosticsReport>;
+  ai?: Handler<AiPreferences>;
+  aiList?: Handler<string[]>;
+  aiTest?: (receive: (text: string) => void) => AiPreferences | Promise<AiPreferences>;
+  aiCancel?: Handler<null>;
   openLogsFolder?: Handler<null>;
   /** Projetos já existentes na biblioteca simulada. */
   projects?: ProjectSummary[];
@@ -225,6 +230,26 @@ export function renderApp({
         state.theme = theme;
         return { theme };
       }
+      case 'ai_get_settings':
+      case 'ai_forget_key':
+      case 'ai_disable':
+        return command === 'ai_get_settings' && core.ai
+          ? core.ai()
+          : {
+              hasKey: command === 'ai_disable',
+              settings: { enabled: false, lastTest: null },
+              endpoint: 'http://127.0.0.1:31415/v1',
+              prompt:
+                'Na ilha fictícia de Lume, o farol acendeu. Responda apenas com o nome da ilha.',
+            };
+      case 'ai_list_models':
+        return core.aiList?.() ?? ['gemini-flash-lite-latest'];
+      case 'ai_test':
+        return core.aiTest?.(
+          (args as { onText: { onmessage: (text: string) => void } }).onText.onmessage,
+        );
+      case 'ai_cancel':
+        return core.aiCancel?.() ?? null;
       case 'diagnostics_get':
         return core.diagnostics?.() ?? diagnosticsFixture;
       case 'diagnostics_open_logs_folder':

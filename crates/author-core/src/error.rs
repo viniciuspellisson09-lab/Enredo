@@ -10,6 +10,15 @@ use serde::{Deserialize, Serialize};
 #[serde(rename_all = "SCREAMING_SNAKE_CASE")]
 #[cfg_attr(feature = "ts-export", derive(ts_rs::TS))]
 pub enum ErrorCode {
+    AiAuthentication,
+    AiCredential,
+    AiUnavailable,
+    AiTimeout,
+    AiQuota,
+    AiResponse,
+    AiModel,
+    AiCancelled,
+    AiBusy,
     Validation,
     NotFound,
     Conflict,

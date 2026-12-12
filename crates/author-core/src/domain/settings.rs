@@ -79,6 +79,7 @@ pub struct BackupOptions {
 /// arbitrárias sejam gravadas por engano.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SettingKey {
+    Ai,
     AppearanceTheme,
     Backup,
 }
@@ -86,6 +87,7 @@ pub enum SettingKey {
 impl SettingKey {
     pub const fn as_str(self) -> &'static str {
         match self {
+            Self::Ai => "ai.freellmapi",
             Self::AppearanceTheme => "appearance.theme",
             Self::Backup => "backup",
         }

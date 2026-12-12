@@ -32,6 +32,7 @@ pub async fn app_close_window(
     window: WebviewWindow,
     state: State<'_, AppState>,
 ) -> CommandResult<()> {
+    state.ai.cancel(None);
     if let Ok(core) = state.core() {
         core.library().prepare_exit().await;
     }

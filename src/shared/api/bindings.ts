@@ -4,9 +4,15 @@
 
 export type Theme = "dark" | "light";
 
+export type AiTest = { model: string, route: string | null, firstTextMs: number, elapsedMs: number, remainingTokens: number | null, };
+
+export type AiSettings = { enabled: boolean, lastTest: AiTest | null, };
+
+export type AiPreferences = { settings: AiSettings, hasKey: boolean, endpoint: string, prompt: string, };
+
 export type AppearanceSettings = { theme: Theme, };
 
-export type ErrorCode = "VALIDATION" | "NOT_FOUND" | "CONFLICT" | "DATABASE_CORRUPTED" | "DATABASE_NEWER_THAN_APP" | "MIGRATION_FAILED" | "DATABASE" | "IO" | "STORED_DATA_INVALID" | "INVALID_BACKUP" | "INTERNAL";
+export type ErrorCode = "AI_AUTHENTICATION" | "AI_CREDENTIAL" | "AI_UNAVAILABLE" | "AI_TIMEOUT" | "AI_QUOTA" | "AI_RESPONSE" | "AI_MODEL" | "AI_CANCELLED" | "AI_BUSY" | "VALIDATION" | "NOT_FOUND" | "CONFLICT" | "DATABASE_CORRUPTED" | "DATABASE_NEWER_THAN_APP" | "MIGRATION_FAILED" | "DATABASE" | "IO" | "STORED_DATA_INVALID" | "INVALID_BACKUP" | "INTERNAL";
 
 export type CommandError = { code: ErrorCode, message: string, };
 

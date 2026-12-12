@@ -3,9 +3,20 @@
 Ambiente desktop para criar, organizar, desenvolver, revisar e publicar obras literárias.
 "Author Studio" é o nome de desenvolvimento do projeto; o produto se chama **Enredo**.
 
-**FASE 3 · Planejamento narrativo.** O Enredo reúne a biblioteca, o editor, as fichas,
-a cronologia e o planejamento da obra. Consulte o [relatório da fase 3](docs/RELATORIO_FASE_3.md)
-para ver o que foi testado e o que ainda depende de validação manual.
+**FASE 4 · Inteligência artificial.** A etapa 4.1 permite configurar e testar o Gemini
+Flash Lite pelo FreeLLMAPI Desktop no Windows. O teste usa uma frase fictícia. A seleção
+de fontes e a assistência à escrita são as próximas entregas do [plano](docs/PLANO_FASE_4.md).
+O [relatório da fase 3](docs/RELATORIO_FASE_3.md) cobre o planejamento narrativo.
+
+### Testar o Gemini Flash Lite
+
+1. Abra o FreeLLMAPI Desktop e copie a chave unificada na seção de chaves.
+2. No Enredo, abra **Configurações → Inteligência artificial**, cole a chave no campo
+   de senha e escolha **Listar modelos**.
+3. Selecione o ID que funcionou no FreeLLMAPI. Confira a frase fictícia e escolha
+   **Testar e ativar**. O teste consome a cota do provedor. A resposta esperada é “Lume”.
+4. Confira a rota e os tempos. **Desativar IA** mantém a chave no Windows.
+   **Remover chave** apaga a cópia do Enredo e o resultado do teste.
 
 ## Documentação
 

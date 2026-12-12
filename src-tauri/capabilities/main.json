@@ -6,6 +6,12 @@
   "permissions": [
     "allow-app-bootstrap",
     "allow-app-close-window",
+    "allow-ai-get-settings",
+    "allow-ai-list-models",
+    "allow-ai-test",
+    "allow-ai-cancel",
+    "allow-ai-disable",
+    "allow-ai-forget-key",
     "allow-settings-get-appearance",
     "allow-settings-set-theme",
     "allow-diagnostics-get",

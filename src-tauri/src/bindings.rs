@@ -8,6 +8,7 @@ use std::path::{Path, PathBuf};
 
 use author_core::ErrorCode;
 use author_core::application::diagnostics::DatabaseDiagnostics;
+use author_core::domain::ai::{AiSettings, AiTest};
 use author_core::domain::asset::{
     AssetDetails, AssetFields, AssetFolder, AssetGroup, AssetSummary, AssetTrashItem,
     EntityAttachments, ImportReport, NoteRef, RejectReason, RejectedFile,
@@ -63,6 +64,7 @@ use author_core::domain::timeline::{
 use author_core::domain::version::{DocumentVersion, VersionContent, VersionKind};
 use ts_rs::{Config, TS};
 
+use crate::commands::ai::AiPreferences;
 use crate::commands::app::BootstrapInfo;
 use crate::commands::diagnostics::DiagnosticsReport;
 use crate::error::CommandError;
@@ -83,6 +85,9 @@ fn generate() -> String {
     let config = Config::new();
     let declarations = [
         Theme::decl(&config),
+        AiTest::decl(&config),
+        AiSettings::decl(&config),
+        AiPreferences::decl(&config),
         AppearanceSettings::decl(&config),
         ErrorCode::decl(&config),
         CommandError::decl(&config),

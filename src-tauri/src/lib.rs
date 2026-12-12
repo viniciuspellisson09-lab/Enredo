@@ -65,6 +65,12 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             commands::app::app_bootstrap,
             commands::app::app_close_window,
+            commands::ai::ai_get_settings,
+            commands::ai::ai_list_models,
+            commands::ai::ai_test,
+            commands::ai::ai_cancel,
+            commands::ai::ai_disable,
+            commands::ai::ai_forget_key,
             commands::settings::settings_get_appearance,
             commands::settings::settings_set_theme,
             commands::diagnostics::diagnostics_get,

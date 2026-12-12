@@ -1,6 +1,6 @@
 # Contratos entre a interface e o núcleo
 
-Descreve os comandos **implementados**. Última atualização: FASE 1, etapa 1.1.
+Descreve os comandos **implementados** até a etapa 4.1.
 
 ## Como o contrato é mantido
 
@@ -726,3 +726,28 @@ categoria de lugar, ou linha na lixeira: `NOT_FOUND`.
 Erros: `NOT_FOUND` para item inexistente ou na lixeira (inclusive coluna ou faixa de outro
 quadro); `VALIDATION` para texto vazio ou longo demais, tom fora da faixa, faixa repetida ou coluna
 de destino igual à apagada.
+
+## Inteligência artificial · 4.1
+
+| Comando           | Argumentos                                     | Retorno                                                             |
+| ----------------- | ---------------------------------------------- | ------------------------------------------------------------------- |
+| `ai_get_settings` | Nenhum                                         | `AiPreferences` com estado, presença de chave, destino e frase fixa |
+| `ai_list_models`  | `requestId`, `key` opcional                    | IDs Gemini Flash Lite disponíveis, sem duplicatas                   |
+| `ai_test`         | `requestId`, `key` opcional, `model`, `onText` | Trechos no canal Tauri e `AiPreferences` na conclusão               |
+| `ai_cancel`       | `requestId`                                    | Interrompe a leitura local da operação correspondente               |
+| `ai_disable`      | Nenhum                                         | `AiPreferences` com IA desativada e a chave preservada              |
+| `ai_forget_key`   | Nenhum                                         | `AiPreferences` sem chave e sem último teste                        |
+
+`key: null` usa a credencial do Windows. A consulta do catálogo não grava a chave.
+Quando o gateway fornece [execution_status](https://github.com/tashfeenahmed/freellmapi/blob/main/docs/en/api/01-rest-api.md#model-listing),
+o Enredo lista apenas as variantes prontas e informa quando a cota se esgotou. O teste
+confere o ID no catálogo, envia a frase fixa e exige a resposta “Lume” e o fim do fluxo SSE. A rota
+declarada em `X-Routed-Via` deve corresponder à família Gemini Flash Lite. Quando o
+cabeçalho está ausente, a rota fica nula. Os tempos em milissegundos começam no POST.
+O campo `remainingTokens` vem de `X-RateLimit-Remaining-Tokens`, se disponível.
+Cancelar a leitura não garante o estorno de tokens pelo provedor.
+
+O cliente traduz os códigos `AI_AUTHENTICATION`, `AI_CREDENTIAL`, `AI_UNAVAILABLE`,
+`AI_TIMEOUT`, `AI_QUOTA`, `AI_RESPONSE`, `AI_MODEL`, `AI_CANCELLED` e `AI_BUSY`.
+Nenhum erro contém o corpo HTTP ou a chave. O comando não aceita texto livre, caminho,
+URL ou identificador de projeto.

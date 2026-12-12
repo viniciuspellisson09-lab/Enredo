@@ -5,6 +5,57 @@ use author_core::domain::settings::Theme;
 use tempfile::TempDir;
 
 #[tokio::test]
+async fn ai_starts_off_and_persists_only_connection_metadata() {
+    use author_core::domain::ai::{AiSettings, AiTest, TEST_PROMPT};
+    let dir = TempDir::new().unwrap();
+    let core = AppCore::open(dir.path()).await.unwrap();
+    assert_eq!(core.settings().ai().await.unwrap(), AiSettings::default());
+    let settings = AiSettings {
+        enabled: true,
+        last_test: Some(AiTest {
+            model: "gemini-flash-lite-latest".into(),
+            route: Some("google/gemini-3.1-flash-lite".into()),
+            first_text_ms: 25,
+            elapsed_ms: 70,
+            remaining_tokens: None,
+        }),
+    };
+    core.settings().set_ai(&settings).await.unwrap();
+    core.close().await;
+    let reopened = AppCore::open(dir.path()).await.unwrap();
+    assert_eq!(reopened.settings().ai().await.unwrap(), settings);
+    reopened.close().await;
+    let pool =
+        sqlx::SqlitePool::connect(&format!("sqlite://{}", dir.path().join("app.db").display()))
+            .await
+            .unwrap();
+    let json: String =
+        sqlx::query_scalar("SELECT value FROM app_settings WHERE key = 'ai.freellmapi'")
+            .fetch_one(&pool)
+            .await
+            .unwrap();
+    assert!(!json.contains(TEST_PROMPT));
+    assert_eq!(
+        serde_json::from_str::<serde_json::Value>(&json).unwrap(),
+        serde_json::json!({
+            "enabled":true, "lastTest":{"model":"gemini-flash-lite-latest","route":"google/gemini-3.1-flash-lite",
+            "firstTextMs":25,"elapsedMs":70,"remainingTokens":null}
+        })
+    );
+    sqlx::query("UPDATE app_settings SET value = '{\"enabled\":true}' WHERE key = 'ai.freellmapi'")
+        .execute(&pool)
+        .await
+        .unwrap();
+    pool.close().await;
+    let reopened = AppCore::open(dir.path()).await.unwrap();
+    assert_eq!(
+        reopened.settings().ai().await.unwrap(),
+        AiSettings::default()
+    );
+    reopened.close().await;
+}
+
+#[tokio::test]
 async fn theme_defaults_to_dark_on_first_run() {
     let dir = TempDir::new().unwrap();
     let core = AppCore::open(dir.path()).await.unwrap();

@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { BackupSettingsSection } from '@/modules/backup';
 import { Page, PageHeader } from '@/shared/ui/page';
 
+import { AiSection } from './AiSection';
 import { AppearanceSection } from './AppearanceSection';
 import { DiagnosticsSection } from './DiagnosticsSection';
 
@@ -24,6 +25,7 @@ export function SettingsPage() {
       <PageHeader title={t('settings.title')} description={t('settings.description')} />
       <AppearanceSection />
       <BackupSettingsSection />
+      <AiSection />
       <DiagnosticsSection />
     </Page>
   );

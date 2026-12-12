@@ -4,9 +4,10 @@
  * Os tipos vêm de `bindings.ts`, gerado a partir do Rust. Os nomes dos
  * comandos são conferidos com o lado Rust pelos testes de `src-tauri`.
  */
-import { invoke } from '@tauri-apps/api/core';
+import { Channel, invoke } from '@tauri-apps/api/core';
 
 import type {
+  AiPreferences,
   AssetDetails,
   AssetFields,
   AssetFolder,
@@ -157,6 +158,14 @@ async function call<T>(command: string, args?: Record<string, unknown>): Promise
 export const commands = {
   appBootstrap: () => call<BootstrapInfo>('app_bootstrap'),
   appCloseWindow: () => call<null>('app_close_window'),
+  aiGetSettings: () => call<AiPreferences>('ai_get_settings'),
+  aiListModels: (requestId: string, key: string | null) =>
+    call<string[]>('ai_list_models', { requestId, key }),
+  aiTest: (requestId: string, key: string | null, model: string, receive: (text: string) => void) =>
+    call<AiPreferences>('ai_test', { requestId, key, model, onText: new Channel<string>(receive) }),
+  aiCancel: (requestId: string) => call<null>('ai_cancel', { requestId }),
+  aiDisable: () => call<AiPreferences>('ai_disable'),
+  aiForgetKey: () => call<AiPreferences>('ai_forget_key'),
   settingsGetAppearance: () => call<AppearanceSettings>('settings_get_appearance'),
   settingsSetTheme: (theme: Theme) => call<AppearanceSettings>('settings_set_theme', { theme }),
   diagnosticsGet: () => call<DiagnosticsReport>('diagnostics_get'),

@@ -1287,3 +1287,33 @@ Passaram 432 testes Vitest, 324 testes Rust, quatro testes de desempenho em rele
 117 testes de ponta a ponta no WebView2. As verificações de estilo, tipos, permissões
 e dependências passaram. O instalador NSIS ganhou um arquivo SHA-256. As medições, os limites
 da validação local e os próximos passos estão no [relatório da fase 3](RELATORIO_FASE_3.md).
+
+## 2026-12-12 · Fase 4, etapa 4.1
+
+O autor escolheu o Gemini Flash Lite após testar o FreeLLMAPI Desktop e autorizou
+o início da fase. O adaptador Rust consulta o catálogo e testa uma variante explícita
+com uma frase fictícia, sem ler projetos. O teste exige a resposta “Lume” e o fim do
+fluxo. A tela permite cancelar a leitura, desativar a IA, trocar e remover a chave.
+Os metadados ficam no banco do aplicativo, sem migração de projeto. A credencial fica
+no cofre do Windows.
+
+O FreeLLMAPI Desktop respondeu com HTTP 401 à consulta sem chave em
+`127.0.0.1:31415/v1/models`. A validação autenticada usou um servidor simulado em
+porta temporária. O WebView2 recebeu dois trechos, exibiu a rota, reabriu com a
+credencial salva, consultou o catálogo de novo e removeu a chave. O teste procurou
+a chave fictícia no banco e nos logs e não a encontrou.
+
+Na primeira rodada do Vitest, a tela do histórico não ficou pronta dentro do tempo de
+espera enquanto o Rust compilava. A repetição com três processos passou nos 436 testes,
+sem alterar os prazos. A versão real do modelo e a latência na conta do autor seguem
+pendentes de um teste com a chave unificada.
+
+Passaram 334 testes Rust, o Clippy sem avisos, a checagem de tipos, a formatação,
+o lint e a auditoria do cargo-deny. No WebView2 foram executados os roteiros da
+fundação, da integração simulada e de acessibilidade nos dois temas. A auditoria
+automatizada não encontrou violações nas telas verificadas. Os quatro testes de
+desempenho em release e os demais roteiros de ponta a ponta não foram repetidos.
+
+A prévia local de depuração usa o identificador `com.enredo.desktop.preview41`
+para manter os dados e a chave separados da instalação habitual. O instalador
+da etapa 3.8 permanece com o mesmo SHA-256.

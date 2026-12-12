@@ -4,6 +4,7 @@ import type { MapQuery, SearchQuery } from './bindings';
 export const queryKeys = {
   bootstrap: ['app', 'bootstrap'],
   appearance: ['settings', 'appearance'],
+  ai: ['settings', 'ai'],
   backupSettings: ['settings', 'backup'],
   diagnostics: ['diagnostics'],
   library: ['library'],
