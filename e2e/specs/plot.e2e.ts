@@ -430,9 +430,20 @@ describe('linhas de enredo, Storyboard e quadros', () => {
 
   it('o arco segue a nova ordem do livro depois de mover uma cena', async () => {
     await $('a=Storyboard').click();
+    // Um passo de cada vez: no Windows, teclas seguidas se perdiam enquanto a cena mudava de lugar.
     await focusCard('A carta');
     await browser.keys(['Alt', 'ArrowDown']);
+    await expectStoryboard({
+      'A chegada': ['A casa'],
+      'O sótão': ['A carta', 'A estação', 'O testamento'],
+    });
+    await focusCard('A carta');
     await browser.keys(['Alt', 'ArrowRight']);
+    await expectStoryboard({
+      'A chegada': ['A casa'],
+      'O sótão': ['A estação', 'A carta', 'O testamento'],
+    });
+    await focusCard('A carta');
     await browser.keys(['Alt', 'ArrowRight']);
     await expectStoryboard({
       'A chegada': ['A casa'],
