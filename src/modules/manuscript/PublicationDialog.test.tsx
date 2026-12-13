@@ -1,0 +1,140 @@
+import { screen, waitFor, within } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
+
+import * as sessions from '@/modules/writing/sessions';
+import { AppError, commands, type PublicationPreview } from '@/shared/api';
+import { projectFixture, renderApp } from '@/test/app';
+import { maresBook } from '@/test/manuscript-fixtures';
+
+const project = projectFixture();
+const bookId = 'livro-mares';
+const options = { bookId, chapters: null, sceneTitles: false };
+const review: PublicationPreview = {
+  reviewId: 'conferencia',
+  text: 'O sótão\n\n— Um gato.\n',
+  sections: [
+    { id: 'sotao', title: 'O sótão', kind: 'chapter', empty: false },
+    { id: 'carta', title: 'A carta', kind: 'scene', empty: false },
+  ],
+  omittedChapters: 3,
+  words: 2,
+  canExport: true,
+};
+
+async function start() {
+  const { user } = renderApp({
+    path: `/projects/${project.id}/books/${bookId}`,
+    core: { projects: [project], books: [maresBook()] },
+  });
+  const preview = vi.spyOn(commands, 'publicationPreview').mockResolvedValue(review);
+  const publish = vi.spyOn(commands, 'publicationExport').mockResolvedValue('Livro.txt');
+  await user.click(await screen.findByRole('button', { name: 'Publicar' }));
+  const dialog = within(await screen.findByRole('dialog', { name: 'Publicar em TXT' }));
+  const generate = () => user.click(dialog.getByRole('button', { name: 'Gerar prévia' }));
+  const save = () => dialog.getByRole('button', { name: 'Exportar TXT' });
+  return { user, preview, publish, dialog, generate, save };
+}
+
+describe('Publicar em TXT', () => {
+  it('identifica o intervalo pelo id e descarta a prévia se mudar a seleção', async () => {
+    const { user, preview, dialog, generate, save } = await start();
+    expect(save()).toBeDisabled();
+    await user.click(dialog.getByLabelText('Intervalo de capítulos'));
+    const first = dialog.getByLabelText('Do capítulo');
+    const last = dialog.getByLabelText('Até o capítulo');
+    await user.selectOptions(last, 'chegada');
+    await user.selectOptions(first, 'sotao');
+    expect(last).toHaveValue('sotao');
+    expect(within(last).getByRole('option', { name: /Prólogo/ })).toBeDisabled();
+    await generate();
+    expect(preview).toHaveBeenCalledWith(project.id, {
+      ...options,
+      chapters: { first: 'sotao', last: 'sotao' },
+    });
+    const proof = await dialog.findByLabelText('Prévia do TXT');
+    expect(proof.textContent).toBe(review.text);
+    expect(dialog.getByText('Capítulos de fora (3)')).toBeInTheDocument();
+    await user.selectOptions(dialog.getByLabelText('Tamanho do texto na prévia'), '150');
+    expect(proof.style.fontSize).toBe('150%');
+    expect(save()).toBeEnabled();
+    await user.click(dialog.getByLabelText('Mostrar títulos das cenas'));
+    expect(save()).toBeDisabled();
+    expect(proof).not.toBeInTheDocument();
+    await user.click(dialog.getByLabelText('Livro inteiro'));
+    await generate();
+    expect(preview).toHaveBeenLastCalledWith(project.id, { ...options, sceneTitles: true });
+  });
+  it('envia a conferência ao núcleo e revela o arquivo só por ação explícita', async () => {
+    const reveal = vi.spyOn(commands, 'publicationReveal').mockResolvedValue(null);
+    const { user, publish, dialog, generate, save } = await start();
+    await generate();
+    await user.click(save());
+    expect(publish).toHaveBeenCalledWith(
+      project.id,
+      options,
+      review.reviewId,
+      expect.any(String),
+      expect.any(Function),
+    );
+    expect(await dialog.findByText('Arquivo salvo como Livro.txt.')).toBeInTheDocument();
+    expect(reveal).not.toHaveBeenCalled();
+    await user.click(dialog.getByRole('button', { name: 'Mostrar na pasta' }));
+    expect(reveal).toHaveBeenCalledWith(publish.mock.calls[0]?.[3]);
+  });
+  it('cancela uma gravação em andamento sem descartar a prévia', async () => {
+    const { user, publish, dialog, generate, save } = await start();
+    let finish: (file: string | null) => void;
+    const pending = new Promise<string | null>((resolve) => {
+      finish = resolve;
+    });
+    publish.mockImplementation((_project, _options, _review, _request, writing) => {
+      writing();
+      return pending;
+    });
+    const cancel = vi.spyOn(commands, 'publicationCancel').mockImplementation(() => {
+      finish(null);
+      return Promise.resolve(null);
+    });
+    await generate();
+    await user.click(save());
+    await user.click(await dialog.findByRole('button', { name: 'Cancelar exportação' }));
+    expect(cancel).toHaveBeenCalledWith(publish.mock.calls[0]?.[3]);
+    expect(await dialog.findByText(/Exportação cancelada/)).toBeInTheDocument();
+    expect(save()).toBeEnabled();
+  });
+  it('mostra a origem de um item vazio e impede a saída sem prosa', async () => {
+    const { preview, dialog, generate, save } = await start();
+    preview.mockResolvedValue({
+      ...review,
+      text: 'O sótão\n',
+      words: 0,
+      canExport: false,
+      sections: review.sections.map((s) => ({ ...s, empty: true })),
+    });
+    await generate();
+    expect(await dialog.findByRole('alert')).toHaveTextContent('Escreva pelo menos uma passagem');
+    expect(dialog.getByRole('link', { name: /A carta/ })).toHaveAttribute(
+      'href',
+      expect.stringContaining('/write/carta'),
+    );
+    expect(save()).toBeDisabled();
+  });
+  it('aguarda o salvamento, bloqueia um texto pendente e exige nova prévia depois de uma alteração', async () => {
+    const { user, preview, publish, dialog, generate, save } = await start();
+    const flush = vi.spyOn(sessions, 'flushAllSessions').mockResolvedValue();
+    const unsaved = vi.spyOn(sessions, 'hasUnsavedSessions').mockReturnValue(true);
+    await generate();
+    expect(flush).toHaveBeenCalled();
+    expect(await dialog.findByText(/Um texto ainda não foi salvo/)).toBeInTheDocument();
+    expect(preview).not.toHaveBeenCalled();
+    unsaved.mockReturnValue(false);
+    await generate();
+    publish.mockRejectedValue(new AppError('PUBLICATION_CHANGED', 'changed'));
+    await user.click(save());
+    expect(await dialog.findByRole('alert')).toHaveTextContent(/O livro ou o intervalo mudou/);
+    await waitFor(() => {
+      expect(save()).toBeDisabled();
+    });
+    expect(dialog.queryByLabelText('Prévia do TXT')).toBeNull();
+  });
+});

@@ -12,6 +12,7 @@ pub mod library;
 pub mod manuscript;
 pub mod notes;
 pub mod plot;
+pub mod publication;
 pub mod relationships;
 pub mod search;
 pub mod settings;

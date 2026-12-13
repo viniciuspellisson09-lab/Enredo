@@ -3,28 +3,53 @@
 Ambiente desktop para criar, organizar, desenvolver, revisar e publicar obras literárias.
 "Author Studio" é o nome de desenvolvimento do projeto; o produto se chama **Enredo**.
 
-**Prévia 0.4.7.** Consulte o [relatório da fase 4](docs/RELATORIO_FASE_4.md) e o
+**Prévia 0.5.1.** Na estrutura do livro, **Publicar** gera uma prévia do manuscrito
+inteiro ou de um intervalo de capítulos e salva em TXT. A publicação é local e
+funciona com a IA desligada.
+
+Consulte o [relatório da fase 4](docs/RELATORIO_FASE_4.md) e o
 [roteiro de avaliação](docs/AVALIACAO_4_7.md).
 As [fontes](#revisar-fontes-no-projeto) e conversas ficam no projeto.
 Use o Ollama local ou selecione um serviço externo em **Configurações → Inteligência artificial**.
 Só o teste concluído troca a conexão ativa. O Enredo não procura outro provedor se houver falha.
 O [plano](docs/PLANO_FASE_4.md) define os critérios de aceite da fase.
-O [plano da fase 5](docs/PLANO_FASE_5.md) propõe a publicação em TXT, PDF, EPUB e DOCX.
+O [plano da fase 5](docs/PLANO_FASE_5.md) detalha o TXT e as próximas saídas em PDF, EPUB e DOCX.
 O [relatório da fase 3](docs/RELATORIO_FASE_3.md) cobre o planejamento narrativo.
 
-### Abrir a prévia 0.4.7 no Windows
+### Abrir a prévia 0.5.1 no Windows
 
 Use o instalador ou extraia o ZIP inteiro em uma pasta nova e abra `enredo.exe`. No ZIP,
 mantenha `WebView2Loader.dll` ao lado do executável. Para experimentar sem usar sua obra,
 importe `O-oitavo-nome.enredo` em **Biblioteca → Importar backup → Restaurar**.
 
-As duas opções usam o perfil `com.enredo.desktop.preview47`. Na 4.5, faça um backup
-da sua obra e feche o aplicativo. Na 4.7, importe o arquivo `.enredo` e configure a IA
+As duas opções usam o perfil `com.enredo.desktop.preview51`. Na 4.7, faça um backup
+da sua obra e feche o aplicativo. Na 5.1, importe o arquivo `.enredo` e configure a IA
 novamente. Guarde a cópia original. A pasta padrão de backups continua compartilhada.
 Se você configurou `ENREDO_DATA_DIR`, confira esse destino antes de abrir.
 
-Para compilar com esse perfil, use `pnpm tauri build --bundles nsis --config ./scripts/preview47.json`.
+Para compilar com esse perfil, use `pnpm tauri build --bundles nsis --config ./scripts/preview51.json`.
 O script de validação e o comando `pnpm tauri dev` mantêm o perfil padrão do repositório.
+
+### Publicar em TXT
+
+1. Abra o livro na tela de estrutura. Com pelo menos um capítulo, clique em **Publicar**.
+2. Escolha **Livro inteiro** ou **Intervalo de capítulos**. Para exportar só um capítulo,
+   escolha o mesmo título nos dois campos. Os números distinguem títulos repetidos.
+   No recorte, o texto começa pelo capítulo inicial, sem a abertura do livro e das partes.
+3. Decida se quer mostrar os títulos das cenas. Clique em **Gerar prévia**. Confira
+   **Ordem de leitura**, os itens sem texto e as primeiras e últimas linhas. Use Tab
+   até a prévia e Ctrl+Home ou Ctrl+End para percorrer um livro longo. O zoom só muda a tela.
+4. Clique em **Exportar TXT**. Escolha um destino fora da biblioteca e dos backups.
+   Confirme se quiser substituir um arquivo. No fim, use **Mostrar na pasta**.
+
+O TXT usa UTF-8, quebras LF, títulos e separadores. Os estilos e as imagens não são
+exportados. A prosa comentada permanece, os comentários ficam de fora. Para voltar
+ao editor, clique no título de um item vazio. Depois de alterar o livro, gere outra
+prévia. As opções valem só enquanto o diálogo estiver aberto.
+
+**Exemplo no ZIP.** Importe o projeto de demonstração, abra “O sino da ilha” e compare
+a saída com `O-sino-da-ilha.txt`. Selecione “A carta do farol” nos dois campos e
+compare o recorte com `A-carta-do-farol.txt`.
 
 ### Revisar fontes no projeto
 

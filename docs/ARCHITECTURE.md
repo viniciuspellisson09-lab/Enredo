@@ -1,7 +1,28 @@
 # Arquitetura
 
 Este documento descreve a arquitetura **efetivamente implementada**. O que ainda é plano está em
-[ROADMAP.md](ROADMAP.md) e [DECISIONS.md](DECISIONS.md). Atualização da etapa 4.6.
+[ROADMAP.md](ROADMAP.md) e [DECISIONS.md](DECISIONS.md). Atualização da etapa 5.1.
+
+## Publicação
+
+`PublicationDialog` aguarda o salvamento dos editores e interrompe a operação se houver
+texto pendente. As opções e o texto da prévia vivem no diálogo. O React exibe o TXT
+literal em um elemento `pre`. O zoom não participa da edição.
+
+`application/library/publication` lê o livro em uma transação e percorre os nós ativos
+na mesma ordem da estrutura. Cada documento passa pela validação de esquema e de hash.
+Só a prosa e os campos editoriais chegam a `domain/publication`. As marcas de comentário
+são removidas antes da conversão. O renderizador recebe blocos do editor e rejeita
+tipos desconhecidos. Não há IA, migração, registro de exportações ou cópia no projeto.
+
+O identificador SHA-256 associa a edição à sessão aberta, às opções, aos títulos e à
+ordem da árvore, com IDs, revisões e hashes dos documentos selecionados. Para salvar,
+o núcleo reconstrói a edição. Grava em temporário exclusivo junto ao destino, sincroniza
+e confere o tamanho. Antes da renomeação, confere de novo a edição com a sessão travada
+e uma transação SQLite imediata. O destino precisa continuar fora da biblioteca e dos
+backups, sem alteração da data ou do conteúdo previamente confirmado. Um caminho novo
+é publicado sem substituir outro arquivo. A substituição depende de confirmação.
+O cancelamento anterior à renomeação descarta o temporário.
 
 ## Conexões de IA
 

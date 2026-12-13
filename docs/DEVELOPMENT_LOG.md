@@ -1444,3 +1444,47 @@ da interface. O ESLint foi repetido isoladamente após uma interrupção durante
 avaliação. Prettier, rustfmt, Clippy, TypeScript e auditorias de dependências
 também foram conferidos. O roteiro para Windows cobre escrita e continuidade,
 mas ainda falta rodá-lo no WebView2 e comparar as leituras com o Gemini real.
+
+## 2026-12-13 · Publicação em TXT (etapa 5.1)
+
+Início autorizado pelo autor a partir do plano em `f9c13fc`, na branch
+`fase-3/enredo`. O aceite nativo da 4.7 e a comparação com Gemini real seguem
+em aberto. A publicação é independente dos provedores.
+
+- A tela do livro permite conferir e exportar o manuscrito inteiro ou um intervalo.
+  O núcleo preserva a ordem da árvore e os blocos de texto, filtra notas privadas e
+  detecta revisão vencida, inclusive quando a prosa voltou ao texto anterior.
+- O seletor e a confirmação ficam no Rust. A versão 0.5.1 usa perfil de prévia
+  próprio nos pacotes Windows. O esquema de projeto continua em 23.
+- A comparação de composição favoreceu começar o protótipo com Typst.
+  Ver [ensaio e ressalvas](DECISIONS.md#ensaio-de-pdf-da-etapa-51).
+
+### Verificado em Linux x64
+
+- 366 testes regulares do workspace Rust e 471 da interface. Clippy sem avisos,
+  ESLint e compilação TypeScript/Vite. Cinco medições de desempenho em release.
+  Na publicação de 50 capítulos com 100 mil palavras, a mediana de cinco repetições
+  após aquecimento foi 8,81 ms para a prévia e 16,39 ms para o TXT de 688.576 bytes.
+  O teste confere o conteúdo completo. Os tempos não incluem o diálogo nativo ou a tela.
+- Restauração da amostra da 4.7. “O sino da ilha” gerou 1.344 bytes e o segundo capítulo
+  “A carta do farol” gerou 636 bytes com as opções padrão. Os dois arquivos coincidiram
+  com as prévias. Outra execução limitou os arquivos do processo a 64 bytes durante a
+  gravação. As duas escritas incompletas retornaram erro de E/S, preservaram o original
+  e removeram o temporário. A operação funcionou após remover o limite.
+- Testes de cancelamento, original somente leitura, destino alterado com data e tamanho
+  iguais, troca de sessão, texto com comentários, lixeira, título repetido e capítulo
+  convertido em cenas. O exemplo de todos os blocos do editor passou pela conversão.
+- Diálogo React no Chromium com resposta local simulada usando o TXT de exemplo.
+  Nenhuma violação automática nas regras WCAG 2.1 A e AA do axe-core nos dois temas
+  no cenário de recorte. Escape devolveu o foco ao botão Publicar. Sem transbordamento
+  horizontal a 620, 790, 970 ou 1.180 pixels de largura.
+- Compilação cruzada de produção para Windows x64, teste de integridade do NSIS e
+  verificação do executável e da DLL extraídos contra o conteúdo da versão portátil.
+
+### Pendente
+
+- Windows 10 e 11, WebView2 e diálogos reais, arquivo em uso exclusivo, unidade cheia,
+  navegação com leitor de tela e suíte de ponta a ponta. O teste de bloqueio exclusivo
+  ficou condicionado ao Windows. A simulação de escrita parcial não esgota um volume.
+- Etapa 5.2 — persistência dos modelos, créditos, dedicatória, sumário e demais elementos
+  da edição. Nenhum formato paginado faz parte da prévia 0.5.1.

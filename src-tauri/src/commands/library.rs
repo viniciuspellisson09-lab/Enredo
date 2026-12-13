@@ -62,6 +62,7 @@ pub async fn library_forget_missing_project(
 #[tauri::command]
 pub async fn project_open(state: State<'_, AppState>, id: String) -> CommandResult<ProjectSummary> {
     state.ai.cancel(None);
+    state.publication.cancel(None);
     let core = state.core()?;
     let summary = core.library().open(&id).await?;
     // O índice da busca é posto em dia em segundo plano: num projeto grande
@@ -78,6 +79,7 @@ pub async fn project_open(state: State<'_, AppState>, id: String) -> CommandResu
 #[tauri::command]
 pub async fn project_close(state: State<'_, AppState>) -> CommandResult<()> {
     state.ai.cancel(None);
+    state.publication.cancel(None);
     state.core()?.library().close_project().await;
     Ok(())
 }

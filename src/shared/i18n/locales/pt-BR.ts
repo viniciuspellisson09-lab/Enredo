@@ -547,6 +547,42 @@ export const ptBR = {
     goal: 'Meta: {{done}} de {{goal}} palavras ({{percent}}%)',
     goalLabel: 'Progresso da meta do livro',
   },
+  publication: {
+    open: 'Publicar',
+    title: 'Publicar em TXT',
+    contents: 'Conferir conteúdo',
+    whole: 'Livro inteiro',
+    excerpt: 'Intervalo de capítulos',
+    first: 'Do capítulo',
+    last: 'Até o capítulo',
+    partial:
+      'O recorte começa pelo capítulo escolhido. Os títulos do livro e das partes ficam de fora.',
+    titles: 'Mostrar títulos das cenas',
+    privacy:
+      'Só o manuscrito entra no arquivo. Notas, comentários, fichas e conversas ficam de fora.',
+    plain: 'Texto simples em UTF-8, sem imagens ou estilos. As listas usam marcadores ou números.',
+    generate: 'Gerar prévia',
+    refresh: 'Atualizar prévia',
+    preview: 'Prévia do TXT',
+    zoom: 'Tamanho do texto na prévia',
+    prompt: 'Escolha o conteúdo e gere a prévia para conferir o texto antes de salvar.',
+    included: 'Ordem de leitura',
+    omitted: 'Capítulos de fora',
+    singleWord: '1 palavra no manuscrito selecionado',
+    words: '{{total}} palavras no manuscrito selecionado',
+    empty: 'Sem texto',
+    blocked: 'Escreva pelo menos uma passagem para exportar.',
+    unsaved:
+      'Um texto ainda não foi salvo. Volte ao editor, termine de salvar e gere outra prévia.',
+    generateBusy: 'Conferindo o manuscrito…',
+    choosing: 'Escolha onde salvar o TXT…',
+    writing: 'Validando e salvando o arquivo…',
+    cancel: 'Cancelar exportação',
+    cancelled: 'Exportação cancelada. Nenhum arquivo foi alterado.',
+    export: 'Exportar TXT',
+    saved: 'Arquivo salvo como {{file}}.',
+    reveal: 'Mostrar na pasta',
+  },
   structure: {
     back: 'Voltar ao projeto',
     heading: 'Estrutura',
@@ -2345,6 +2381,12 @@ export const ptBR = {
     STORED_DATA_INVALID: 'Um dado salvo está em formato inválido.',
     INVALID_BACKUP: 'O backup está danificado ou não é compatível com esta versão do Enredo.',
     INTERNAL: 'Ocorreu um erro inesperado.',
+    PUBLICATION_CHANGED:
+      'O livro ou o intervalo mudou. Confira os capítulos e atualize a prévia antes de exportar.',
+    PUBLICATION_CONTENT:
+      'Não foi possível conferir todo o texto. Revise a estrutura e a integridade do manuscrito antes de exportar.',
+    PUBLICATION_DESTINATION:
+      'Escolha um arquivo .txt disponível fora da biblioteca e da pasta de backups. Se o arquivo mudou, confira-o antes de substituir.',
     AI_AUTHENTICATION: 'Confira a chave do provedor selecionado e tente novamente.',
     AI_CREDENTIAL: 'Não foi possível acessar o Gerenciador de Credenciais do Windows.',
     AI_UNAVAILABLE:

@@ -714,8 +714,10 @@ fn discard_new_project_dir(project_dir: &Path) {
 mod ai;
 mod backup;
 mod covers;
+mod publication;
 
 pub use covers::CoverBytes;
+pub use publication::PublicationTarget;
 
 #[cfg(test)]
 mod tests;

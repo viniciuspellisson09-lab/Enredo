@@ -670,7 +670,7 @@ fn insert_at(order: &mut Vec<String>, id: &str, index: u32) {
 }
 
 /// Ordena os itens de um livro para leitura: cada item seguido dos filhos.
-fn in_reading_order(nodes: Vec<ManuscriptNode>) -> Vec<ManuscriptNode> {
+pub(super) fn in_reading_order(nodes: Vec<ManuscriptNode>) -> Vec<ManuscriptNode> {
     let mut children: HashMap<Option<String>, Vec<ManuscriptNode>> = HashMap::new();
     for node in nodes {
         children
@@ -699,7 +699,7 @@ fn in_reading_order(nodes: Vec<ManuscriptNode>) -> Vec<ManuscriptNode> {
     ordered
 }
 
-async fn live_book(conn: &mut SqliteConnection, id: &str) -> CoreResult<Book> {
+pub(super) async fn live_book(conn: &mut SqliteConnection, id: &str) -> CoreResult<Book> {
     match store::find_book(conn, id).await? {
         Some(BookRecord {
             book,

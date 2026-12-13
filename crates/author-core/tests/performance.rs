@@ -1,4 +1,4 @@
-//! Medições das metas de desempenho das fases 1 a 3, com
+//! Medições das metas de desempenho das fases 1 a 3 e 5, com
 //! manuscritos sintéticos gerados aqui.
 //!
 //! Ficam fora da rodada comum (`#[ignore]`) porque só fazem sentido com
@@ -9,7 +9,7 @@
 //! ```
 //!
 //! Cada medição imprime o tempo (mediana de várias execuções, depois de uma
-//! de aquecimento) e falha se a meta não for cumprida.
+//! de aquecimento) e verifica a meta quando definida.
 
 use std::time::{Duration, Instant};
 
@@ -767,6 +767,70 @@ async fn world_of_1000_sheets_meets_the_phase_2_and_3_goals() {
         "verificação temporal com 2.000 acontecimentos (núcleo)",
         checks,
         Duration::from_secs(1),
+    );
+    core.close().await;
+}
+
+/// Linha de base da 5.1, sem meta de latência antes de medir no Windows.
+#[tokio::test]
+#[ignore = "medição de desempenho: rodar com --release"]
+async fn publication_preserves_a_book_of_100000_words() {
+    use author_core::application::library::PublicationTarget;
+    use author_core::domain::publication::PublicationOptions;
+
+    let data = TempDir::new().unwrap();
+    let core = AppCore::open(data.path()).await.unwrap();
+    let lib = core.library();
+    let id = lib.create(details("Edição longa")).await.unwrap().id;
+    let ms = lib.manuscript(&id).await.unwrap();
+    let book = ms.create_book(book("Litoral")).await.unwrap();
+    let mut synthetic = Synthetic(15);
+    let mut expected = String::from("Litoral");
+    for n in 1..=50 {
+        let chapter = ms
+            .create_node(
+                &book.id,
+                node(NodeKind::Chapter, None, format!("Capítulo {n}")),
+            )
+            .await
+            .unwrap();
+        let doc = synthetic.document(2_000);
+        ms.save_document(&chapter.id, 0, &doc).await.unwrap();
+        expected.push_str("\n\n");
+        expected.push_str(&chapter.title);
+        for paragraph in doc["content"].as_array().unwrap() {
+            expected.push_str("\n\n");
+            expected.push_str(paragraph["content"][0]["text"].as_str().unwrap());
+        }
+    }
+    expected.push('\n');
+    let options = PublicationOptions {
+        book_id: book.id,
+        chapters: None,
+        scene_titles: false,
+    };
+    let proof = lib.publication_preview(&id, &options).await.unwrap();
+    assert_eq!(proof.words, 100_000);
+    assert!(proof.text == expected);
+    let path = data.path().join("Publicação.txt");
+    let read = median(5, || async {
+        let preview = lib.publication_preview(&id, &options).await.unwrap();
+        assert_eq!(preview.review_id, proof.review_id);
+    })
+    .await;
+    let write = median(5, || async {
+        let destination = PublicationTarget::selected(&path).unwrap();
+        assert!(
+            lib.export_txt(&id, &options, &proof.review_id, destination, true, || false)
+                .await
+                .unwrap()
+        );
+    })
+    .await;
+    assert!(std::fs::read(path).unwrap() == expected.as_bytes());
+    println!(
+        "MEDIÇÃO | Publicar 100.000 palavras | prévia {read:?} | TXT {write:?} | {} bytes",
+        expected.len()
     );
     core.close().await;
 }

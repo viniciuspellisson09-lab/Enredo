@@ -1,14 +1,17 @@
 # Enredo · Plano da fase 5
 
-**Publicação de livros · Proposta de 13 de dezembro de 2026**
+**Publicação de livros · Início em 13 de dezembro de 2026**
 
 A meta é sair de um livro escrito no Enredo com um arquivo que o autor possa ler,
 enviar a um editor ou preparar para impressão. O primeiro percurso completo será
 **Livro → Publicar → Conferir conteúdo → Prévia → Exportar TXT**. Ele testa a ordem
 de leitura, os limites de privacidade e a gravação segura antes de acrescentar diagramação.
 
-A implementação aguarda o aceite da fase 4 e deste plano. As etapas e os nomes dos
-controles abaixo são propostas. O motor de PDF permanece em aberto até o ensaio da 5.1.
+O autor autorizou o início da fase 5. A prévia 0.5.1 já oferece esse percurso em TXT.
+O [ensaio dos motores de PDF](DECISIONS.md#ensaio-de-pdf-da-etapa-51) indica Typst para
+o protótipo. Faltam validar a instalação e a fidelidade em Windows. As etapas 5.2 a 5.7
+continuam planejadas. O teste nativo e a comparação com Gemini real da fase 4 seguem
+pendentes, conforme o [relatório](RELATORIO_FASE_4.md).
 
 ## O que o autor verá
 

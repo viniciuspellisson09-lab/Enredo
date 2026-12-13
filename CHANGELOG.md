@@ -8,6 +8,10 @@ Mudanças visíveis de cada versão. O formato segue o
 
 ### Adicionado
 
+- Prévia 0.5.1 para Windows x64. **Publicar** permite conferir um livro inteiro
+  ou capítulos consecutivos e exportar em TXT. A prévia avisa sobre itens vazios.
+  Mudanças no livro, nas opções ou no destino exigem nova conferência.
+
 - Prévia 0.4.7 para Windows x64. Roteiro de 30 casos em português, preparação de
   leituras para comparação cega e verificações de teclado na escolha da IA.
   O script do Windows ganhou a etapa opcional `IA` com o Ollama local.

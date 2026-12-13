@@ -35,7 +35,7 @@ export type { EntitySeed } from './fake-sheets';
 export type { ThreadSeed } from './fake-plot';
 
 export const diagnosticsFixture: DiagnosticsReport = {
-  appVersion: '0.4.7',
+  appVersion: '0.5.1',
   tauriVersion: '2.13.0',
   webviewVersion: '131.0.2903.86',
   os: 'windows',
@@ -87,7 +87,7 @@ export function backupFixture(overrides: Partial<BackupEntry> = {}): BackupEntry
     projectName: 'A Casa das Marés',
     kind: 'manual',
     createdAt: '2026-12-09T21:30:00Z',
-    appVersion: '0.4.7',
+    appVersion: '0.5.1',
     sizeBytes: 48_128,
     ...overrides,
   };
@@ -221,7 +221,7 @@ export function renderApp({
     if (failure) throw failure;
     switch (command) {
       case 'app_bootstrap':
-        return core.bootstrap?.() ?? { appVersion: '0.4.7', appearance: { theme: state.theme } };
+        return core.bootstrap?.() ?? { appVersion: '0.5.1', appearance: { theme: state.theme } };
       case 'settings_get_appearance':
         return core.getAppearance?.() ?? { theme: state.theme };
       case 'settings_set_theme': {

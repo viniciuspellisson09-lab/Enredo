@@ -972,6 +972,7 @@ async fn a_duplicate_of_a_project_in_use_starts_without_its_session() {
 mod ai;
 mod backup;
 mod covers;
+mod publication;
 
 #[tokio::test]
 async fn planning_and_search_stay_in_the_requested_project() {

@@ -182,7 +182,68 @@ Valem até decisão em contrário.
 
 ## Pendências de decisão
 
-| Tema                                               | Quando decidir   |
-| -------------------------------------------------- | ---------------- |
-| Motor de PDF (embutido em Rust ou Pandoc auxiliar) | Início da FASE 5 |
-| Atualização automática e assinatura de código      | FASE 6           |
+| Tema                                                                    | Quando decidir        |
+| ----------------------------------------------------------------------- | --------------------- |
+| Validar o protótipo Typst no Windows e confirmar a distribuição offline | Antes de fechar a 5.3 |
+| Atualização automática e assinatura de código                           | FASE 6                |
+
+## Ensaio de PDF da etapa 5.1
+
+**Recomendação técnica provisória de 13/12/2026.** Usar Typst no protótipo de
+diagramação. Manter a saída de cada revisão em memória e mostrar ao autor as mesmas
+páginas que seriam gravadas. A escolha definitiva depende das verificações abaixo.
+A prévia 0.5.1 do Enredo entrega TXT. Nenhum desses motores vai no instalador atual.
+
+### O que foi medido
+
+Em Linux x64, execute `python3 scripts/ensaio-pdf.py`. Cada prova começa em um novo
+processo Python 3.12, usa A5, margem de 18 mm, Liberation Serif a 11 pt, texto
+justificado e idioma pt-BR. A prova curta tem três parágrafos numerados. A longa
+repete o mesmo trecho 1.200 vezes, com numeração, travessões, aspas e acentos.
+São 51.607 itens separados por espaços, incluindo título e fecho. O ensaio usa
+apenas dados sintéticos internos. Não use interpolação de manuscritos em código Typst.
+
+| Rota                | Prova | Páginas |  Tempo | RSS principal | RSS do filho | PDF em bytes |
+| ------------------- | ----- | ------: | -----: | ------------: | -----------: | -----------: |
+| Typst               | curta |       1 | 0,15 s |      38,4 MiB |            — |       16.658 |
+| Pandoc e WeasyPrint | curta |       1 | 0,38 s |      52,5 MiB |     46,3 MiB |        6.466 |
+| Typst               | longa |     160 | 0,36 s |     106,8 MiB |            — |      433.786 |
+| Pandoc e WeasyPrint | longa |     172 | 2,84 s |      95,3 MiB |     90,1 MiB |      179.418 |
+
+Uma execução por célula, incluindo carregamento do motor e gravação. O tempo exclui
+a validação. Os picos de memória residente do processo principal e do Pandoc foram
+medidos separadamente e podem ter ocorrido em instantes diferentes. As entrelinhas
+e a composição de parágrafos diferem entre motores. A contagem de páginas por si
+só não mede a qualidade.
+
+Nas quatro provas, `pdffonts` confirmou a incorporação da fonte e `pdftotext`
+recuperou a sequência completa após normalização NFKC, junção das palavras partidas
+no fim da linha e normalização de espaços. A inspeção automática não detectou uma
+primeira linha isolada no fim da página nem uma última linha isolada no começo,
+usando os marcadores fixos dos parágrafos. Foram extraídos 6 e 2.400 hífens de
+fim de linha com WeasyPrint e zero com Typst. Essa contagem não comprova a correção
+silábica nem distingue todas as quebras visuais. Conferir também textos variados,
+nomes próprios, páginas com títulos, citações, linhas curtas e palavras muito longas.
+
+### Dependências e limites
+
+- **[Typst](https://github.com/typst/typst).** O pacote Python `typst==0.15.2`
+  executou o motor Rust no processo. É um ensaio da composição. Ainda falta medir
+  integração Rust direta, renderização da prévia, fontes empacotadas e tamanho final.
+  Os metadados do pacote indicam Apache-2.0. A implementação deve fornecer somente
+  fontes locais aprovadas e impedir acesso a arquivos, pacotes e rede pelo manuscrito.
+- **[Pandoc](https://github.com/jgm/pandoc) e [WeasyPrint](https://github.com/Kozea/WeasyPrint).**
+  Pandoc 3.1.11.1 em processo auxiliar transforma Markdown em HTML5. WeasyPrint 70.0
+  aplica CSS local e gera o PDF. Foram usados Pango 1.56.3, pydyf, cffi, tinyhtml5,
+  tinycss2, cssselect2, Pyphen, Pillow e fontTools. O pacote Debian do Pandoc
+  indica GPL-2.0 ou posterior e o WeasyPrint inclui licença BSD de três cláusulas.
+  Essa rota gerou PDFs menores, com mais componentes para empacotar.
+- **Comuns.** Liberation Serif do sistema (SIL OFL 1.1). Poppler fornece
+  `pdfinfo`, `pdffonts` e `pdftotext` apenas para a conferência. O registro das
+  licenças dos pacotes testados não substitui o inventário da distribuição final.
+
+**Antes da decisão final.** Comparar em instalação limpa de Windows 10 e 11 sem
+rede, verificar componentes transitivos e avisos de redistribuição, medir o aumento
+do instalador sobre os 8.472.195 bytes da 0.5.1, verificar hifenização, glifos e
+viúvas visualmente e provar que a prévia usa os mesmos bytes da saída. Reabrir a
+escolha se o protótipo embutido perder texto ou exigir acesso externo.

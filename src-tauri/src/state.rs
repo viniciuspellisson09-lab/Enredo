@@ -7,6 +7,7 @@ use crate::error::{CommandError, CommandResult};
 use crate::paths::AppPaths;
 
 pub struct AppState {
+    pub publication: crate::commands::publication::PublicationSession,
     pub ai: crate::commands::ai::AiSession,
     /// O núcleo, ou o motivo de ele não ter iniciado. Guardar a falha permite
     /// que a interface abra e explique o problema em vez de o processo cair.
@@ -22,6 +23,7 @@ impl AppState {
         log_guard: Option<WorkerGuard>,
     ) -> Self {
         Self {
+            publication: Default::default(),
             ai: Default::default(),
             core: core.map_err(CommandError::from),
             paths,

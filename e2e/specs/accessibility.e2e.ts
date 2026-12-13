@@ -117,6 +117,13 @@ describe('acessibilidade', () => {
     await $('button=Novo capítulo').click();
     await submitDialog({ title: 'Um' });
     await auditBothThemes('Estrutura do livro');
+    await $('button=Publicar').click();
+    await dialog().$('button=Gerar prévia').click();
+    await dialog().$('pre').waitForDisplayed();
+    await expect(dialog().$('button=Exportar TXT')).toBeDisabled();
+    await auditBothThemes('Publicação em TXT');
+    await browser.keys('Escape');
+    await dialog().waitForExist({ reverse: true });
 
     await $('//li[@data-node-id][.//*[@data-row-main][@aria-label="Capítulo: Um"]]')
       .$('[data-row-main]')

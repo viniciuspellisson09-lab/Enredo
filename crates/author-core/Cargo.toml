@@ -11,6 +11,7 @@ publish.workspace = true
 ts-export = ["dep:ts-rs"]
 
 [dependencies]
+tempfile = "3"
 reqwest = { version = "0.13", default-features = false, features = ["json", "stream", "native-tls-no-alpn"] }
 serde.workspace = true
 serde_json.workspace = true
@@ -29,7 +30,6 @@ uuid = { version = "1", features = ["v7"] }
 zip = { version = "9", default-features = false, features = ["deflate-flate2-zlib-rs"] }
 
 [dev-dependencies]
-tempfile = "3"
 tokio.workspace = true
 
 [lints]

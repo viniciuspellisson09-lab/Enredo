@@ -10,6 +10,9 @@ use serde::{Deserialize, Serialize};
 #[serde(rename_all = "SCREAMING_SNAKE_CASE")]
 #[cfg_attr(feature = "ts-export", derive(ts_rs::TS))]
 pub enum ErrorCode {
+    PublicationChanged,
+    PublicationDestination,
+    PublicationContent,
     AiAuthentication,
     AiCredential,
     AiUnavailable,
@@ -39,6 +42,12 @@ pub enum ErrorCode {
 
 #[derive(Debug, thiserror::Error)]
 pub enum CoreError {
+    #[error("publication preview no longer matches this project")]
+    PublicationChanged,
+    #[error("publication destination is invalid, protected or changed")]
+    PublicationDestination,
+    #[error("manuscript cannot be exported safely")]
+    PublicationContent,
     #[error("the reviewed canon fact or decision has changed")]
     CanonChanged,
     #[error("invalid value for `{field}`: {reason}")]
@@ -109,6 +118,9 @@ pub enum CoreError {
 impl CoreError {
     pub fn code(&self) -> ErrorCode {
         match self {
+            Self::PublicationChanged => ErrorCode::PublicationChanged,
+            Self::PublicationDestination => ErrorCode::PublicationDestination,
+            Self::PublicationContent => ErrorCode::PublicationContent,
             Self::CanonChanged => ErrorCode::CanonChanged,
             Self::Validation { .. } => ErrorCode::Validation,
             Self::NotFound { .. } => ErrorCode::NotFound,

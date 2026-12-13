@@ -35,6 +35,8 @@ import type {
   Book,
   BookDetails,
   BookOutline,
+  PublicationOptions,
+  PublicationPreview,
   BootstrapInfo,
   CommandError,
   DiagnosticsReport,
@@ -241,6 +243,24 @@ export const commands = {
     call<Book[]>('books_move', { projectId, id, index }),
   booksDelete: (projectId: string, id: string) => call<null>('books_delete', { projectId, id }),
 
+  publicationPreview: (projectId: string, options: PublicationOptions) =>
+    call<PublicationPreview>('publication_preview', { projectId, options }),
+  publicationExport: (
+    projectId: string,
+    options: PublicationOptions,
+    reviewId: string,
+    requestId: string,
+    writing: () => void,
+  ) =>
+    call<string | null>('publication_export', {
+      projectId,
+      options,
+      reviewId,
+      requestId,
+      onWriting: new Channel<null>(writing),
+    }),
+  publicationCancel: (requestId: string) => call<null>('publication_cancel', { requestId }),
+  publicationReveal: (requestId: string) => call<null>('publication_reveal', { requestId }),
   manuscriptOutline: (projectId: string, bookId: string) =>
     call<BookOutline>('manuscript_outline', { projectId, bookId }),
   manuscriptCreateNode: (projectId: string, bookId: string, node: NewNode) =>

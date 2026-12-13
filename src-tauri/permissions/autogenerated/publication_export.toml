@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-publication-export"
+description = "Enables the publication_export command without any pre-configured scope."
+commands.allow = ["publication_export"]
+
+[[permission]]
+identifier = "deny-publication-export"
+description = "Denies the publication_export command without any pre-configured scope."
+commands.deny = ["publication_export"]

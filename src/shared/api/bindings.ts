@@ -14,7 +14,7 @@ export type AiPreferences = { settings: AiSettings, hasKey: boolean, savedKeys: 
 
 export type AppearanceSettings = { theme: Theme, };
 
-export type ErrorCode = "AI_AUTHENTICATION" | "AI_CREDENTIAL" | "AI_UNAVAILABLE" | "AI_TIMEOUT" | "AI_QUOTA" | "AI_RESPONSE" | "AI_MODEL" | "AI_CANCELLED" | "AI_BUSY" | "AI_REVIEW_CHANGED" | "CANON_CHANGED" | "AI_BUDGET" | "AI_DISABLED" | "VALIDATION" | "NOT_FOUND" | "CONFLICT" | "DATABASE_CORRUPTED" | "DATABASE_NEWER_THAN_APP" | "MIGRATION_FAILED" | "DATABASE" | "IO" | "STORED_DATA_INVALID" | "INVALID_BACKUP" | "INTERNAL";
+export type ErrorCode = "PUBLICATION_CHANGED" | "PUBLICATION_DESTINATION" | "PUBLICATION_CONTENT" | "AI_AUTHENTICATION" | "AI_CREDENTIAL" | "AI_UNAVAILABLE" | "AI_TIMEOUT" | "AI_QUOTA" | "AI_RESPONSE" | "AI_MODEL" | "AI_CANCELLED" | "AI_BUSY" | "AI_REVIEW_CHANGED" | "CANON_CHANGED" | "AI_BUDGET" | "AI_DISABLED" | "VALIDATION" | "NOT_FOUND" | "CONFLICT" | "DATABASE_CORRUPTED" | "DATABASE_NEWER_THAN_APP" | "MIGRATION_FAILED" | "DATABASE" | "IO" | "STORED_DATA_INVALID" | "INVALID_BACKUP" | "INTERNAL";
 
 export type CommandError = { code: ErrorCode, message: string, };
 
@@ -126,6 +126,14 @@ position: number, createdAt: string, updatedAt: string,
 wordCount: number, };
 
 export type BookOutline = { book: Book, nodes: Array<ManuscriptNode>, };
+
+export type ChapterRange = { first: string, last: string, };
+
+export type PublicationOptions = { bookId: string, chapters: ChapterRange | null, sceneTitles: boolean, };
+
+export type PublicationSection = { id: string, kind: NodeKind, title: string, empty: boolean, };
+
+export type PublicationPreview = { reviewId: string, text: string, sections: Array<PublicationSection>, omittedChapters: number, words: number, canExport: boolean, };
 
 export type TrashKind = "book" | "part" | "chapter" | "scene";
 
