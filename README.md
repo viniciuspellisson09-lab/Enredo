@@ -9,6 +9,7 @@ As [fontes](#revisar-fontes-no-projeto) e conversas ficam no projeto.
 Use o Ollama local ou selecione um serviço externo em **Configurações → Inteligência artificial**.
 Só o teste concluído troca a conexão ativa. O Enredo não procura outro provedor se houver falha.
 O [plano](docs/PLANO_FASE_4.md) define os critérios de aceite da fase.
+O [plano da fase 5](docs/PLANO_FASE_5.md) propõe a publicação em TXT, PDF, EPUB e DOCX.
 O [relatório da fase 3](docs/RELATORIO_FASE_3.md) cobre o planejamento narrativo.
 
 ### Abrir a prévia 0.4.7 no Windows

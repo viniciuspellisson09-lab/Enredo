@@ -4,15 +4,15 @@ Estado das fases definidas na seção 26 da `MASTER_SPECIFICATION.md`, com os aj
 `DECISIONS.md`. Uma fase só começa depois que a anterior cumpre os critérios de aceitação e o plano
 da nova fase é aprovado.
 
-| Fase | Escopo                                                                                 | Estado                           |
-| ---- | -------------------------------------------------------------------------------------- | -------------------------------- |
-| 0    | Fundação: repositório, núcleo, banco, casca Tauri, interface base, testes, CI          | Concluída e aceita em 2026-12-10 |
-| 1    | Núcleo de escrita: biblioteca, livros, árvore do manuscrito, editor, versões, backup   | Concluída                        |
-| 2    | Mundo: entidades, fichas, relações, notas e pesquisa, acervo de arquivos               | Concluída e aceita em 2026-12-11 |
-| 3    | Planejamento narrativo: linhas de enredo, Storyboard, quadros, arcos, mapa, cronologia | Concluída                        |
-| 4    | IA: adaptadores de provedores, contexto do projeto, cânone                             | Em andamento                     |
-| 5    | Publicação: revisão, exportação e formatos de saída                                    | Não iniciada                     |
-| 6    | Acabamento: desempenho, acessibilidade, atualização e distribuição                     | Não iniciada                     |
+| Fase | Escopo                                                                                 | Estado                                 |
+| ---- | -------------------------------------------------------------------------------------- | -------------------------------------- |
+| 0    | Fundação: repositório, núcleo, banco, casca Tauri, interface base, testes, CI          | Concluída e aceita em 2026-12-10       |
+| 1    | Núcleo de escrita: biblioteca, livros, árvore do manuscrito, editor, versões, backup   | Concluída                              |
+| 2    | Mundo: entidades, fichas, relações, notas e pesquisa, acervo de arquivos               | Concluída e aceita em 2026-12-11       |
+| 3    | Planejamento narrativo: linhas de enredo, Storyboard, quadros, arcos, mapa, cronologia | Concluída                              |
+| 4    | IA: adaptadores de provedores, contexto do projeto, cânone                             | Em andamento                           |
+| 5    | Publicação, revisão, diagramação e exportação                                          | Plano proposto, implementação pendente |
+| 6    | Acabamento: desempenho, acessibilidade, atualização e distribuição                     | Não iniciada                           |
 
 ## FASE 0: Fundação
 
@@ -407,3 +407,10 @@ pelo FreeLLMAPI. O [plano da fase 4](PLANO_FASE_4.md) detalha as etapas e os cri
 | 4.7   | Avaliação, acessibilidade e instalador                | Prévia gerada. Pendentes validação nativa no Windows e comparação com Gemini real |
 
 [Relatório da fase 4](RELATORIO_FASE_4.md) · [Protocolo de avaliação](AVALIACAO_4_7.md)
+
+## FASE 5 · Publicação
+
+O [plano de publicação](PLANO_FASE_5.md) propõe sete etapas. A primeira entrega
+prevista monta uma prévia fiel ao conteúdo do livro, confere as exclusões e gera
+um TXT antes de acrescentar diagramação, PDF, EPUB e DOCX. A escolha do motor
+de PDF depende do ensaio da etapa 5.1. A implementação ainda não foi iniciada.
