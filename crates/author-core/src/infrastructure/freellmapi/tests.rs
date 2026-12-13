@@ -160,6 +160,7 @@ async fn writing_uses_distinct_roles_and_the_calculated_output_budget() {
         "data: {\"choices\":[{\"delta\":{\"content\":\"Olá\"}}]}\n\ndata: [DONE]\n\n",
     );
     let prompt = Prompt::Writing {
+        structured: None,
         system: "Regras",
         input: "Trechos",
         max_tokens: 768,

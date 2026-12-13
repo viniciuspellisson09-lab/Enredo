@@ -9,6 +9,8 @@ const MODEL: &str = "gemini-flash-lite-latest";
 
 fn metrics() -> AiTest {
     AiTest {
+        provider: Default::default(),
+        output_tokens: None,
         model: MODEL.into(),
         route: Some("google/gemini-3.1-flash-lite".into()),
         first_text_ms: 2,
@@ -39,6 +41,7 @@ impl AIProvider for Gateway {
     ) -> Result<AiTest, ErrorCode> {
         assert_eq!(model, MODEL);
         let Prompt::Writing {
+            structured: _,
             input,
             system,
             max_tokens,
@@ -71,6 +74,7 @@ async fn request(lib: &Library, id: &str, node: &str) -> WritingRequest {
     };
     let review_id = lib.ai_context(id, &context).await.unwrap().review_id;
     WritingRequest {
+        provider: Default::default(),
         model: MODEL.into(),
         review_id,
         context,
@@ -152,6 +156,9 @@ async fn changed_deleted_or_expired_sources_and_wrong_models_never_go_online() {
         send(AiSettings::default(), request(lib, &id, &node).await).await,
         ErrorCode::AiDisabled
     );
+    let mut wrong = request(lib, &id, &node).await;
+    wrong.provider = crate::domain::ai::ProviderKind::Gemini;
+    assert_eq!(send(enabled(), wrong).await, ErrorCode::AiModel);
     let mut wrong = request(lib, &id, &node).await;
     wrong.model = "gemini-3.1-flash-lite".into();
     assert_eq!(send(enabled(), wrong).await, ErrorCode::AiModel);

@@ -4,11 +4,13 @@
 
 export type Theme = "dark" | "light";
 
-export type AiTest = { model: string, route: string | null, firstTextMs: number, elapsedMs: number, remainingTokens: number | null, };
+export type ProviderKind = "freellmapi" | "ollama" | "openai" | "anthropic" | "gemini";
+
+export type AiTest = { provider: ProviderKind, outputTokens: number | null, model: string, route: string | null, firstTextMs: number, elapsedMs: number, remainingTokens: number | null, };
 
 export type AiSettings = { enabled: boolean, lastTest: AiTest | null, };
 
-export type AiPreferences = { settings: AiSettings, hasKey: boolean, endpoint: string, prompt: string, };
+export type AiPreferences = { settings: AiSettings, hasKey: boolean, savedKeys: Array<ProviderKind>, endpoint: string, prompt: string, };
 
 export type AppearanceSettings = { theme: Theme, };
 
@@ -859,7 +861,7 @@ export type ContextReview = { reviewId: string, sources: Array<ContextSource>, t
 
 export type WritingMode = "analyze" | "continuity" | "narrative" | "character" | "planning" | "research" | "revise" | "suggest";
 
-export type WritingRequest = { model: string, context: ContextRequest, reviewId: string, conversationId: string | null, previousTurnId: string | null, mode: WritingMode, instruction: string, };
+export type WritingRequest = { provider: ProviderKind, model: string, context: ContextRequest, reviewId: string, conversationId: string | null, previousTurnId: string | null, mode: WritingMode, instruction: string, };
 
 export type AiConversation = { id: string, title: string, updatedAt: string, };
 

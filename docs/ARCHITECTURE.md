@@ -1,9 +1,9 @@
 # Arquitetura
 
 Este documento descreve a arquitetura **efetivamente implementada**. O que ainda é plano está em
-[ROADMAP.md](ROADMAP.md) e [DECISIONS.md](DECISIONS.md). Atualização da etapa 4.5.
+[ROADMAP.md](ROADMAP.md) e [DECISIONS.md](DECISIONS.md). Atualização da etapa 4.6.
 
-## Conexão com o FreeLLMAPI Desktop
+## Conexões de IA
 
 O contrato `AIProvider` fica em `author-core/domain/ai`. O adaptador Rust em
 `infrastructure/freellmapi` usa apenas `http://127.0.0.1:31415/v1`, sem proxy nem
@@ -11,14 +11,25 @@ redirecionamentos. O gateway local pode encaminhar o teste e os pedidos de escri
 externo. O Enredo pede um ID específico e mostra a rota informada pelo gateway.
 Não há conexão automática ao abrir as configurações.
 
+O enum `ProviderKind` define URLs e filtros de modelo. `infrastructure/providers` implementa
+[Ollama](https://docs.ollama.com/api/chat) por NDJSON local, além de
+[Responses](https://platform.openai.com/docs/api-reference/responses-streaming),
+[Messages](https://platform.claude.com/docs/en/build-with-claude/streaming) e
+[streamGenerateContent](https://ai.google.dev/api/generate-content) por HTTPS e SSE.
+O cliente recusa redirecionamentos e ignora proxies. Não há troca automática de provedor.
+O serviço local precisa ser confiável. Antes de cada geração, o núcleo verifica o catálogo,
+os metadados locais e a capacidade de gerar texto. O Enredo não controla a configuração
+interna do servidor. A decodificação local usa [esquemas JSON](https://docs.ollama.com/capabilities/structured-outputs)
+para continuidade e leituras. O núcleo confere o formato e as citações em todas as rotas.
+
 O Tauri entrega os trechos à janela principal por um canal IPC. Uma operação por vez
 evita que duas ativações concorrentes misturem a credencial e o estado da conexão.
 Cancelar, sair da tela ou trocar de projeto encerra a leitura. O teste continua a usar uma frase
 fixa. A interface continua sem acesso direto à rede.
 
 O banco do aplicativo guarda o estado e os metadados do último teste em
-`app_settings`, na chave `ai.freellmapi`. A chave unificada fica no Gerenciador
-de Credenciais do Windows. O comando informa apenas se ela está presente.
+`app_settings`, na chave `ai.freellmapi`. Cada provedor remoto tem uma entrada própria
+no Gerenciador de Credenciais do Windows. A configuração informa apenas quais estão presentes.
 O teste de ponta a ponta usa outra entrada no cofre e uma porta temporária
 na compilação de depuração, exclusiva para a chave fictícia.
 

@@ -10,6 +10,7 @@ import {
   toAppError,
   type AiPreferences,
   type AiTest,
+  type ProviderKind,
 } from '@/shared/api';
 import { Button } from '@/shared/ui/button';
 import { ConfirmDialog } from '@/shared/ui/confirm-dialog';
@@ -26,6 +27,8 @@ function TestReport({ test }: { test: AiTest }) {
         {t('settings.ai.last')}
       </h3>
       <dl className="grid grid-cols-[auto_1fr] gap-x-5 gap-y-1 break-words select-text">
+        <dt className="text-muted-foreground">{t('settings.ai.provider')}</dt>
+        <dd>{t(`providers.${test.provider}`)}</dd>
         <dt className="text-muted-foreground">{t('settings.ai.requested')}</dt>
         <dd className="min-w-0 font-mono">{test.model}</dd>
         <dt className="text-muted-foreground">{t('settings.ai.route')}</dt>
@@ -43,12 +46,23 @@ function TestReport({ test }: { test: AiTest }) {
   );
 }
 
+const providers = [
+  'freellmapi',
+  'ollama',
+  'openai',
+  'anthropic',
+  'gemini',
+] as const satisfies readonly ProviderKind[];
+
 type Action = 'list' | 'test' | 'disable' | 'forget';
 
 function Connection({ preferences }: { preferences: AiPreferences }) {
   const { t } = useTranslation();
   const cache = useQueryClient();
-  const { hasKey, settings, endpoint, prompt } = preferences;
+  const { savedKeys, settings, prompt } = preferences;
+  const active = settings.lastTest?.provider ?? 'freellmapi';
+  const [kind, setKind] = useState<ProviderKind>(active);
+  const local = kind === 'ollama';
   // A chave fica só no campo de senha. Nunca entra no cache de mutações.
   const input = useRef<HTMLInputElement>(null);
   const request = useRef<string | null>(null);
@@ -59,7 +73,7 @@ function Connection({ preferences }: { preferences: AiPreferences }) {
   const [busy, setBusy] = useState<Action | null>(null);
   const [error, setError] = useState<AppError | null>(null);
   const [answer, setAnswer] = useState('');
-  const saved = hasKey && !changing;
+  const saved = savedKeys.includes(kind) && !changing;
   const waiting = busy === 'list' || busy === 'test';
 
   useEffect(
@@ -85,24 +99,25 @@ function Connection({ preferences }: { preferences: AiPreferences }) {
     setAnswer('');
     setError(null);
     try {
-      const key = saved ? null : (input.current?.value.trim() ?? '');
+      const key = local || saved ? null : (input.current?.value.trim() ?? '');
       if (action === 'list') {
         clearSelection();
-        const ids = await commands.aiListModels(id, key);
+        const ids = await commands.aiListModels(id, kind, key);
         setModels(ids);
-        const last = settings.lastTest?.model;
+        const last = kind === active ? settings.lastTest?.model : undefined;
         setSelected(last && ids.includes(last) ? last : ids.length === 1 ? (ids[0] ?? '') : '');
         return;
       }
       const result =
         action === 'test'
-          ? await commands.aiTest(id, key, selected, (text) => {
+          ? await commands.aiTest(id, kind, key, selected, (text) => {
               setAnswer((prev) => prev + text);
             })
           : action === 'forget'
-            ? await commands.aiForgetKey()
+            ? await commands.aiForgetKey(kind)
             : await commands.aiDisable();
       cache.setQueryData(queryKeys.ai, result);
+      if (input.current) input.current.value = '';
       setChanging(false);
       setConfirm(false);
       setModels([]);
@@ -127,14 +142,50 @@ function Connection({ preferences }: { preferences: AiPreferences }) {
 
   return (
     <>
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-col gap-1">
-          <span className="font-medium">{t('settings.ai.endpoint')}</span>
-          <code className="text-[0.8125rem] text-muted-foreground select-text">{endpoint}</code>
-        </div>
-        <span role="status" className="text-[0.8125rem] font-medium">
+      <div className="flex flex-wrap items-center gap-2 text-sm">
+        <span role="status" className="font-medium">
           {settings.enabled ? t('settings.ai.enabled') : t('settings.ai.disabled')}
         </span>
+        {settings.enabled && settings.lastTest ? (
+          <span className="break-all text-muted-foreground">
+            {t(`providers.${active}`)} · {settings.lastTest.model}
+          </span>
+        ) : null}
+      </div>
+      <fieldset disabled={!!busy} className="flex flex-wrap gap-2">
+        <legend className="mb-2 text-sm font-medium">{t('settings.ai.provider')}</legend>
+        {providers.map((choice) => (
+          <label
+            key={choice}
+            className="flex cursor-pointer items-center gap-2 rounded-md border border-border px-3 py-2 text-sm has-checked:border-primary has-checked:bg-accent"
+          >
+            <input
+              type="radio"
+              name="ai-provider"
+              className="size-4 accent-primary"
+              checked={kind === choice}
+              onChange={() => {
+                clearSelection();
+                setChanging(false);
+                setKind(choice);
+              }}
+            />
+            {t(`providers.${choice}`)}
+          </label>
+        ))}
+      </fieldset>
+      <div className="space-y-1 text-sm text-muted-foreground">
+        <p>
+          {t(
+            local
+              ? 'settings.ai.localHint'
+              : kind === 'freellmapi'
+                ? 'settings.ai.desktopHint'
+                : 'settings.ai.cloudHint',
+          )}
+        </p>
+        {local ? <code className="select-text">ollama pull qwen3.5:4b</code> : null}
+        {settings.enabled && kind !== active ? <p>{t('settings.ai.switchHint')}</p> : null}
       </div>
       <form
         className="flex flex-col gap-4"
@@ -143,7 +194,7 @@ function Connection({ preferences }: { preferences: AiPreferences }) {
           void run(models.length ? 'test' : 'list');
         }}
       >
-        {saved ? (
+        {local ? null : saved ? (
           <div className="flex flex-wrap items-center gap-2">
             <KeyRound className="size-4" aria-hidden="true" />
             <span>{t('settings.ai.saved')}</span>
@@ -171,10 +222,18 @@ function Connection({ preferences }: { preferences: AiPreferences }) {
             </Button>
           </div>
         ) : (
-          <Field label={t('settings.ai.key')} hint={t('settings.ai.keyHint')}>
+          <Field
+            label={
+              kind === 'freellmapi'
+                ? t('settings.ai.key')
+                : t('settings.ai.apiKey', { name: t(`providers.${kind}`) })
+            }
+            hint={t('settings.ai.keyHint')}
+          >
             {(control) => (
               <Input
                 {...control}
+                key={kind}
                 ref={input}
                 type="password"
                 autoComplete="off"
@@ -265,11 +324,11 @@ function Connection({ preferences }: { preferences: AiPreferences }) {
           <p className="font-serif">{answer}</p>
         </div>
       ) : null}
-      {settings.lastTest ? <TestReport test={settings.lastTest} /> : null}
+      {settings.lastTest && active === kind ? <TestReport test={settings.lastTest} /> : null}
       <ConfirmDialog
         open={confirm}
         title={t('settings.ai.forget')}
-        description={t('settings.ai.forgetHint')}
+        description={t('settings.ai.forgetHint', { name: t(`providers.${kind}`) })}
         confirmLabel={t('settings.ai.forget')}
         pendingLabel={t('settings.ai.removing')}
         errorTitle={t('states.errorTitle')}

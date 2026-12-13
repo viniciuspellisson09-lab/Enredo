@@ -7,7 +7,7 @@ use sha2::{Digest, Sha256};
 use super::{Library, OpenProject};
 use crate::application::project_search::ProjectSearch;
 use crate::application::sheets::canon;
-use crate::domain::ai::{AIProvider, AiSettings, Prompt, is_flash_lite};
+use crate::domain::ai::{AIProvider, AiSettings, Prompt};
 use crate::domain::ai_context::{ContextRequest, ContextReview};
 use crate::domain::ai_writing::{AiConversation, AiTurn, WritingRequest};
 use crate::domain::canon::{CanonLabel, CanonStatus};
@@ -128,7 +128,11 @@ impl Library {
             .as_ref()
             .filter(|_| settings.enabled)
             .ok_or(ErrorCode::AiDisabled)?;
-        if request.model != tested.model || !is_flash_lite(&tested.model) {
+        if request.provider != tested.provider
+            || provider.kind() != tested.provider
+            || request.model != tested.model
+            || !tested.provider.accepts(&tested.model)
+        {
             return Err(ErrorCode::AiModel);
         }
         let (db, review) = self
@@ -172,6 +176,10 @@ impl Library {
             .stream(
                 &tested.model,
                 Prompt::Writing {
+                    structured: crate::domain::ai_schema::schema(
+                        request.mode,
+                        review.sources.len(),
+                    ),
                     system: prompt.system,
                     input: &prompt.input,
                     max_tokens: prompt.max_tokens,
@@ -190,7 +198,10 @@ impl Library {
                 },
             )
             .await?;
-        if answer.trim().is_empty() {
+        if metrics.provider != request.provider
+            || metrics.model != request.model
+            || answer.trim().is_empty()
+        {
             return Err(ErrorCode::AiResponse);
         }
 

@@ -15,6 +15,7 @@ pub mod note_store;
 pub mod plot_store;
 pub mod project_catalog;
 pub mod project_store;
+pub mod providers;
 pub mod relationship_store;
 pub mod search_store;
 pub mod settings_repository;

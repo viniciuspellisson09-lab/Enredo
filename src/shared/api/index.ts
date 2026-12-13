@@ -1,6 +1,7 @@
 export { AppError, commands, isDesktopRuntime, toAppError } from './client';
 export type {
   AiConversation,
+  ProviderKind,
   CanonStatus,
   CanonLabel,
   CanonFact,

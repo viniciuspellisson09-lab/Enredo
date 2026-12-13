@@ -1,6 +1,6 @@
 # Contratos entre a interface e o núcleo
 
-Descreve os comandos **implementados** até a etapa 4.5.
+Descreve os comandos **implementados** até a etapa 4.6.
 
 ## Como o contrato é mantido
 
@@ -727,18 +727,23 @@ Erros: `NOT_FOUND` para item inexistente ou na lixeira (inclusive coluna ou faix
 quadro); `VALIDATION` para texto vazio ou longo demais, tom fora da faixa, faixa repetida ou coluna
 de destino igual à apagada.
 
-## Inteligência artificial · 4.1
+## Inteligência artificial · 4.1 e 4.6
 
-| Comando           | Argumentos                                     | Retorno                                                             |
-| ----------------- | ---------------------------------------------- | ------------------------------------------------------------------- |
-| `ai_get_settings` | Nenhum                                         | `AiPreferences` com estado, presença de chave, destino e frase fixa |
-| `ai_list_models`  | `requestId`, `key` opcional                    | IDs Gemini Flash Lite disponíveis, sem duplicatas                   |
-| `ai_test`         | `requestId`, `key` opcional, `model`, `onText` | Trechos no canal Tauri e `AiPreferences` na conclusão               |
-| `ai_cancel`       | `requestId`                                    | Interrompe a leitura local da operação correspondente               |
-| `ai_disable`      | Nenhum                                         | `AiPreferences` com IA desativada e a chave preservada              |
-| `ai_forget_key`   | Nenhum                                         | `AiPreferences` sem chave e sem último teste                        |
+| Comando           | Argumentos                                             | Retorno                                                                 |
+| ----------------- | ------------------------------------------------------ | ----------------------------------------------------------------------- |
+| `ai_get_settings` | Nenhum                                                 | `AiPreferences` com estado, destino, frase fixa, `hasKey` e `savedKeys` |
+| `ai_list_models`  | `requestId`, `kind`, `key` opcional                    | IDs reconhecidos no catálogo consultado                                 |
+| `ai_test`         | `requestId`, `kind`, `key` opcional, `model`, `onText` | Trechos no canal e `AiPreferences` após ativação                        |
+| `ai_cancel`       | `requestId`                                            | Interrompe a leitura local da operação correspondente                   |
+| `ai_disable`      | Nenhum                                                 | Preferências desativadas com credenciais preservadas                    |
+| `ai_forget_key`   | `kind`                                                 | Remove a credencial indicada e limpa o teste se for da conexão ativa    |
 
-`key: null` usa a credencial do Windows. A consulta do catálogo não grava a chave.
+`kind` aceita `freellmapi`, `ollama`, `openai`, `anthropic` e `gemini`. A lista de credenciais
+contém apenas os nomes dos provedores. `key: null` usa o cofre do Windows para serviços remotos.
+O Ollama só aceita chave nula. O catálogo não grava credenciais. O teste usa “Lume” e só ativa
+o par de provedor e modelo após uma conclusão válida. As métricas registram `provider` e, quando
+disponível, `outputTokens`. Para Ollama o relógio inclui a revalidação local anterior ao chat.
+
 Quando o gateway fornece [execution_status](https://github.com/tashfeenahmed/freellmapi/blob/main/docs/en/api/01-rest-api.md#model-listing),
 o Enredo lista apenas as variantes prontas e informa quando a cota se esgotou. O teste
 confere o ID no catálogo, envia a frase fixa e exige a resposta “Lume” e o fim do fluxo SSE. A rota
@@ -778,8 +783,8 @@ A sessão do projeto deve estar aberta e continuar a mesma até o fim da consult
 | `ai_write`               | `projectId`, `requestId`, `request`, `onText` | Canal de texto incremental e um `AiTurn` após gravação         |
 | `ai_delete_conversation` | `projectId`, `conversationId`                 | Sem conteúdo. Apaga a conversa e seus turnos no projeto aberto |
 
-`WritingRequest` contém o `model` exibido, o `context` da prévia e o `reviewId` devolvido
-por `ai_context_review`. O destino e a chave vêm da configuração local. O núcleo exige o
+`WritingRequest` contém `provider` e `model` exibidos, o `context` da prévia e o `reviewId` devolvido
+por `ai_context_review`. O endereço e a eventual chave vêm da configuração local. O núcleo exige o
 modelo ativado, a mesma sessão, escopo e fontes, na mesma ordem, com os mesmos trechos e
 versões. Só há envio com ao menos uma fonte. `mode` aceita `analyze`, `revise` (seleção
 completa), `suggest`, `continuity`, `narrative`, `character`, `planning` e `research`. `instruction` contém de 1 a 600 caracteres.

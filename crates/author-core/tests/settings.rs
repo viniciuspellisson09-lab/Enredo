@@ -4,6 +4,14 @@ use author_core::AppCore;
 use author_core::domain::settings::Theme;
 use tempfile::TempDir;
 
+#[test]
+fn old_settings_keep_the_gateway_even_for_an_id_shared_with_gemini() {
+    use author_core::domain::ai::{AiSettings, ProviderKind};
+    let previous:AiSettings=serde_json::from_str(r#"{"enabled":true,"lastTest":{"model":"gemini-3.1-flash-lite","route":null,"firstTextMs":42,"elapsedMs":98,"remainingTokens":null}}"#).unwrap();
+    assert_eq!(previous.provider(), ProviderKind::FreeLlmApi);
+    assert!(previous.last_test.unwrap().output_tokens.is_none());
+}
+
 #[tokio::test]
 async fn ai_starts_off_and_persists_only_connection_metadata() {
     use author_core::domain::ai::{AiSettings, AiTest, TEST_PROMPT};
@@ -13,6 +21,8 @@ async fn ai_starts_off_and_persists_only_connection_metadata() {
     let settings = AiSettings {
         enabled: true,
         last_test: Some(AiTest {
+            provider: Default::default(),
+            output_tokens: None,
             model: "gemini-flash-lite-latest".into(),
             route: Some("google/gemini-3.1-flash-lite".into()),
             first_text_ms: 25,

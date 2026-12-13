@@ -25,6 +25,7 @@ pub enum WritingMode {
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 #[cfg_attr(feature = "ts-export", derive(ts_rs::TS))]
 pub struct WritingRequest {
+    pub provider: super::ai::ProviderKind,
     pub model: String,
     pub context: ContextRequest,
     pub review_id: String,
@@ -99,13 +100,13 @@ impl WritingRequest {
                 "Analise o trecho. Separe fatos, interpretações e propostas. Cite [F1], [F2] etc. apenas quando sustentarem a afirmação. Indique lacunas."
             }
             WritingMode::Continuity => {
-                r#"Verifique possíveis contradições nas fontes. Não tome hipóteses como fatos. Devolva apenas JSON com até 5 conflitos. Se não houver evidência, {"conflicts":[]}. Formato {"conflicts":[{"first":{"source":1,"quote":"citação exata"},"second":{"source":2,"quote":"outra citação exata"},"reason":"explique a divergência","proposal":null}]}. source é o número de F. Copie dois trechos literais distintos, até 500 caracteres cada. Se couber corrigir um campo completo marcado C na ficha citada, use proposal como {"source":2,"field":1,"value":"novo texto simples"} para F2 C1, citando o valor anterior. Nunca proponha mudar o manuscrito."#
+                r#"Verifique possíveis contradições nas fontes. Não tome hipóteses como fatos. Um fato que muda com o tempo, como uma mudança de cidade, não é por si só um conflito. Se não houver conflito real, retorne {"conflicts":[]}. Devolva apenas JSON com até 5 conflitos. Formato {"conflicts":[{"first":{"source":1,"quote":"citação exata"},"second":{"source":2,"quote":"outra citação exata"},"reason":"explique a divergência","proposal":null}]}. source é o número de F. Copie dois trechos literais distintos, até 500 caracteres cada. Se couber corrigir um campo completo marcado C na ficha citada, use proposal como {"source":2,"field":1,"value":"novo texto simples"} para F2 C1, citando o valor anterior. Nunca proponha mudar o manuscrito."#
             }
             WritingMode::Revise => {
                 "Reescreva apenas a seleção F1. Preserve os fatos. Retorne só o texto substituto, sem comentários, citações de fontes ou Markdown."
             }
             WritingMode::Suggest => {
-                "Proponha prosa nova para inserir no cursor ou após a seleção. Retorne só o texto novo, sem comentários, citações de fontes ou Markdown."
+                "Continue a partir da última frase, sem repetir o trecho enviado. Proponha prosa nova para inserir no cursor ou após a seleção. Retorne só o texto novo, sem comentários, citações de fontes ou Markdown."
             }
             mode => mode.editorial_task().ok_or(ErrorCode::Validation)?,
         };

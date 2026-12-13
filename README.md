@@ -3,9 +3,9 @@
 Ambiente desktop para criar, organizar, desenvolver, revisar e publicar obras literárias.
 "Author Studio" é o nome de desenvolvimento do projeto; o produto se chama **Enredo**.
 
-**FASE 4 · Etapa 4.5.** Os [modos literários](#usar-os-modos-literários) usam o Gemini
-Flash Lite pelo FreeLLMAPI Desktop. As [fontes](#revisar-fontes-no-projeto) e as conversas
-ficam no projeto. O envio ao Gemini é externo.
+**FASE 4 · Etapa 4.6.** As [fontes](#revisar-fontes-no-projeto) e conversas ficam no projeto.
+Use o Ollama local ou selecione um serviço externo em **Configurações → Inteligência artificial**.
+Só o teste concluído troca a conexão ativa. O Enredo não procura outro provedor se houver falha.
 O [plano](docs/PLANO_FASE_4.md) descreve o restante da fase.
 O [relatório da fase 3](docs/RELATORIO_FASE_3.md) cobre o planejamento narrativo.
 
@@ -19,10 +19,39 @@ O [relatório da fase 3](docs/RELATORIO_FASE_3.md) cobre o planejamento narrativ
 3. Confira os trechos, remova ou reinclua itens e clique no título para abrir a origem.
    A revisão é local, funciona sem chave e termina ao fechar a janela.
 
+### Revisar uma passagem
+
+1. No editor, selecione o texto a substituir antes de abrir **Fontes da IA**.
+2. Mantenha **Trecho selecionado** marcado. Clique em **Reunir fontes** e confira o trecho inteiro.
+   Se a prévia indicar um corte, volte ao editor e selecione menos texto.
+3. Em **Assistente de escrita → O que fazer → Revisar seleção**, peça, por exemplo,
+   “Encurte as frases sem mudar a voz da narradora nem os nomes”. Confira o destino e envie.
+4. Compare as versões antes de clicar em **Substituir seleção**. Para revisar uma seção longa,
+   repita por partes. O Enredo preserva o original até você aprovar a troca.
+
+### Usar o Ollama local
+
+1. Com o [Ollama](https://ollama.com/download) instalado, execute `ollama pull qwen3.5:4b` uma vez
+   com acesso à internet. Os pesos ficam no computador e não acompanham o Enredo.
+2. [Desative a nuvem no Ollama](https://docs.ollama.com/faq#how-do-i-disable-ollama-s-cloud-features)
+   com `OLLAMA_NO_CLOUD=1` no ambiente do servidor e reinicie-o. Use uma instalação local confiável.
+3. Em **Configurações → Inteligência artificial → Ollama local**, escolha **Listar modelos**,
+   **qwen3.5:4b** e **Testar e ativar**. Não há campo de chave. Confira a resposta “Lume”.
+4. Na próxima leitura, o botão **Analisar com Ollama local** identifica o destino. O Enredo consulta
+   só o serviço em `127.0.0.1:11434`. Os tempos variam com o equipamento e a carga do modelo.
+
+### Outras conexões de nuvem
+
+OpenAI, Anthropic e Gemini direto exigem uma chave da API correspondente. Confira os custos e
+as condições de uso da sua conta antes de testar. Selecione o provedor, liste os modelos,
+escolha um e teste. Uma chave salva pode ser removida sem apagar as dos outros provedores.
+O botão de envio identifica o serviço. Marcar a última troca pode compartilhar conteúdo gerado
+anteriormente por outro modelo.
+
 ### Testar o Gemini Flash Lite
 
 1. Abra o FreeLLMAPI Desktop e copie a chave unificada na seção de chaves.
-2. No Enredo, abra **Configurações → Inteligência artificial**, cole a chave no campo
+2. No Enredo, abra **Configurações → Inteligência artificial → FreeLLMAPI Desktop**, cole a chave no campo
    de senha e escolha **Listar modelos**.
 3. Selecione o ID que funcionou no FreeLLMAPI. Confira a frase fictícia e escolha
    **Testar e ativar**. O teste consome a cota do provedor. A resposta esperada é “Lume”.
@@ -85,7 +114,7 @@ O [relatório da fase 3](docs/RELATORIO_FASE_3.md) cobre o planejamento narrativ
 2. Clique em **Reunir fontes**. Confira os trechos e remova o que quiser manter fora do envio.
 3. Abra **Modos literários** e escolha uma das quatro leituras. No Assistente, você também
    pode trocar de modo em **O que fazer**. Edite o pedido sugerido antes de enviar.
-4. Confira o destino e clique em **Enviar ao Gemini**. A última troca só vai junto se você
+4. Confira o destino antes de enviar. A última troca só vai junto se você
    marcar a opção. A resposta fica em **Conversas do projeto**.
 
 | Modo                     | Fontes úteis                      | Pergunta para experimentar                                                       |

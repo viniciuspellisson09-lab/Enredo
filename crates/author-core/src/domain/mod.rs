@@ -2,6 +2,7 @@
 
 pub mod ai;
 pub mod ai_context;
+pub(crate) mod ai_schema;
 pub mod ai_writing;
 pub mod asset;
 pub mod backup;

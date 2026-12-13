@@ -8,6 +8,7 @@ import { Channel, invoke } from '@tauri-apps/api/core';
 
 import type {
   AiConversation,
+  ProviderKind,
   AiTurn,
   CanonLabel,
   CanonStatus,
@@ -166,10 +167,22 @@ export const commands = {
   appBootstrap: () => call<BootstrapInfo>('app_bootstrap'),
   appCloseWindow: () => call<null>('app_close_window'),
   aiGetSettings: () => call<AiPreferences>('ai_get_settings'),
-  aiListModels: (requestId: string, key: string | null) =>
-    call<string[]>('ai_list_models', { requestId, key }),
-  aiTest: (requestId: string, key: string | null, model: string, receive: (text: string) => void) =>
-    call<AiPreferences>('ai_test', { requestId, key, model, onText: new Channel<string>(receive) }),
+  aiListModels: (requestId: string, kind: ProviderKind, key: string | null) =>
+    call<string[]>('ai_list_models', { requestId, kind, key }),
+  aiTest: (
+    requestId: string,
+    kind: ProviderKind,
+    key: string | null,
+    model: string,
+    receive: (text: string) => void,
+  ) =>
+    call<AiPreferences>('ai_test', {
+      requestId,
+      kind,
+      key,
+      model,
+      onText: new Channel<string>(receive),
+    }),
   aiConversations: (projectId: string) => call<AiConversation[]>('ai_conversations', { projectId }),
   canonLabels: (projectId: string, entityId: string) =>
     call<CanonLabel[]>('canon_labels', { projectId, entityId }),
@@ -195,7 +208,7 @@ export const commands = {
     }),
   aiCancel: (requestId: string) => call<null>('ai_cancel', { requestId }),
   aiDisable: () => call<AiPreferences>('ai_disable'),
-  aiForgetKey: () => call<AiPreferences>('ai_forget_key'),
+  aiForgetKey: (kind: ProviderKind) => call<AiPreferences>('ai_forget_key', { kind }),
   settingsGetAppearance: () => call<AppearanceSettings>('settings_get_appearance'),
   settingsSetTheme: (theme: Theme) => call<AppearanceSettings>('settings_set_theme', { theme }),
   diagnosticsGet: () => call<DiagnosticsReport>('diagnostics_get'),

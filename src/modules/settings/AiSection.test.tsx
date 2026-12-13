@@ -7,6 +7,7 @@ import { commandError, renderApp } from '@/test/app';
 const id = 'gemini-flash-lite-latest';
 const connected: AiPreferences = {
   hasKey: true,
+  savedKeys: ['freellmapi'],
   endpoint: 'http://127.0.0.1:31415/v1',
   prompt: 'Teste fictício',
   settings: {
@@ -16,6 +17,8 @@ const connected: AiPreferences = {
       route: 'google/gemini-3.1-flash-lite',
       firstTextMs: 86,
       elapsedMs: 121,
+      provider: 'freellmapi' as const,
+      outputTokens: null,
       remainingTokens: 300,
     },
   },
@@ -23,11 +26,75 @@ const connected: AiPreferences = {
 
 async function section() {
   const region = await screen.findByRole('region', { name: 'Inteligência artificial' });
-  await within(region).findByText('FreeLLMAPI Desktop');
+  await within(region).findByRole('radio', { name: 'FreeLLMAPI Desktop' });
   return within(region);
 }
 
 describe('Configurações › Inteligência artificial', () => {
+  it('lista modelos locais sem enviar a chave digitada e só ativa após o teste', async () => {
+    const { user, callsTo } = renderApp({
+      path: '/settings',
+      core: {
+        aiList: () => ['qwen3.5:4b'],
+        aiTest: () => ({
+          ...connected,
+          hasKey: false,
+          savedKeys: [],
+          settings: {
+            enabled: true,
+            lastTest: {
+              provider: 'ollama',
+              model: 'qwen3.5:4b',
+              route: 'qwen3.5:4b',
+              firstTextMs: 920,
+              elapsedMs: 1100,
+              outputTokens: 3,
+              remainingTokens: null,
+            },
+          },
+        }),
+      },
+    });
+    const ui = await section();
+    await user.type(ui.getByLabelText('Chave unificada do FreeLLMAPI'), 'teste-sigiloso');
+    await user.click(ui.getByRole('radio', { name: 'Ollama local' }));
+    expect(ui.queryByLabelText('Chave unificada do FreeLLMAPI')).toBeNull();
+    expect(ui.getByText(/127.0.0.1/)).toBeVisible();
+    await user.click(ui.getByRole('button', { name: 'Listar modelos' }));
+    expect(callsTo('ai_list_models')[0]?.args).toMatchObject({ kind: 'ollama', key: null });
+    expect(callsTo('ai_test')).toHaveLength(0);
+    await user.click(await ui.findByRole('button', { name: 'Testar e ativar' }));
+    expect(await ui.findByText('Ativada')).toBeVisible();
+    expect(callsTo('ai_test')[0]?.args).toMatchObject({
+      kind: 'ollama',
+      key: null,
+      model: 'qwen3.5:4b',
+    });
+    expect(ui.queryByText('Remover chave')).toBeNull();
+  });
+
+  it('isola a senha por serviço e descarta o catálogo na troca', async () => {
+    const { user, callsTo } = renderApp({
+      path: '/settings',
+      core: { ai: () => connected, aiList: () => ['gpt-4.1'] },
+    });
+    const ui = await section();
+    await user.click(ui.getByRole('radio', { name: 'OpenAI' }));
+    expect(ui.getByText(/conexão anterior continua ativa/)).toBeVisible();
+    const secret = ui.getByLabelText(/Chave da API/);
+    await user.type(secret, 'teste-openai');
+    await user.click(ui.getByRole('button', { name: 'Listar modelos' }));
+    expect(await ui.findByRole('combobox')).toHaveValue('gpt-4.1');
+    expect(callsTo('ai_list_models')[0]?.args).toMatchObject({
+      kind: 'openai',
+      key: 'teste-openai',
+    });
+    await user.click(ui.getByRole('radio', { name: 'Anthropic' }));
+    expect(ui.queryByRole('combobox')).toBeNull();
+    expect(ui.getByLabelText(/Chave da API/)).toHaveValue('');
+    expect(callsTo('ai_test')).toHaveLength(0);
+  });
+
   it('só envia o teste após a escolha explícita e mostra a rota e o tempo', async () => {
     const { user, callsTo } = renderApp({
       path: '/settings',

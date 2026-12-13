@@ -101,6 +101,13 @@ export const ptBR = {
     invalid:
       'Não foi possível conferir a resposta ou suas citações. Tente novamente com trechos mais curtos.',
   },
+  providers: {
+    freellmapi: 'FreeLLMAPI Desktop',
+    ollama: 'Ollama local',
+    openai: 'OpenAI',
+    anthropic: 'Anthropic',
+    gemini: 'Gemini direto',
+  },
   assistant: {
     open: 'Assistente de escrita',
     history: 'Conversas do projeto',
@@ -109,8 +116,7 @@ export const ptBR = {
     empty: 'As conversas ficam salvas neste projeto após a primeira resposta completa.',
     needReview: 'Reúna e revise as fontes para enviar um pedido nesta conversa.',
     review: 'Revisar fontes',
-    disabled:
-      'Para enviar, teste e ative o Gemini Flash Lite em Configurações → Inteligência artificial.',
+    disabled: 'Para enviar, teste e ative um modelo em Configurações → Inteligência artificial.',
     mode: 'O que fazer',
     modes: {
       continuity: 'Guardião de continuidade',
@@ -134,6 +140,8 @@ export const ptBR = {
       revise: 'Deixe a ação mais clara e preserve a voz da narradora.',
       suggest: 'Continue a cena em duas frases no passado.',
     },
+    shorterSelection:
+      'A seleção ficou incompleta. Selecione uma passagem menor no editor e clique em Reunir fontes de novo para poder revisar.',
     selectionHint:
       'Para revisar, selecione uma passagem no editor e inclua a seleção inteira nas fontes.',
     prompt: 'Seu pedido',
@@ -144,7 +152,17 @@ export const ptBR = {
       'O pedido e as fontes revisadas serão enviados à nuvem. O histórico fica neste projeto.',
     externalPrevious:
       'O pedido, as fontes revisadas e a última troca serão enviados à nuvem. As demais mensagens ficam neste projeto.',
-    send: 'Enviar ao Gemini',
+    local:
+      'O pedido e os trechos revisados seguem para o Ollama neste computador. O histórico fica no projeto.',
+    localPrevious:
+      'O pedido, os trechos revisados e a última troca seguem para o Ollama neste computador.',
+    send: {
+      freellmapi: 'Enviar ao Gemini',
+      ollama: 'Analisar com Ollama local',
+      openai: 'Enviar à OpenAI',
+      anthropic: 'Enviar à Anthropic',
+      gemini: 'Enviar ao Gemini direto',
+    },
     wait: 'Recebendo a resposta…',
     cancel: 'Cancelar resposta',
     receipt_one: '1 fonte enviada e dados da resposta',
@@ -174,7 +192,7 @@ export const ptBR = {
   aiContext: {
     title: 'Fontes da IA',
     description:
-      'Reúna e confira os trechos localmente. Só o botão “Enviar ao Gemini” envia conteúdo para a nuvem.',
+      'Reúna e confira os trechos localmente. Confira o destino antes de enviar seu pedido.',
     scope: 'Onde procurar',
     current: 'Texto atual',
     selected: 'Trecho selecionado',
@@ -2211,27 +2229,36 @@ export const ptBR = {
     ai: {
       title: 'Inteligência artificial',
       description:
-        'Gemini Flash Lite pelo FreeLLMAPI. O teste usa a nuvem e envia apenas a frase fictícia abaixo. Nenhum trecho do projeto é enviado.',
+        'Escolha uma conexão. O teste usa apenas a frase fictícia abaixo. Seus textos só são enviados quando você confirma um pedido.',
+      provider: 'Provedor',
+      apiKey: 'Chave da API · {{name}}',
+      tokens: 'Tokens de saída informados · {{count}}',
+      localHint:
+        'O Enredo consulta o Ollama em 127.0.0.1 na porta 11434, sem chave. Use um modelo já instalado e desative a nuvem no Ollama. Para baixar o Qwen uma vez, execute no terminal o comando abaixo.',
+      cloudHint:
+        'A conexão é direta com a nuvem do provedor. O teste e os pedidos podem consumir cota ou gerar cobrança na conta da API.',
+      desktopHint:
+        'Abra o FreeLLMAPI Desktop na porta 31415 e use a chave unificada. O Gemini Flash Lite processa os pedidos na nuvem.',
+      switchHint: 'A conexão anterior continua ativa até o novo teste ser concluído.',
       enabled: 'Ativada',
       disabled: 'Desativada',
-      endpoint: 'FreeLLMAPI Desktop',
       key: 'Chave unificada do FreeLLMAPI',
       keyHint:
-        'Copie a chave na seção Chaves do FreeLLMAPI. Após o teste, ela ficará no Gerenciador de Credenciais do Windows.',
+        'A chave deste provedor será salva no Gerenciador de Credenciais do Windows após o teste.',
       saved: 'Chave salva no Windows',
       replace: 'Trocar chave',
       keep: 'Usar chave salva',
       forget: 'Remover chave',
       removing: 'Removendo…',
       forgetHint:
-        'A IA será desativada e o Enredo apagará a chave salva e o resultado do teste. A chave continuará válida no FreeLLMAPI.',
+        'O Enredo removerá a chave de {{name}} deste computador. Se essa conexão estiver ativa, será desativada. A chave continuará válida no provedor.',
       disable: 'Desativar IA',
       list: 'Listar modelos',
-      listing: 'Consultando o FreeLLMAPI…',
-      model: 'Versão do Gemini Flash Lite',
-      choose: 'Escolha a versão que funcionou no FreeLLMAPI',
+      listing: 'Consultando os modelos…',
+      model: 'Modelo',
+      choose: 'Escolha um modelo',
       test: 'Testar e ativar',
-      testing: 'Aguardando o Gemini Flash Lite…',
+      testing: 'Aguardando a resposta…',
       cancel: 'Cancelar',
       cancelled: 'Operação cancelada.',
       prompt: 'Mensagem de teste',
@@ -2239,7 +2266,7 @@ export const ptBR = {
       last: 'Último teste concluído',
       requested: 'Modelo solicitado',
       route: 'Rota informada',
-      unknown: 'Não informada pelo FreeLLMAPI',
+      unknown: 'Não informada pelo provedor',
       time: 'Tempo de resposta',
       timing: '{{first}} ms até o primeiro trecho · {{total}} ms no total',
       quota: 'Tokens restantes informados',
@@ -2316,22 +2343,23 @@ export const ptBR = {
     STORED_DATA_INVALID: 'Um dado salvo está em formato inválido.',
     INVALID_BACKUP: 'O backup está danificado ou não é compatível com esta versão do Enredo.',
     INTERNAL: 'Ocorreu um erro inesperado.',
-    AI_AUTHENTICATION: 'Confira a chave unificada no FreeLLMAPI e tente novamente.',
+    AI_AUTHENTICATION: 'Confira a chave do provedor selecionado e tente novamente.',
     AI_CREDENTIAL: 'Não foi possível acessar o Gerenciador de Credenciais do Windows.',
-    AI_UNAVAILABLE: 'Confira se o FreeLLMAPI Desktop está aberto e se o provedor está disponível.',
+    AI_UNAVAILABLE:
+      'Verifique se o serviço selecionado está disponível. Para uma conexão local, abra o Ollama ou o FreeLLMAPI Desktop.',
     AI_TIMEOUT: 'A resposta demorou demais. Tente novamente.',
     AI_QUOTA:
-      'O serviço atingiu o limite de uso. Confira a cota no FreeLLMAPI antes de tentar novamente.',
+      'O serviço atingiu o limite de uso. Confira a cota do provedor antes de tentar novamente.',
     AI_RESPONSE: 'O serviço enviou uma resposta inválida ou incompleta. Tente novamente.',
     AI_MODEL:
-      'O Gemini Flash Lite não está disponível na rota escolhida. Confira os modelos ativos no FreeLLMAPI.',
+      'Modelo ausente ou incompatível. Liste os modelos e teste novamente. No Ollama, use pesos instalados no computador.',
     AI_CANCELLED: 'Operação cancelada.',
     CANON_CHANGED:
       'A ficha ou a decisão mudou. Reúna as fontes novamente antes de aplicar outra proposta.',
     AI_REVIEW_CHANGED:
       'A prévia mudou ou expirou. Volte às fontes, reúna os trechos e revise-os novamente.',
     AI_BUDGET: 'O pedido excede a janela de contexto. Reduza as fontes ou retire a troca anterior.',
-    AI_DISABLED: 'Teste e ative o Gemini Flash Lite antes de enviar.',
+    AI_DISABLED: 'Teste e ative um modelo antes de enviar.',
     AI_BUSY: 'Já existe uma operação de IA em andamento. Aguarde ou cancele a operação anterior.',
   },
 } as const;

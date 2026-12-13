@@ -220,12 +220,15 @@ export function WritingResult({
         </summary>
         <div className="mt-2 text-xs break-words text-muted-foreground">
           <p>
-            {t('settings.ai.requested')} · {metrics.model}
+            {t(`providers.${metrics.provider}`)} · {t('settings.ai.requested')} · {metrics.model}
           </p>
           <p>
             {t('settings.ai.route')} · {metrics.route ?? t('settings.ai.unknown')}
           </p>
           <p>{t('settings.ai.timing', { first: metrics.firstTextMs, total: metrics.elapsedMs })}</p>
+          {metrics.outputTokens !== null ? (
+            <p>{t('settings.ai.tokens', { count: metrics.outputTokens })}</p>
+          ) : null}
           {metrics.remainingTokens !== null ? (
             <p>
               {t('settings.ai.quota')} · {formatNumber(metrics.remainingTokens)}

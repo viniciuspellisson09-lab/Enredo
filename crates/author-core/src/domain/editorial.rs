@@ -90,7 +90,7 @@ pub(crate) fn format_for(mode: WritingMode) -> String {
         "gap":null
     });
     format!(
-        "Responda em PT-BR, só JSON. Exemplo {example}. Faça de 1 a 4 itens breves. Em focus use um dos códigos entre parênteses na tarefa. Por item, reading até 500 caracteres, suggestion até 400 ou null conforme a tarefa e 1 a 3 citações literais de até 240 caracteres do campo trecho. source é o número de F. Não escreva [F1] no texto. Se faltar evidência, explique o que falta em gap (até 400 caracteres). Sem apoio algum, devolva items vazio e gap preenchido."
+        "Responda em PT-BR, só JSON. Exemplo {example}. Priorize um ou dois itens concisos, no máximo quatro. Evite repetições. Em focus use um dos códigos entre parênteses na tarefa. Por item, reading até 500 caracteres, suggestion até 400 ou null conforme a tarefa e 1 a 3 citações literais de até 240 caracteres do campo trecho. source é o número de F. Não escreva [F1] no texto. Se faltar evidência, explique o que falta em gap (até 400 caracteres). Sem apoio algum, devolva items vazio e gap preenchido."
     )
 }
 

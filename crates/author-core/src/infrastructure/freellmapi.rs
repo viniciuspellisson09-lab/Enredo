@@ -6,9 +6,9 @@ use serde::Deserialize;
 use serde_json::{Value, json};
 use std::time::{Duration, Instant};
 
-pub const DESKTOP_URL: &str = "http://127.0.0.1:31415/v1";
-const MAX_CATALOG: usize = 4 * 1024 * 1024;
-const MAX_STREAM: usize = 512 * 1024;
+pub const DESKTOP_URL: &str = crate::domain::ai::ProviderKind::FreeLlmApi.endpoint();
+pub(super) const MAX_CATALOG: usize = 4 * 1024 * 1024;
+pub(super) const MAX_STREAM: usize = 512 * 1024;
 
 pub struct FreeLlmApi {
     client: Client,
@@ -16,7 +16,7 @@ pub struct FreeLlmApi {
     key: String,
 }
 
-fn network(error: reqwest::Error) -> ErrorCode {
+pub(super) fn network(error: reqwest::Error) -> ErrorCode {
     if error.is_timeout() {
         ErrorCode::AiTimeout
     } else {
@@ -24,7 +24,7 @@ fn network(error: reqwest::Error) -> ErrorCode {
     }
 }
 
-fn check(response: Response) -> Result<Response, ErrorCode> {
+pub(super) fn check(response: Response) -> Result<Response, ErrorCode> {
     match response.status().as_u16() {
         200 => Ok(response),
         401 | 403 => Err(ErrorCode::AiAuthentication),
@@ -133,6 +133,7 @@ impl AIProvider for FreeLlmApi {
         let (messages, max_tokens) = match prompt {
             Prompt::Test => (json!([{"role":"user","content":TEST_PROMPT}]), 128),
             Prompt::Writing {
+                structured: _,
                 system,
                 input,
                 max_tokens,
@@ -187,6 +188,8 @@ impl AIProvider for FreeLlmApi {
                 match event(&line)? {
                     Event::Done => {
                         return Ok(AiTest {
+                            provider: self.kind(),
+                            output_tokens: None,
                             model: model.to_owned(),
                             route,
                             first_text_ms: first_text_ms.ok_or(ErrorCode::AiResponse)?,

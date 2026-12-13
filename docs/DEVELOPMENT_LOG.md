@@ -1413,3 +1413,15 @@ reuniu o capítulo, a nota, duas fichas e a linha de enredo.
 O cenário de ponta a ponta agora inclui o Pesquisador. A restrição a sockets
 locais do ambiente Linux impediu a execução gráfica. Faltam a execução no WebView2
 e a avaliação editorial com o Gemini real.
+
+## 2026-12-13 · Etapa 4.6
+
+Ollama local e conectores diretos para OpenAI, Anthropic e Gemini compartilham o
+contrato de geração. O envio exige o mesmo provedor e modelo que o autor ativou.
+Os testes simulados exercitam catálogo, autenticação, fluxos interrompidos e a recusa
+de um modelo remoto pelo Ollama. O teste real com Qwen3.5 4B em CPU respondeu “Lume”
+e revisou uma passagem fictícia. Não houve chamada a uma conta de nuvem.
+
+Uma primeira leitura local expôs respostas incompatíveis com os contratos de continuidade
+e análise. O Ollama passou a receber um esquema por modo. A validação das evidências
+permanece no núcleo. A interface também explica o que fazer se a seleção ficar incompleta.

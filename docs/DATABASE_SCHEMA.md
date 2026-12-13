@@ -1,6 +1,11 @@
 # Esquema do banco de dados
 
-Descreve o esquema **implementado**. Atualizado até a etapa 4.5.
+Descreve o esquema **implementado**. Atualizado até a etapa 4.6.
+
+A etapa 4.6 conserva as tabelas e a versão do projeto. O JSON em `app_settings` mantém a chave
+histórica `ai.freellmapi`. O último teste e as métricas das conversas incluem `provider` e
+`outputTokens`. Registros antigos assumem `freellmapi` e contagem desconhecida. Nenhuma chave
+de API acompanha as conversas ou o backup.
 
 ## Bancos
 

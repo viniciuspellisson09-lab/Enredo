@@ -8,6 +8,10 @@ Mudanças visíveis de cada versão. O formato segue o
 
 ### Adicionado
 
+- Ollama local sem chave e acesso opcional às APIs da OpenAI, Anthropic e Gemini.
+  O destino aparece antes do envio e no histórico. A revisão avisa quando a seleção
+  ficou incompleta e explica como reunir o trecho novamente (etapa 4.6).
+
 - Quatro leituras em **Fontes da IA → Modos literários**. O Analista narrativo,
   o Consultor de personagens, o Planejador e o Pesquisador usam os trechos
   revisados e mostram as citações junto de cada observação. O autor pode abrir

@@ -12,6 +12,8 @@ const metrics = {
   route: 'google/gemini-3.1-flash-lite',
   firstTextMs: 12,
   elapsedMs: 32,
+  provider: 'freellmapi' as const,
+  outputTokens: null,
   remainingTokens: 980,
 };
 const source: ContextSource = {
@@ -51,6 +53,7 @@ async function open({
   disabled = false,
   truncated = false,
   reviewOnly = false,
+  local = false,
 } = {}) {
   const turns: AiTurn[] = history ? [saved] : [];
   vi.spyOn(commands, 'aiConversations').mockImplementation(() =>
@@ -98,8 +101,14 @@ async function open({
       projects: [project],
       books: [maresBook({ estacao: original })],
       ai: () => ({
-        hasKey: true,
-        settings: { enabled: !disabled, lastTest: metrics },
+        hasKey: !local,
+        savedKeys: local ? [] : ['freellmapi'],
+        settings: {
+          enabled: !disabled,
+          lastTest: local
+            ? { ...metrics, provider: 'ollama', model: 'qwen3.5:4b', route: 'qwen3.5:4b' }
+            : metrics,
+        },
         endpoint: 'http://127.0.0.1:31415/v1',
         prompt: 'Lume',
       }),
@@ -249,6 +258,18 @@ describe('Modos literários', () => {
 });
 
 describe('Assistente de escrita', () => {
+  it('identifica o destino local sem chave e fixa o provedor no envio', async () => {
+    const { app, panel, write } = await open({ local: true });
+    expect(await panel.findByText(/para o Ollama neste computador/)).toBeVisible();
+    expect(panel.queryByText(/enviados à nuvem/)).toBeNull();
+    await app.user.type(panel.getByLabelText('Seu pedido'), 'Analise.');
+    await app.user.click(panel.getByRole('button', { name: 'Analisar com Ollama local' }));
+    expect(write.mock.calls[0]?.[2]).toMatchObject({
+      provider: 'ollama',
+      model: 'qwen3.5:4b',
+      reviewId: 'proof',
+    });
+  });
   it('confere duas fontes e só altera a ficha após revisão e aprovação explícitas', async () => {
     const { app, panel, write, editor, send } = await open();
     const answer: AiTurn = {
@@ -405,6 +426,7 @@ describe('Assistente de escrita', () => {
   });
   it('cancela o fluxo por ID e descarta a resposta incompleta', async () => {
     const { app, panel, write, send, editor } = await open({ truncated: true });
+    expect(await panel.findByText(/A seleção ficou incompleta/)).toBeVisible();
     expect(await panel.findByRole('option', { name: 'Revisar seleção' })).toBeDisabled();
     let reject: (error: AppError) => void;
     write.mockImplementation(

@@ -78,8 +78,12 @@ export function WritingPanel({
   const turns = history.data ?? [];
   const last = turns.at(-1);
   const settings = preferences.data?.settings;
-  const model = settings?.enabled && preferences.data?.hasKey ? settings.lastTest?.model : null;
-  const canRevise = review?.sources.some((s) => s.reason === 'selection' && !s.truncated);
+  const provider = settings?.lastTest?.provider ?? 'freellmapi';
+  const local = provider === 'ollama';
+  const model =
+    settings?.enabled && (local || preferences.data?.hasKey) ? settings.lastTest?.model : null;
+  const selection = review?.sources.find((s) => s.reason === 'selection');
+  const canRevise = selection && !selection.truncated;
   const editorial = isEditorial(mode);
   const heading = editorial ? t(`assistant.modes.${mode}`) : t('assistant.open');
   const example = t(`assistant.examples.${mode}`);
@@ -137,6 +141,7 @@ export function WritingPanel({
         id,
         {
           model,
+          provider,
           mode,
           instruction: prompt,
           context: review.context,
@@ -333,7 +338,11 @@ export function WritingPanel({
                     ? t('canon.suggest')
                     : canRevise
                       ? ''
-                      : t('assistant.selectionHint')
+                      : t(
+                          selection?.truncated
+                            ? 'assistant.shorterSelection'
+                            : 'assistant.selectionHint',
+                        )
               }
             >
               {(control) => (
@@ -417,16 +426,18 @@ export function WritingPanel({
             </details>
             <div className="border-l-2 border-primary pl-3 text-sm">
               <p className="font-medium break-words">
-                {t('settings.ai.endpoint')} · {model}
+                {t(`providers.${provider}`)} · {model}
               </p>
               <p className="mt-1 text-muted-foreground">
-                {includePrevious && last
-                  ? t('assistant.externalPrevious')
-                  : t('assistant.external')}
+                {local
+                  ? t(includePrevious && last ? 'assistant.localPrevious' : 'assistant.local')
+                  : includePrevious && last
+                    ? t('assistant.externalPrevious')
+                    : t('assistant.external')}
               </p>
             </div>
             <Button type="submit" disabled={!ready} className="self-start">
-              {t('assistant.send')}
+              {t(`assistant.send.${provider}`)}
             </Button>
           </form>
         )}

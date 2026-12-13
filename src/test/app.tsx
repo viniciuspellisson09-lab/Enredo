@@ -237,6 +237,7 @@ export function renderApp({
           ? core.ai()
           : {
               hasKey: command === 'ai_disable',
+              savedKeys: command === 'ai_disable' ? ['freellmapi'] : [],
               settings: { enabled: false, lastTest: null },
               endpoint: 'http://127.0.0.1:31415/v1',
               prompt:

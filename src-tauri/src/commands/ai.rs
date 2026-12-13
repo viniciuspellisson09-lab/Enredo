@@ -3,11 +3,13 @@ use crate::error::{CommandError, CommandResult};
 use crate::state::AppState;
 use author_core::ErrorCode;
 use author_core::domain::ai::{
-    AIProvider, AiSettings, Prompt, TEST_PROMPT, is_flash_lite, valid_test_answer,
+    AIProvider, AiSettings, Prompt, ProviderKind, TEST_PROMPT, valid_test_answer,
 };
 use author_core::domain::ai_writing::{AiConversation, AiTurn, WritingRequest};
 use author_core::domain::canon::{CanonLabel, CanonStatus};
-use author_core::infrastructure::freellmapi::{DESKTOP_URL, FreeLlmApi};
+#[cfg(debug_assertions)]
+use author_core::infrastructure::freellmapi::FreeLlmApi;
+use author_core::infrastructure::providers::Provider;
 use serde::Serialize;
 use std::sync::Mutex;
 use tauri::{AppHandle, State, ipc::Channel};
@@ -19,6 +21,7 @@ use tokio_util::sync::CancellationToken;
 pub struct AiPreferences {
     settings: AiSettings,
     has_key: bool,
+    saved_keys: Vec<ProviderKind>,
     endpoint: String,
     prompt: String,
 }
@@ -27,7 +30,7 @@ fn failure(code: ErrorCode) -> CommandError {
     // Nunca propagar erros HTTP, cabeçalhos, corpos ou mensagens do cofre.
     CommandError {
         code,
-        message: format!("FreeLLMAPI: {code:?}"),
+        message: format!("IA: {code:?}"),
     }
 }
 
@@ -90,29 +93,32 @@ impl Operation<'_> {
 mod vault {
     use super::*;
     use keyring::{Entry, Error};
-    fn entry(app: &AppHandle) -> CommandResult<Entry> {
+    fn entry(app: &AppHandle, kind: ProviderKind) -> CommandResult<Entry> {
         #[cfg(debug_assertions)]
         if let Some(port) = e2e_port() {
-            return Entry::new("com.enredo.desktop.e2e", &format!("freellmapi-{port}"))
-                .map_err(|_| failure(ErrorCode::AiCredential));
+            return Entry::new(
+                "com.enredo.desktop.e2e",
+                &format!("{}-{port}", kind.credential()),
+            )
+            .map_err(|_| failure(ErrorCode::AiCredential));
         }
-        Entry::new(&app.config().identifier, "freellmapi")
+        Entry::new(&app.config().identifier, kind.credential())
             .map_err(|_| failure(ErrorCode::AiCredential))
     }
-    pub fn read(app: &AppHandle) -> CommandResult<Option<String>> {
-        match entry(app)?.get_password() {
+    pub fn read(app: &AppHandle, kind: ProviderKind) -> CommandResult<Option<String>> {
+        match entry(app, kind)?.get_password() {
             Ok(key) => Ok(Some(key)),
             Err(Error::NoEntry) => Ok(None),
             Err(_) => Err(failure(ErrorCode::AiCredential)),
         }
     }
-    pub fn save(app: &AppHandle, key: &str) -> CommandResult<()> {
-        entry(app)?
+    pub fn save(app: &AppHandle, kind: ProviderKind, key: &str) -> CommandResult<()> {
+        entry(app, kind)?
             .set_password(key)
             .map_err(|_| failure(ErrorCode::AiCredential))
     }
-    pub fn forget(app: &AppHandle) -> CommandResult<()> {
-        match entry(app)?.delete_credential() {
+    pub fn forget(app: &AppHandle, kind: ProviderKind) -> CommandResult<()> {
+        match entry(app, kind)?.delete_credential() {
             Ok(()) | Err(Error::NoEntry) => Ok(()),
             Err(_) => Err(failure(ErrorCode::AiCredential)),
         }
@@ -126,22 +132,28 @@ mod vault {
     // O WebDriver no Linux só simula a presença da chave sintética em memória.
     #[cfg(debug_assertions)]
     static TESTED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
-    pub fn read(_: &AppHandle) -> CommandResult<Option<String>> {
+    pub fn read(_: &AppHandle, _kind: ProviderKind) -> CommandResult<Option<String>> {
         #[cfg(debug_assertions)]
-        if e2e_port().is_some() && TESTED.load(std::sync::atomic::Ordering::Relaxed) {
+        if _kind == ProviderKind::FreeLlmApi
+            && e2e_port().is_some()
+            && TESTED.load(std::sync::atomic::Ordering::Relaxed)
+        {
             return Ok(Some("freellmapi-enredo-e2e".into()));
         }
         Ok(None)
     }
-    pub fn save(_: &AppHandle, _key: &str) -> CommandResult<()> {
+    pub fn save(_: &AppHandle, _kind: ProviderKind, _key: &str) -> CommandResult<()> {
         #[cfg(debug_assertions)]
-        if e2e_port().is_some() && _key == "freellmapi-enredo-e2e" {
+        if _kind == ProviderKind::FreeLlmApi
+            && e2e_port().is_some()
+            && _key == "freellmapi-enredo-e2e"
+        {
             TESTED.store(true, std::sync::atomic::Ordering::Relaxed);
             return Ok(());
         }
         Err(failure(ErrorCode::AiCredential))
     }
-    pub fn forget(_: &AppHandle) -> CommandResult<()> {
+    pub fn forget(_: &AppHandle, _kind: ProviderKind) -> CommandResult<()> {
         #[cfg(debug_assertions)]
         TESTED.store(false, std::sync::atomic::Ordering::Relaxed);
         Ok(())
@@ -154,24 +166,45 @@ fn e2e_port() -> Option<u16> {
     std::env::var("ENREDO_E2E_AI_PORT").ok()?.parse().ok()
 }
 
-fn provider(app: &AppHandle, key: Option<&str>) -> CommandResult<FreeLlmApi> {
+fn provider(app: &AppHandle, kind: ProviderKind, key: Option<&str>) -> CommandResult<Provider> {
+    if kind == ProviderKind::Ollama {
+        if key.is_some() {
+            return Err(failure(ErrorCode::AiAuthentication));
+        }
+        return Provider::new(kind, None).map_err(failure);
+    }
     let key = match key {
         Some(value) => value.trim().to_owned(),
-        None => vault::read(app)?.ok_or_else(|| failure(ErrorCode::AiAuthentication))?,
+        None => vault::read(app, kind)?.ok_or_else(|| failure(ErrorCode::AiAuthentication))?,
     };
     #[cfg(debug_assertions)]
     if let Some(port) = e2e_port() {
-        return FreeLlmApi::for_e2e(key, port).map_err(failure);
+        if kind != ProviderKind::FreeLlmApi {
+            return Err(failure(ErrorCode::AiUnavailable));
+        }
+        return FreeLlmApi::for_e2e(key, port)
+            .map(Provider::Desktop)
+            .map_err(failure);
     }
-    FreeLlmApi::new(key).map_err(failure)
+    Provider::new(kind, Some(key)).map_err(failure)
 }
 
-fn preferences(mut settings: AiSettings, has_key: bool) -> AiPreferences {
-    settings.enabled &= has_key;
+fn saved(app: &AppHandle) -> Vec<ProviderKind> {
+    ProviderKind::REMOTE
+        .into_iter()
+        .filter(|kind| matches!(vault::read(app, *kind), Ok(Some(_))))
+        .collect()
+}
+
+fn preferences(mut settings: AiSettings, saved_keys: Vec<ProviderKind>) -> AiPreferences {
+    let kind = settings.provider();
+    let has_key = saved_keys.contains(&kind);
+    settings.enabled &= has_key || kind == ProviderKind::Ollama;
     AiPreferences {
         settings,
         has_key,
-        endpoint: DESKTOP_URL.into(),
+        saved_keys,
+        endpoint: kind.endpoint().into(),
         prompt: TEST_PROMPT.into(),
     }
 }
@@ -183,7 +216,7 @@ pub async fn ai_get_settings(
 ) -> CommandResult<AiPreferences> {
     Ok(preferences(
         state.core()?.settings().ai().await?,
-        vault::read(&app)?.is_some(),
+        saved(&app),
     ))
 }
 
@@ -192,10 +225,11 @@ pub async fn ai_list_models(
     app: AppHandle,
     state: State<'_, AppState>,
     request_id: String,
+    kind: ProviderKind,
     key: Option<String>,
 ) -> CommandResult<Vec<String>> {
     let op = state.ai.begin(request_id)?;
-    let api = provider(&app, key.as_deref())?;
+    let api = provider(&app, kind, key.as_deref())?;
     op.run(api.models()).await
 }
 
@@ -204,14 +238,15 @@ pub async fn ai_test(
     app: AppHandle,
     state: State<'_, AppState>,
     request_id: String,
+    kind: ProviderKind,
     key: Option<String>,
     model: String,
     on_text: Channel<String>,
 ) -> CommandResult<AiPreferences> {
     let op = state.ai.begin(request_id)?;
     let service = state.core()?.settings();
-    let api = provider(&app, key.as_deref())?;
-    if !is_flash_lite(&model) || !op.run(api.models()).await?.contains(&model) {
+    let api = provider(&app, kind, key.as_deref())?;
+    if !kind.accepts(&model) || !op.run(api.models()).await?.contains(&model) {
         return Err(failure(ErrorCode::AiModel));
     }
     let mut answer = String::new();
@@ -233,11 +268,14 @@ pub async fn ai_test(
     if let Some(value) = key {
         // Uma falha entre o cofre e o SQLite não pode ativar uma chave nova
         // com o modelo da configuração anterior.
-        service.set_ai(&AiSettings::default()).await?;
-        vault::save(&app, value.trim())?;
+        let old = service.ai().await?;
+        if old.provider() == kind {
+            service.set_ai(&AiSettings::default()).await?;
+        }
+        vault::save(&app, kind, value.trim())?;
     }
     service.set_ai(&settings).await?;
-    Ok(preferences(settings, true))
+    Ok(preferences(settings, saved(&app)))
 }
 
 #[tauri::command]
@@ -341,7 +379,10 @@ pub async fn ai_write(
     if !settings.enabled {
         return Err(failure(ErrorCode::AiDisabled));
     }
-    let api = provider(&app, None)?;
+    if request.provider != settings.provider() {
+        return Err(failure(ErrorCode::AiModel));
+    }
+    let api = provider(&app, settings.provider(), None)?;
     op.run(
         core.library()
             .ai_write(&project_id, &settings, request, &api, |part| {
@@ -371,19 +412,27 @@ pub async fn ai_disable(
     let mut settings = service.ai().await?;
     settings.enabled = false;
     service.set_ai(&settings).await?;
-    Ok(preferences(settings, vault::read(&app)?.is_some()))
+    Ok(preferences(settings, saved(&app)))
 }
 
 #[tauri::command]
 pub async fn ai_forget_key(
     app: AppHandle,
+    kind: ProviderKind,
     state: State<'_, AppState>,
 ) -> CommandResult<AiPreferences> {
     let _op = state.ai.begin(String::new())?;
-    let settings = AiSettings::default();
-    state.core()?.settings().set_ai(&settings).await?;
-    vault::forget(&app)?;
-    Ok(preferences(settings, false))
+    if kind == ProviderKind::Ollama {
+        return Err(failure(ErrorCode::AiModel));
+    }
+    let service = state.core()?.settings();
+    let mut settings = service.ai().await?;
+    if settings.provider() == kind {
+        settings = AiSettings::default();
+        service.set_ai(&settings).await?;
+    }
+    vault::forget(&app, kind)?;
+    Ok(preferences(settings, saved(&app)))
 }
 
 #[cfg(test)]
@@ -417,7 +466,7 @@ mod tests {
                 enabled: true,
                 last_test: None,
             },
-            false,
+            vec![],
         );
         assert!(!view.settings.enabled);
         assert!(!view.has_key);

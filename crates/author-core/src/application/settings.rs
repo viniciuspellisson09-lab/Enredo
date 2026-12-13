@@ -27,7 +27,7 @@ impl<R: SettingsRepository> SettingsService<R> {
                 !s.enabled
                     || s.last_test
                         .as_ref()
-                        .is_some_and(|test| crate::domain::ai::is_flash_lite(&test.model))
+                        .is_some_and(|test| test.provider.accepts(&test.model))
             })
             .unwrap_or_default())
     }

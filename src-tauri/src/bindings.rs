@@ -8,7 +8,7 @@ use std::path::{Path, PathBuf};
 
 use author_core::ErrorCode;
 use author_core::application::diagnostics::DatabaseDiagnostics;
-use author_core::domain::ai::{AiSettings, AiTest};
+use author_core::domain::ai::{AiSettings, AiTest, ProviderKind};
 use author_core::domain::ai_context::{ContextRequest, ContextReview, ContextSource, SourceReason};
 use author_core::domain::ai_writing::{AiConversation, AiTurn, WritingMode, WritingRequest};
 use author_core::domain::asset::{
@@ -91,6 +91,7 @@ fn generate() -> String {
     let config = Config::new();
     let declarations = [
         Theme::decl(&config),
+        ProviderKind::decl(&config),
         AiTest::decl(&config),
         AiSettings::decl(&config),
         AiPreferences::decl(&config),
