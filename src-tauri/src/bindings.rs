@@ -45,7 +45,9 @@ use author_core::domain::project_search::{
     Appearance, SceneCast, SearchHit, SearchKind, SearchTarget, SnippetPart,
 };
 use author_core::domain::publication::{
-    ChapterRange, PublicationOptions, PublicationPreview, PublicationSection,
+    ChapterRange, EditorialElement, EditorialElementKind, EditorialTexts, PublicationEdition,
+    PublicationEditionInput, PublicationOptions, PublicationPreview, PublicationSection,
+    PublicationTemplate, TocEntry,
 };
 use author_core::domain::relationship::{
     AnchorKind, EntityRelationship, NewRelationship, NewRelationshipType, PointDetails,
@@ -113,9 +115,16 @@ fn generate() -> String {
         NewNode::decl(&config),
         ManuscriptNode::decl(&config),
         BookOutline::decl(&config),
+        PublicationTemplate::decl(&config),
+        EditorialElementKind::decl(&config),
+        EditorialElement::decl(&config),
+        EditorialTexts::decl(&config),
+        PublicationEdition::decl(&config),
+        PublicationEditionInput::decl(&config),
         ChapterRange::decl(&config),
         PublicationOptions::decl(&config),
         PublicationSection::decl(&config),
+        TocEntry::decl(&config),
         PublicationPreview::decl(&config),
         TrashKind::decl(&config),
         TrashItem::decl(&config),

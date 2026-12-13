@@ -38,6 +38,8 @@
     "allow-books-move",
     "allow-books-delete",
     "allow-manuscript-outline",
+    "allow-publication-edition-get",
+    "allow-publication-edition-save",
     "allow-publication-preview",
     "allow-publication-export",
     "allow-publication-cancel",

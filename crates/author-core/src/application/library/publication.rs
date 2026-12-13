@@ -5,10 +5,12 @@ use crate::application::manuscript::{in_reading_order, live_book};
 use crate::domain::document::{SCHEMA_VERSION, content_hash, validate_content};
 use crate::domain::manuscript::NodeKind;
 use crate::domain::publication::{
-    Edition, PublicationOptions, PublicationPreview, PublicationSection, Section, has_prose,
+    Edition, PublicationEdition, PublicationEditionInput, PublicationOptions, PublicationPreview,
+    PublicationSection, Section, has_prose, validate_element_list,
 };
+use crate::domain::timestamp::now_iso_utc;
 use crate::error::{CoreError, CoreResult};
-use crate::infrastructure::manuscript_store as store;
+use crate::infrastructure::{manuscript_store as store, publication_store};
 use sha2::{Digest, Sha256};
 use sqlx::SqliteConnection;
 use std::collections::HashMap;
@@ -60,10 +62,40 @@ async fn snapshot(
     let omitted = range
         .as_ref()
         .map_or(0, |r| chapters.len() - r.clone().count());
+    let saved = publication_store::find_edition(conn, &book.id)
+        .await?
+        .unwrap_or_else(|| PublicationEdition::default_for(book.id.clone()));
+    let opening = match &options.opening {
+        Some(list) => {
+            validate_element_list(list, true)?;
+            list.clone()
+        }
+        None if range.is_none() => saved.opening.clone(),
+        None => Vec::new(),
+    };
+    let closing = match &options.closing {
+        Some(list) => {
+            validate_element_list(list, false)?;
+            list.clone()
+        }
+        None if range.is_none() => saved.closing.clone(),
+        None => Vec::new(),
+    };
     let mut digest = Sha256::new();
     serde_json::to_writer(
         &mut digest,
-        &(session, options, &book.title, &book.subtitle),
+        &(
+            session,
+            options,
+            &book.title,
+            &book.subtitle,
+            saved.schema_version,
+            saved.template,
+            &saved.author,
+            &saved.texts,
+            &opening,
+            &closing,
+        ),
     )
     .map_err(|_| CoreError::PublicationContent)?;
     let mut selected = range.is_none();
@@ -132,7 +164,12 @@ async fn snapshot(
         });
     }
     Ok(Edition {
-        title: range.is_none().then_some((book.title, book.subtitle)),
+        book_title: book.title,
+        book_subtitle: book.subtitle,
+        author: saved.author,
+        texts: saved.texts,
+        opening,
+        closing,
         sections,
         omitted: omitted as u32,
         words,
@@ -227,6 +264,41 @@ impl PublicationTarget {
 }
 
 impl Library {
+    pub async fn publication_edition(
+        &self,
+        id: &str,
+        book_id: &str,
+    ) -> CoreResult<PublicationEdition> {
+        let db = {
+            let open = self.open.lock().await;
+            active(&open, id)?.database.clone()
+        };
+        let mut tx = db.pool().begin().await?;
+        let book = live_book(&mut tx, book_id).await?;
+        let edition = publication_store::find_edition(&mut tx, &book.id)
+            .await?
+            .unwrap_or_else(|| PublicationEdition::default_for(book.id));
+        Ok(edition)
+    }
+
+    pub async fn save_publication_edition(
+        &self,
+        id: &str,
+        book_id: &str,
+        input: PublicationEditionInput,
+    ) -> CoreResult<PublicationEdition> {
+        let db = {
+            let open = self.open.lock().await;
+            active(&open, id)?.database.clone()
+        };
+        let mut tx = db.pool().begin_with("BEGIN IMMEDIATE").await?;
+        let book = live_book(&mut tx, book_id).await?;
+        let saved =
+            publication_store::save_edition(&mut tx, &book.id, input, &now_iso_utc()).await?;
+        tx.commit().await?;
+        Ok(saved)
+    }
+
     pub async fn publication_preview(
         &self,
         id: &str,

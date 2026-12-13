@@ -1,6 +1,10 @@
 use super::*;
+use crate::domain::backup::BackupCheck;
 use crate::domain::manuscript::{NewNode, NodeDetails, NodeKind};
-use crate::domain::publication::{ChapterRange, PublicationOptions};
+use crate::domain::publication::{
+    ChapterRange, EditorialElement, EditorialElementKind, PublicationEditionInput,
+    PublicationOptions, PublicationTemplate,
+};
 use serde_json::json;
 use std::fs;
 
@@ -18,6 +22,8 @@ async fn setup() -> (Fixture, String, String, PublicationOptions) {
             book_id,
             chapters: None,
             scene_titles: false,
+            opening: None,
+            closing: None,
         },
     )
 }
@@ -263,4 +269,221 @@ async fn exclusive_lock_preserves_existing_file() {
     );
     drop(lock);
     assert_eq!(fs::read_to_string(path).unwrap(), "original");
+}
+
+#[tokio::test]
+async fn edition_persists_across_reopen_and_backup_restore() {
+    let (f, id, _, opts) = setup().await;
+    let lib = &f.library;
+    let mut edition = lib.publication_edition(&id, &opts.book_id).await.unwrap();
+    assert_eq!(edition.template, PublicationTemplate::Novel);
+    assert!(edition.author.is_empty());
+
+    edition.apply_template(PublicationTemplate::Critique);
+    edition.author = "Marina Campos".into();
+    edition.opening = vec![
+        EditorialElement::new(EditorialElementKind::TitlePage, true),
+        EditorialElement::new(EditorialElementKind::Dedication, true),
+        EditorialElement::new(EditorialElementKind::Credits, true),
+        EditorialElement::new(EditorialElementKind::Toc, true),
+        EditorialElement::new(EditorialElementKind::Epigraph, false),
+        EditorialElement::new(EditorialElementKind::Preface, false),
+    ];
+    edition.closing = vec![
+        EditorialElement::new(EditorialElementKind::Biography, true),
+        EditorialElement::new(EditorialElementKind::Acknowledgments, true),
+    ];
+    edition.texts.dedication = "Para quem lê à noite.".into();
+    edition.texts.credits = "Primeira edição, 2026.".into();
+    edition.texts.acknowledgments = "Agradecimentos à revisão.".into();
+    edition.texts.biography = "Autora de ficção.".into();
+
+    let saved = lib
+        .save_publication_edition(
+            &id,
+            &opts.book_id,
+            PublicationEditionInput {
+                template: edition.template,
+                author: edition.author.clone(),
+                scene_titles: edition.scene_titles,
+                cover_asset_id: None,
+                opening: edition.opening.clone(),
+                closing: edition.closing.clone(),
+                texts: edition.texts.clone(),
+            },
+        )
+        .await
+        .unwrap();
+    assert_eq!(saved.author, "Marina Campos");
+
+    lib.close_project().await;
+    lib.open(&id).await.unwrap();
+    let reopened = lib.publication_edition(&id, &opts.book_id).await.unwrap();
+    assert_eq!(reopened, saved);
+
+    let backup = lib.create_backup(&id).await.unwrap();
+    let BackupCheck::Valid { token, .. } = lib.check_backup(&backup.file_name).await.unwrap()
+    else {
+        panic!("expected valid backup");
+    };
+    let restored = lib.restore_backup(&token, "Restaurado").await.unwrap();
+    lib.open(&restored.id).await.unwrap();
+    let restored_edition = lib
+        .publication_edition(&restored.id, &opts.book_id)
+        .await
+        .unwrap();
+    assert_eq!(restored_edition, saved);
+}
+
+#[tokio::test]
+async fn switching_template_keeps_dedication_and_credits_and_invalidates_review() {
+    let (f, id, _, opts) = setup().await;
+    let lib = &f.library;
+    let mut edition = lib.publication_edition(&id, &opts.book_id).await.unwrap();
+    edition.author = "Lia".into();
+    edition.texts.dedication = "Para a ilha.".into();
+    edition.texts.credits = "Direitos reservados.".into();
+    for item in &mut edition.opening {
+        if matches!(
+            item.kind,
+            EditorialElementKind::Dedication | EditorialElementKind::Credits
+        ) {
+            item.enabled = true;
+        }
+    }
+    lib.save_publication_edition(
+        &id,
+        &opts.book_id,
+        PublicationEditionInput {
+            template: edition.template,
+            author: edition.author.clone(),
+            scene_titles: edition.scene_titles,
+            cover_asset_id: None,
+            opening: edition.opening.clone(),
+            closing: edition.closing.clone(),
+            texts: edition.texts.clone(),
+        },
+    )
+    .await
+    .unwrap();
+    let first = lib.publication_preview(&id, &opts).await.unwrap();
+    assert!(first.text.contains("Dedicatória\nPara a ilha."));
+    assert!(first.text.contains("Créditos\nDireitos reservados."));
+
+    edition.apply_template(PublicationTemplate::Critique);
+    let after = lib
+        .save_publication_edition(
+            &id,
+            &opts.book_id,
+            PublicationEditionInput {
+                template: edition.template,
+                author: edition.author,
+                scene_titles: edition.scene_titles,
+                cover_asset_id: None,
+                opening: edition.opening,
+                closing: edition.closing,
+                texts: edition.texts,
+            },
+        )
+        .await
+        .unwrap();
+    assert_eq!(after.template, PublicationTemplate::Critique);
+    assert_eq!(after.texts.dedication, "Para a ilha.");
+    assert_eq!(after.texts.credits, "Direitos reservados.");
+
+    let path = f.dir.path().join("obsoleto.txt");
+    let dest = PublicationTarget::selected(&path).unwrap();
+    assert!(
+        lib.export_txt(&id, &opts, &first.review_id, dest, false, || false)
+            .await
+            .is_err()
+    );
+}
+
+#[tokio::test]
+async fn toc_renders_once_with_duplicate_titles_and_partial_range_starts_without_elements() {
+    let (f, id, first_chapter, mut opts) = setup().await;
+    let lib = &f.library;
+    let ms = lib.manuscript(&id).await.unwrap();
+    let part = ms
+        .create_node(
+            &opts.book_id,
+            NewNode {
+                kind: NodeKind::Part,
+                parent_id: None,
+                title: "Parte I".into(),
+            },
+        )
+        .await
+        .unwrap();
+    let dup = ms
+        .create_node(
+            &opts.book_id,
+            NewNode {
+                kind: NodeKind::Chapter,
+                parent_id: Some(part.id),
+                title: "Capítulo".into(),
+            },
+        )
+        .await
+        .unwrap();
+    ms.save_document(&dup.id, 0, &paragraph("Segunda passagem."))
+        .await
+        .unwrap();
+
+    let mut edition = lib.publication_edition(&id, &opts.book_id).await.unwrap();
+    edition.texts.dedication = "Ao leitor.".into();
+    for item in &mut edition.opening {
+        if matches!(
+            item.kind,
+            EditorialElementKind::Toc | EditorialElementKind::Epigraph
+        ) {
+            item.enabled = true;
+        }
+    }
+    lib.save_publication_edition(
+        &id,
+        &opts.book_id,
+        PublicationEditionInput {
+            template: edition.template,
+            author: edition.author,
+            scene_titles: edition.scene_titles,
+            cover_asset_id: None,
+            opening: edition.opening,
+            closing: edition.closing,
+            texts: edition.texts,
+        },
+    )
+    .await
+    .unwrap();
+
+    let full = lib.publication_preview(&id, &opts).await.unwrap();
+    assert_eq!(full.text.matches("Sumário").count(), 1);
+    assert!(
+        full.text
+            .contains("Sumário\n1. Capítulo\nParte I\n  2. Capítulo")
+    );
+    assert_eq!(full.toc.len(), 3);
+    assert_eq!(full.toc[0].id, first_chapter);
+    assert_eq!(full.toc[2].id, dup.id);
+    assert_eq!(full.empty_elements, vec![EditorialElementKind::Epigraph]);
+
+    // Em recorte parcial, elementos editoriais começam desligados.
+    opts.chapters = Some(ChapterRange {
+        first: dup.id.clone(),
+        last: dup.id.clone(),
+    });
+    let partial = lib.publication_preview(&id, &opts).await.unwrap();
+    assert!(!partial.text.contains("Sumário"));
+    assert!(!partial.text.contains("Livro"));
+    assert!(partial.empty_elements.is_empty());
+
+    // Mas podem ser incluídos individualmente.
+    opts.opening = Some(vec![EditorialElement::new(
+        EditorialElementKind::Dedication,
+        true,
+    )]);
+    let with_dedication = lib.publication_preview(&id, &opts).await.unwrap();
+    assert!(with_dedication.text.contains("Dedicatória\nAo leitor."));
+    assert!(!with_dedication.text.contains("Sumário"));
 }

@@ -8,7 +8,7 @@ import { maresBook } from '@/test/manuscript-fixtures';
 
 const project = projectFixture();
 const bookId = 'livro-mares';
-const options = { bookId, chapters: null, sceneTitles: false };
+const options = { bookId, chapters: null, sceneTitles: false, opening: null, closing: null };
 const review: PublicationPreview = {
   reviewId: 'conferencia',
   text: 'O sótão\n\n— Um gato.\n',
@@ -16,6 +16,8 @@ const review: PublicationPreview = {
     { id: 'sotao', title: 'O sótão', kind: 'chapter', empty: false },
     { id: 'carta', title: 'A carta', kind: 'scene', empty: false },
   ],
+  toc: [{ id: 'sotao', kind: 'chapter', title: 'O sótão', number: 1, level: 0 }],
+  emptyElements: [],
   omittedChapters: 3,
   words: 2,
   canExport: true,
@@ -47,10 +49,11 @@ describe('Publicar em TXT', () => {
     expect(last).toHaveValue('sotao');
     expect(within(last).getByRole('option', { name: /Prólogo/ })).toBeDisabled();
     await generate();
-    expect(preview).toHaveBeenCalledWith(project.id, {
-      ...options,
-      chapters: { first: 'sotao', last: 'sotao' },
-    });
+    const firstCall = preview.mock.calls[0];
+    expect(firstCall?.[0]).toBe(project.id);
+    expect(firstCall?.[1].chapters).toEqual({ first: 'sotao', last: 'sotao' });
+    expect(firstCall?.[1].opening?.every((item) => !item.enabled)).toBe(true);
+    expect(firstCall?.[1].closing?.every((item) => !item.enabled)).toBe(true);
     const proof = await dialog.findByLabelText('Prévia do TXT');
     expect(proof.textContent).toBe(review.text);
     expect(dialog.getByText('Capítulos de fora (3)')).toBeInTheDocument();
@@ -64,6 +67,7 @@ describe('Publicar em TXT', () => {
     await generate();
     expect(preview).toHaveBeenLastCalledWith(project.id, { ...options, sceneTitles: true });
   });
+
   it('envia a conferência ao núcleo e revela o arquivo só por ação explícita', async () => {
     const reveal = vi.spyOn(commands, 'publicationReveal').mockResolvedValue(null);
     const { user, publish, dialog, generate, save } = await start();
@@ -81,6 +85,7 @@ describe('Publicar em TXT', () => {
     await user.click(dialog.getByRole('button', { name: 'Mostrar na pasta' }));
     expect(reveal).toHaveBeenCalledWith(publish.mock.calls[0]?.[3]);
   });
+
   it('cancela uma gravação em andamento sem descartar a prévia', async () => {
     const { user, publish, dialog, generate, save } = await start();
     let finish: (file: string | null) => void;
@@ -102,6 +107,7 @@ describe('Publicar em TXT', () => {
     expect(await dialog.findByText(/Exportação cancelada/)).toBeInTheDocument();
     expect(save()).toBeEnabled();
   });
+
   it('mostra a origem de um item vazio e impede a saída sem prosa', async () => {
     const { preview, dialog, generate, save } = await start();
     preview.mockResolvedValue({
@@ -119,6 +125,7 @@ describe('Publicar em TXT', () => {
     );
     expect(save()).toBeDisabled();
   });
+
   it('aguarda o salvamento, bloqueia um texto pendente e exige nova prévia depois de uma alteração', async () => {
     const { user, preview, publish, dialog, generate, save } = await start();
     const flush = vi.spyOn(sessions, 'flushAllSessions').mockResolvedValue();
@@ -136,5 +143,57 @@ describe('Publicar em TXT', () => {
       expect(save()).toBeDisabled();
     });
     expect(dialog.queryByLabelText('Prévia do TXT')).toBeNull();
+  });
+
+  it('troca entre Romance e Leitura crítica sem perder dedicatória nem créditos e salva a edição', async () => {
+    const saveEdition = vi.spyOn(commands, 'publicationEditionSave');
+    const { user, dialog } = await start();
+    await user.click(dialog.getByRole('tab', { name: 'Edição' }));
+
+    await user.type(dialog.getByLabelText('Autoria'), 'Marina Campos');
+    await user.click(dialog.getByRole('checkbox', { name: 'Dedicatória' }));
+    await user.type(dialog.getByRole('textbox', { name: 'Dedicatória' }), 'Para a ilha.');
+    await user.click(dialog.getByRole('checkbox', { name: 'Créditos' }));
+    await user.type(dialog.getByRole('textbox', { name: 'Créditos' }), 'Edição 2026.');
+
+    await user.selectOptions(dialog.getByLabelText('Modelo editorial'), 'critique');
+    expect(dialog.getByRole('checkbox', { name: 'Sumário' })).toBeChecked();
+
+    await user.click(dialog.getByRole('checkbox', { name: 'Dedicatória' }));
+    expect(dialog.getByRole('textbox', { name: 'Dedicatória' })).toHaveValue('Para a ilha.');
+    await user.click(dialog.getByRole('checkbox', { name: 'Créditos' }));
+    expect(dialog.getByRole('textbox', { name: 'Créditos' })).toHaveValue('Edição 2026.');
+
+    await user.click(dialog.getByRole('button', { name: 'Subir Dedicatória' }));
+    await user.click(dialog.getByRole('button', { name: 'Salvar edição' }));
+    expect(await dialog.findByText('Edição salva neste livro.')).toBeInTheDocument();
+    const savedCall = saveEdition.mock.calls[0];
+    expect(savedCall?.[0]).toBe(project.id);
+    expect(savedCall?.[1]).toBe(bookId);
+    expect(savedCall?.[2].template).toBe('critique');
+    expect(savedCall?.[2].author).toBe('Marina Campos');
+    expect(savedCall?.[2].sceneTitles).toBe(true);
+    expect(savedCall?.[2].texts.dedication).toBe('Para a ilha.');
+    expect(savedCall?.[2].texts.credits).toBe('Edição 2026.');
+  });
+
+  it('avisa quando um elemento editorial ativado está vazio e leva à aba de edição', async () => {
+    const { user, preview, dialog, generate } = await start();
+    preview.mockResolvedValue({
+      ...review,
+      emptyElements: ['dedication'],
+      toc: [
+        { id: 'c1', kind: 'chapter', title: 'O retorno', number: 1, level: 0 },
+        { id: 'c2', kind: 'chapter', title: 'O retorno', number: 2, level: 0 },
+      ],
+    });
+    await generate();
+    expect(await dialog.findByText('Elementos ativados sem texto')).toBeInTheDocument();
+    expect(dialog.getByText('Sumário (2)')).toBeInTheDocument();
+    expect(dialog.getByText('1. O retorno')).toBeInTheDocument();
+    expect(dialog.getByText('2. O retorno')).toBeInTheDocument();
+
+    await user.click(dialog.getByRole('button', { name: 'Preencher Dedicatória' }));
+    expect(dialog.getByRole('tab', { name: 'Edição' })).toHaveAttribute('aria-selected', 'true');
   });
 });

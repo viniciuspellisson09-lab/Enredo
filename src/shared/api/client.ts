@@ -35,6 +35,8 @@ import type {
   Book,
   BookDetails,
   BookOutline,
+  PublicationEdition,
+  PublicationEditionInput,
   PublicationOptions,
   PublicationPreview,
   BootstrapInfo,
@@ -243,6 +245,10 @@ export const commands = {
     call<Book[]>('books_move', { projectId, id, index }),
   booksDelete: (projectId: string, id: string) => call<null>('books_delete', { projectId, id }),
 
+  publicationEditionGet: (projectId: string, bookId: string) =>
+    call<PublicationEdition>('publication_edition_get', { projectId, bookId }),
+  publicationEditionSave: (projectId: string, bookId: string, edition: PublicationEditionInput) =>
+    call<PublicationEdition>('publication_edition_save', { projectId, bookId, edition }),
   publicationPreview: (projectId: string, options: PublicationOptions) =>
     call<PublicationPreview>('publication_preview', { projectId, options }),
   publicationExport: (

@@ -1,3 +1,4 @@
+import { defaultEdition } from '@/modules/manuscript/publication-defaults';
 import type {
   Book,
   BookDetails,
@@ -13,6 +14,8 @@ import type {
   NewNode,
   NodeDetails,
   NodeKind,
+  PublicationEdition,
+  PublicationEditionInput,
   SearchQuery,
   StructureProblem,
   TextDocument,
@@ -144,6 +147,7 @@ export class FakeManuscript {
   private books: StoredBook[] = [];
   private nodes: StoredNode[] = [];
   private documents = new Map<string, StoredDocument>();
+  private editions = new Map<string, PublicationEdition>();
   /** Versões de cada texto, da mais antiga para a mais recente. */
   private versions = new Map<string, StoredVersion[]>();
   private tampered = new Set<string>();
@@ -913,6 +917,23 @@ export class FakeManuscript {
         return this.setBookCover(text('bookId'), null);
       case 'manuscript_outline':
         return this.outline(text('bookId'));
+      case 'publication_edition_get': {
+        const book = this.liveBook(text('bookId'));
+        const existing = this.editions.get(book.id);
+        return structuredClone(existing ?? defaultEdition(book.id));
+      }
+      case 'publication_edition_save': {
+        const book = this.liveBook(text('bookId'));
+        const input = args.edition as PublicationEditionInput;
+        const saved: PublicationEdition = {
+          bookId: book.id,
+          schemaVersion: 1,
+          ...structuredClone(input),
+          author: input.author.trim(),
+        };
+        this.editions.set(book.id, saved);
+        return structuredClone(saved);
+      }
       case 'manuscript_create_node':
         return this.createNode(text('bookId'), args.node as NewNode);
       case 'manuscript_update_node':

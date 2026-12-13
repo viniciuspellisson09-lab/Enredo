@@ -1,18 +1,21 @@
 # Contratos entre a interface e o núcleo
 
-Descreve os comandos **implementados** até a etapa 5.1.
+Descreve os comandos **implementados** até a etapa 5.2.
 
 ## Publicação local
 
-Os comandos da 5.1 usam o projeto aberto. `PublicationOptions` contém `bookId`,
-`chapters` (nulo para todo o livro ou IDs `first` e `last` inclusivos) e `sceneTitles`.
+Os comandos de publicação usam o projeto aberto. `PublicationOptions` contém `bookId`,
+`chapters` (nulo para todo o livro ou IDs `first` e `last` inclusivos), `sceneTitles` e listas
+opcionais `opening` e `closing` para sobrescrever elementos em recortes parciais.
 
-| Comando               | Entrada                                                            | Resultado                                                                                         |
-| --------------------- | ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------- |
-| `publication_preview` | `projectId`, `options`                                             | `reviewId`, `text`, `sections` com indicação de vazio, `omittedChapters`, `words` e `canExport`   |
-| `publication_export`  | `projectId`, `options`, `reviewId`, `requestId`, canal `onWriting` | Nome do TXT salvo ou nulo em cancelamento. O canal sinaliza a passagem do seletor para a gravação |
-| `publication_cancel`  | `requestId`                                                        | Cancela a operação correspondente até a substituição final                                        |
-| `publication_reveal`  | `requestId`                                                        | Revela a última saída concluída no gerenciador de arquivos                                        |
+| Comando                    | Entrada                                                            | Resultado                                                                                                    |
+| -------------------------- | ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------ |
+| `publication_edition_get`  | `projectId`, `bookId`                                              | `PublicationEdition` salva para o livro (ou padrões vazios no modelo Romance para livros sem edição gravada) |
+| `publication_edition_save` | `projectId`, `bookId`, `edition` (`PublicationEditionInput`)       | `PublicationEdition` gravada com `schemaVersion`, modelo, autoria, ordem/inclusão e textos editoriais        |
+| `publication_preview`      | `projectId`, `options`                                             | `reviewId`, `text`, `sections`, `toc`, `emptyElements`, `omittedChapters`, `words` e `canExport`             |
+| `publication_export`       | `projectId`, `options`, `reviewId`, `requestId`, canal `onWriting` | Nome do TXT salvo ou nulo em cancelamento. O canal sinaliza a passagem do seletor para a gravação            |
+| `publication_cancel`       | `requestId`                                                        | Cancela a operação correspondente até a substituição final                                                   |
+| `publication_reveal`       | `requestId`                                                        | Revela a última saída concluída no gerenciador de arquivos                                                   |
 
 O seletor nativo e a confirmação ficam no Rust. A interface não fornece caminho nem
 conteúdo a gravar. `PUBLICATION_CHANGED` invalida a conferência. `PUBLICATION_CONTENT`

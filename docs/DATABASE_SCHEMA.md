@@ -540,6 +540,19 @@ e a lacuna da leitura. Cada citação aponta para a posição da fonte na própr
 da 4.3 e da 4.4 continuam legíveis sem esse campo. O esquema permanece na migração 0023. Uma versão anterior do aplicativo pode desconhecer os novos valores de `mode`.
 Conserve o backup original caso pretenda voltar para a 4.4.
 
+### Edições de publicação por livro (migração `project/0024_publication_editions`, etapa 5.2)
+
+- `publication_editions(book_id, schema_version, template, author, scene_titles, cover_asset_id, payload, updated_at)`
+  guarda a configuração editorial de cada livro (`ON DELETE CASCADE` ao apagar o livro e
+  `ON DELETE SET NULL` para `cover_asset_id` referenciando `assets(id)`).
+- Livros anteriores sem linha recebem padrões vazios no modelo `novel` ("Romance").
+  Modelos aceitos: `novel` e `critique` ("Leitura crítica").
+- `payload` guarda JSON com a ordem e a inclusão de `opening` e `closing` e os textos
+  editoriais (`credits`, `dedication`, `epigraph`, `preface`, `acknowledgments`, `biography`),
+  preservados ao trocar o modelo. Nenhum caminho absoluto ou arquivo exportado é gravado.
+- Os gatilhos atualizam `project_changes`, garantindo inclusão nos backups `.enredo` e
+  preservação na restauração.
+
 ## Arquivo de backup `.enredo` (etapa 1.5)
 
 Um zip comum, com exatamente estas entradas:

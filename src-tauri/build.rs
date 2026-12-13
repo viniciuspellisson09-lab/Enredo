@@ -39,6 +39,8 @@ const APP_COMMANDS: &[&str] = &[
     "books_move",
     "books_delete",
     "manuscript_outline",
+    "publication_edition_get",
+    "publication_edition_save",
     "publication_preview",
     "publication_export",
     "publication_cancel",

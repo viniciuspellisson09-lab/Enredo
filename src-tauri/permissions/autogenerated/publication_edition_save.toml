@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-publication-edition-save"
+description = "Enables the publication_edition_save command without any pre-configured scope."
+commands.allow = ["publication_edition_save"]
+
+[[permission]]
+identifier = "deny-publication-edition-save"
+description = "Denies the publication_edition_save command without any pre-configured scope."
+commands.deny = ["publication_edition_save"]

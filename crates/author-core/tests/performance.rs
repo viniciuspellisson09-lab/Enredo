@@ -808,6 +808,8 @@ async fn publication_preserves_a_book_of_100000_words() {
         book_id: book.id,
         chapters: None,
         scene_titles: false,
+        opening: None,
+        closing: None,
     };
     let proof = lib.publication_preview(&id, &options).await.unwrap();
     assert_eq!(proof.words, 100_000);

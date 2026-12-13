@@ -1,20 +1,31 @@
 import { Link } from '@tanstack/react-router';
-import { BookOpen, FileDown, FolderOpen } from 'lucide-react';
+import { ArrowDown, ArrowUp, BookOpen, FileDown, FolderOpen } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import {
+  defaultEditionInput,
+  isTextElement,
+  templatePreset,
+  toEditionInput,
+} from '@/modules/manuscript/publication-defaults';
 import { flushAllSessions, hasUnsavedSessions } from '@/modules/writing/sessions';
 import {
   commands,
   toAppError,
   type BookOutline,
+  type ChapterRange,
+  type EditorialElement,
+  type EditorialElementKind,
+  type PublicationEditionInput,
   type PublicationOptions,
   type PublicationPreview,
+  type PublicationTemplate,
 } from '@/shared/api';
 import { formatNumber } from '@/shared/lib/format';
 import { Button } from '@/shared/ui/button';
 import { Dialog, DialogContent, DialogFooter, DialogTrigger } from '@/shared/ui/dialog';
-import { Field, Select } from '@/shared/ui/field';
+import { Field, Input, Select, Textarea } from '@/shared/ui/field';
 import { ErrorState } from '@/shared/ui/states';
 
 interface Props {
@@ -44,26 +55,61 @@ export function PublicationDialog(props: Props) {
   );
 }
 
-type Stage = 'generateBusy' | 'choosing' | 'writing';
+type Stage = 'generateBusy' | 'choosing' | 'writing' | 'savingEdition';
+type Tab = 'contents' | 'edition';
+
+function disableAll(list: EditorialElement[]): EditorialElement[] {
+  return list.map((item) => ({ ...item, enabled: false }));
+}
+
+function reorder(list: EditorialElement[], index: number, delta: -1 | 1): EditorialElement[] {
+  const target = index + delta;
+  if (target < 0 || target >= list.length) return list;
+  const next = list.slice();
+  const current = next[index];
+  const other = next[target];
+  if (!current || !other) return list;
+  next[index] = other;
+  next[target] = current;
+  return next;
+}
 
 function PublicationWorkspace({ projectId, outline }: Props) {
   const { t } = useTranslation();
   const bookId = outline.book.id;
   const chapters = outline.nodes.filter((n) => n.kind === 'chapter');
-  const [options, setOptions] = useState<PublicationOptions>({
-    bookId,
-    chapters: null,
-    sceneTitles: false,
-  });
+  const [tab, setTab] = useState<Tab>('contents');
+  const [edition, setEdition] = useState<PublicationEditionInput>(() => defaultEditionInput());
+  const [dirty, setDirty] = useState(false);
+  const [range, setRange] = useState<ChapterRange | null>(null);
+  const [partialOpening, setPartialOpening] = useState<EditorialElement[] | null>(null);
+  const [partialClosing, setPartialClosing] = useState<EditorialElement[] | null>(null);
+  const [focusElement, setFocusElement] = useState<EditorialElementKind | null>(null);
   const [review, setReview] = useState<PublicationPreview | null>(null);
   const [stage, setStage] = useState<Stage | null>(null);
   const [error, setError] = useState<unknown>(null);
   const [message, setMessage] = useState('');
   const [saved, setSaved] = useState<string | null>(null);
   const request = useRef<string | null>(null);
-  const range = options.chapters;
+  const touched = useRef(false);
   const first = chapters.findIndex((c) => c.id === range?.first);
   const busy = stage !== null;
+
+  useEffect(() => {
+    let active = true;
+    void commands
+      .publicationEditionGet(projectId, bookId)
+      .then((loaded) => {
+        if (!active || touched.current) return;
+        setEdition(toEditionInput(loaded));
+      })
+      .catch((reason: unknown) => {
+        if (active) setError(toAppError(reason));
+      });
+    return () => {
+      active = false;
+    };
+  }, [projectId, bookId]);
 
   useEffect(
     () => () => {
@@ -74,12 +120,82 @@ function PublicationWorkspace({ projectId, outline }: Props) {
     [],
   );
 
-  function change(patch: Partial<PublicationOptions>) {
-    setOptions({ ...options, ...patch });
+  function clearReview() {
     setReview(null);
     setError(null);
     setMessage('');
     setSaved(null);
+  }
+
+  function updateEdition(updater: (prev: PublicationEditionInput) => PublicationEditionInput) {
+    touched.current = true;
+    setEdition((prev) => updater(prev));
+    setDirty(true);
+    clearReview();
+  }
+
+  function changeTemplate(next: PublicationTemplate) {
+    const preset = templatePreset(next);
+    updateEdition((prev) => ({
+      ...prev,
+      template: next,
+      sceneTitles: preset.sceneTitles,
+      opening: preset.opening,
+      closing: preset.closing,
+    }));
+    if (range) {
+      setPartialOpening(disableAll(preset.opening));
+      setPartialClosing(disableAll(preset.closing));
+    }
+  }
+
+  function selectWholeBook() {
+    setRange(null);
+    setPartialOpening(null);
+    setPartialClosing(null);
+    clearReview();
+  }
+
+  function selectRange(next: ChapterRange) {
+    if (!range) {
+      setPartialOpening(disableAll(edition.opening));
+      setPartialClosing(disableAll(edition.closing));
+    }
+    setRange(next);
+    clearReview();
+  }
+
+  function currentOptions(): PublicationOptions {
+    return {
+      bookId,
+      chapters: range,
+      sceneTitles: edition.sceneTitles,
+      opening: range ? partialOpening : null,
+      closing: range ? partialClosing : null,
+    };
+  }
+
+  async function saveEditionOnly() {
+    if (request.current) return;
+    const id = crypto.randomUUID();
+    request.current = id;
+    setError(null);
+    setMessage('');
+    setStage('savingEdition');
+    try {
+      const persisted = await commands.publicationEditionSave(projectId, bookId, edition);
+      if (request.current !== id) return;
+      setEdition(toEditionInput(persisted));
+      setDirty(false);
+      setMessage(t('publication.edition.saved'));
+    } catch (reason) {
+      if (request.current === id) setError(toAppError(reason));
+    } finally {
+      if (request.current === id) {
+        request.current = null;
+        setStage(null);
+      }
+    }
   }
 
   async function run(preview: PublicationPreview | null) {
@@ -99,6 +215,13 @@ function PublicationWorkspace({ projectId, outline }: Props) {
         setMessage(t('publication.unsaved'));
         return;
       }
+      if (!preview && dirty) {
+        const persisted = await commands.publicationEditionSave(projectId, bookId, edition);
+        if (request.current !== id) return;
+        setEdition(toEditionInput(persisted));
+        setDirty(false);
+      }
+      const options = currentOptions();
       if (!preview) {
         const result = await commands.publicationPreview(projectId, options);
         if (request.current === id) setReview(result);
@@ -128,96 +251,208 @@ function PublicationWorkspace({ projectId, outline }: Props) {
     }
   }
 
+  function jumpToElement(kind: EditorialElementKind) {
+    setTab('edition');
+    setFocusElement(kind);
+  }
+
+  const activeOpening = range ? (partialOpening ?? disableAll(edition.opening)) : edition.opening;
+  const activeClosing = range ? (partialClosing ?? disableAll(edition.closing)) : edition.closing;
+
+  function toggleElement(
+    group: 'opening' | 'closing',
+    kind: EditorialElementKind,
+    enabled: boolean,
+  ) {
+    const update = (list: EditorialElement[]) =>
+      list.map((item) => (item.kind === kind ? { ...item, enabled } : item));
+    if (range) {
+      if (group === 'opening') {
+        setPartialOpening(update(activeOpening));
+      } else {
+        setPartialClosing(update(activeClosing));
+      }
+      clearReview();
+      return;
+    }
+    updateEdition((prev) => ({
+      ...prev,
+      [group]: update(prev[group]),
+    }));
+  }
+
+  function moveElement(group: 'opening' | 'closing', index: number, delta: -1 | 1) {
+    if (range) {
+      if (group === 'opening') {
+        setPartialOpening(reorder(activeOpening, index, delta));
+      } else {
+        setPartialClosing(reorder(activeClosing, index, delta));
+      }
+      clearReview();
+      return;
+    }
+    updateEdition((prev) => ({
+      ...prev,
+      [group]: reorder(prev[group], index, delta),
+    }));
+  }
+
   return (
     <>
-      <div className="grid shrink-0 gap-5 md:grid-cols-[17rem_minmax(0,1fr)]">
-        <div className="flex min-w-0 flex-col gap-3">
-          <fieldset disabled={busy} className="flex min-w-0 flex-col gap-3 text-sm">
-            <legend className="mb-3 font-medium">{t('publication.contents')}</legend>
-            <label className="flex items-center gap-2">
-              <input
-                className="accent-primary"
-                type="radio"
-                name="publication"
-                checked={!range}
-                onChange={() => {
-                  change({ chapters: null });
+      <div className="grid shrink-0 gap-5 md:grid-cols-[19rem_minmax(0,1fr)]">
+        <div className="flex max-h-[clamp(18rem,56vh,40rem)] min-w-0 flex-col gap-3 overflow-y-auto pr-1">
+          <div
+            role="tablist"
+            aria-label={t('publication.title')}
+            className="grid grid-cols-2 gap-1 rounded-md border border-border bg-muted/40 p-1"
+          >
+            {(['contents', 'edition'] as const).map((item) => (
+              <button
+                key={item}
+                type="button"
+                role="tab"
+                aria-selected={tab === item}
+                onClick={() => {
+                  setTab(item);
                 }}
-              />
-              {t('publication.whole')}
-            </label>
-            <label className="flex items-center gap-2">
-              <input
-                className="accent-primary"
-                type="radio"
-                name="publication"
-                checked={!!range}
-                onChange={() => {
-                  const start = chapters.at(0);
-                  const end = chapters.at(-1);
-                  if (start && end) change({ chapters: { first: start.id, last: end.id } });
-                }}
-              />
-              {t('publication.excerpt')}
-            </label>
-            {range ? (
-              <>
-                {(['first', 'last'] as const).map((key) => (
-                  <Field key={key} label={t(`publication.${key}`)}>
-                    {(control) => (
-                      <Select
-                        {...control}
-                        value={range[key]}
-                        onChange={(event) => {
-                          const next = { ...range, [key]: event.target.value };
-                          if (
-                            key === 'first' &&
-                            chapters.findIndex((n) => n.id === next.last) <
-                              event.target.selectedIndex
-                          )
-                            next.last = next.first;
-                          change({ chapters: next });
-                        }}
-                      >
-                        {chapters.map((node, i) => (
-                          <option
-                            key={node.id}
-                            value={node.id}
-                            disabled={key === 'last' && i < first}
+                className={
+                  tab === item
+                    ? 'rounded bg-background px-2.5 py-1.5 text-sm font-medium text-foreground shadow-xs'
+                    : 'rounded px-2.5 py-1.5 text-sm text-muted-foreground hover:text-foreground'
+                }
+              >
+                {t(`publication.tabs.${item}`)}
+              </button>
+            ))}
+          </div>
+
+          {tab === 'contents' ? (
+            <>
+              <fieldset disabled={busy} className="flex min-w-0 flex-col gap-3 text-sm">
+                <legend className="mb-2 font-medium">{t('publication.contents')}</legend>
+                <label className="flex items-center gap-2">
+                  <input
+                    className="accent-primary"
+                    type="radio"
+                    name="publication"
+                    checked={!range}
+                    onChange={selectWholeBook}
+                  />
+                  {t('publication.whole')}
+                </label>
+                <label className="flex items-center gap-2">
+                  <input
+                    className="accent-primary"
+                    type="radio"
+                    name="publication"
+                    checked={!!range}
+                    onChange={() => {
+                      const start = chapters.at(0);
+                      const end = chapters.at(-1);
+                      if (start && end) selectRange({ first: start.id, last: end.id });
+                    }}
+                  />
+                  {t('publication.excerpt')}
+                </label>
+                {range ? (
+                  <>
+                    {(['first', 'last'] as const).map((key) => (
+                      <Field key={key} label={t(`publication.${key}`)}>
+                        {(control) => (
+                          <Select
+                            {...control}
+                            value={range[key]}
+                            onChange={(event) => {
+                              const next = { ...range, [key]: event.target.value };
+                              if (
+                                key === 'first' &&
+                                chapters.findIndex((n) => n.id === next.last) <
+                                  event.target.selectedIndex
+                              )
+                                next.last = next.first;
+                              selectRange(next);
+                            }}
                           >
-                            {i + 1} · {node.title || t('structure.untitled.chapter')}
-                          </option>
-                        ))}
-                      </Select>
-                    )}
-                  </Field>
-                ))}
-                <p className="text-[0.8125rem] text-muted-foreground">{t('publication.partial')}</p>
-              </>
-            ) : null}
-            <label className="flex items-center gap-2">
-              <input
-                className="accent-primary"
-                type="checkbox"
-                checked={options.sceneTitles}
-                onChange={(event) => {
-                  change({ sceneTitles: event.target.checked });
-                }}
-              />
-              {t('publication.titles')}
-            </label>
-          </fieldset>
-          <p className="border-t border-border pt-3 text-[0.8125rem] text-muted-foreground">
-            {t('publication.privacy')}
-          </p>
-          {review ? <Contents outline={outline} projectId={projectId} review={review} /> : null}
+                            {chapters.map((node, i) => (
+                              <option
+                                key={node.id}
+                                value={node.id}
+                                disabled={key === 'last' && i < first}
+                              >
+                                {i + 1} · {node.title || t('structure.untitled.chapter')}
+                              </option>
+                            ))}
+                          </Select>
+                        )}
+                      </Field>
+                    ))}
+                    <p className="text-[0.8125rem] text-muted-foreground">
+                      {t('publication.partial')}
+                    </p>
+                  </>
+                ) : null}
+                <label className="flex items-center gap-2">
+                  <input
+                    className="accent-primary"
+                    type="checkbox"
+                    checked={edition.sceneTitles}
+                    onChange={(event) => {
+                      updateEdition((prev) => ({ ...prev, sceneTitles: event.target.checked }));
+                    }}
+                  />
+                  {t('publication.titles')}
+                </label>
+              </fieldset>
+              <p className="border-t border-border pt-3 text-[0.8125rem] text-muted-foreground">
+                {t('publication.privacy')}
+              </p>
+              {review ? (
+                <Contents
+                  outline={outline}
+                  projectId={projectId}
+                  review={review}
+                  onEditElement={jumpToElement}
+                />
+              ) : null}
+            </>
+          ) : (
+            <EditionPanel
+              busy={busy}
+              dirty={dirty}
+              edition={edition}
+              partial={range !== null}
+              opening={activeOpening}
+              closing={activeClosing}
+              focusElement={focusElement}
+              onFocused={() => {
+                setFocusElement(null);
+              }}
+              onTemplateChange={changeTemplate}
+              onAuthorChange={(author) => {
+                updateEdition((prev) => ({ ...prev, author }));
+              }}
+              onToggle={toggleElement}
+              onMove={moveElement}
+              onTextChange={(kind, value) => {
+                updateEdition((prev) => ({
+                  ...prev,
+                  texts: { ...prev.texts, [kind]: value },
+                }));
+              }}
+              onSave={() => void saveEditionOnly()}
+            />
+          )}
         </div>
         <Proof review={review} />
       </div>
       {error ? <ErrorState error={error} /> : null}
       <DialogFooter className="flex-wrap items-center border-t border-border pt-4">
         <p role="status" className="mr-auto min-w-0 text-sm">
-          {stage ? t(`publication.${stage}`) : message}
+          {stage === 'savingEdition'
+            ? t('publication.edition.saving')
+            : stage
+              ? t(`publication.${stage}`)
+              : message}
         </p>
         {saved ? (
           <Button
@@ -257,12 +492,205 @@ function PublicationWorkspace({ projectId, outline }: Props) {
   );
 }
 
-function Contents({ review, projectId, outline }: Props & { review: PublicationPreview }) {
+interface EditionPanelProps {
+  busy: boolean;
+  dirty: boolean;
+  edition: PublicationEditionInput;
+  partial: boolean;
+  opening: EditorialElement[];
+  closing: EditorialElement[];
+  focusElement: EditorialElementKind | null;
+  onFocused: () => void;
+  onTemplateChange: (template: PublicationTemplate) => void;
+  onAuthorChange: (author: string) => void;
+  onToggle: (group: 'opening' | 'closing', kind: EditorialElementKind, enabled: boolean) => void;
+  onMove: (group: 'opening' | 'closing', index: number, delta: -1 | 1) => void;
+  onTextChange: (kind: keyof PublicationEditionInput['texts'], value: string) => void;
+  onSave: () => void;
+}
+
+function EditionPanel({
+  busy,
+  dirty,
+  edition,
+  partial,
+  opening,
+  closing,
+  focusElement,
+  onFocused,
+  onTemplateChange,
+  onAuthorChange,
+  onToggle,
+  onMove,
+  onTextChange,
+  onSave,
+}: EditionPanelProps) {
+  const { t } = useTranslation();
+  const fieldRefs = useRef<Partial<Record<EditorialElementKind, HTMLTextAreaElement | null>>>({});
+
+  useEffect(() => {
+    if (!focusElement) return;
+    const node = fieldRefs.current[focusElement];
+    if (node) {
+      node.focus();
+      onFocused();
+    }
+  }, [focusElement, onFocused]);
+
+  function renderGroup(group: 'opening' | 'closing', list: EditorialElement[]) {
+    return (
+      <fieldset disabled={busy} className="flex flex-col gap-2">
+        <legend className="mb-1 text-sm font-medium">{t(`publication.edition.${group}`)}</legend>
+        {list.map((item, index) => {
+          const name = t(`publication.edition.elements.${item.kind}`);
+          const textKind = isTextElement(item.kind) ? item.kind : null;
+          return (
+            <div
+              key={item.kind}
+              className="flex flex-col gap-1.5 rounded-md border border-border p-2"
+            >
+              <div className="flex items-center justify-between gap-2 text-sm">
+                <label className="flex min-w-0 items-center gap-2">
+                  <input
+                    className="accent-primary"
+                    type="checkbox"
+                    checked={item.enabled}
+                    onChange={(event) => {
+                      onToggle(group, item.kind, event.target.checked);
+                    }}
+                  />
+                  <span className="truncate">{name}</span>
+                </label>
+                <div className="flex shrink-0 items-center gap-1">
+                  <Button
+                    type="button"
+                    size="icon"
+                    variant="ghost"
+                    className="size-7"
+                    disabled={busy || index === 0}
+                    aria-label={t('publication.edition.moveUp', { name })}
+                    onClick={() => {
+                      onMove(group, index, -1);
+                    }}
+                  >
+                    <ArrowUp className="size-3.5" aria-hidden="true" />
+                  </Button>
+                  <Button
+                    type="button"
+                    size="icon"
+                    variant="ghost"
+                    className="size-7"
+                    disabled={busy || index === list.length - 1}
+                    aria-label={t('publication.edition.moveDown', { name })}
+                    onClick={() => {
+                      onMove(group, index, 1);
+                    }}
+                  >
+                    <ArrowDown className="size-3.5" aria-hidden="true" />
+                  </Button>
+                </div>
+              </div>
+              {textKind && item.enabled ? (
+                <Textarea
+                  ref={(node) => {
+                    fieldRefs.current[item.kind] = node;
+                  }}
+                  aria-label={name}
+                  className="min-h-16 text-xs"
+                  placeholder={t(`publication.edition.placeholders.${textKind}`)}
+                  value={edition.texts[textKind]}
+                  onChange={(event) => {
+                    onTextChange(textKind, event.target.value);
+                  }}
+                />
+              ) : null}
+            </div>
+          );
+        })}
+      </fieldset>
+    );
+  }
+
+  return (
+    <div className="flex flex-col gap-3 text-sm">
+      <Field label={t('publication.edition.template')} hint={t('publication.edition.templateHint')}>
+        {(control) => (
+          <Select
+            {...control}
+            disabled={busy}
+            value={edition.template}
+            onChange={(event) => {
+              onTemplateChange(event.target.value as PublicationTemplate);
+            }}
+          >
+            <option value="novel">{t('publication.edition.templates.novel')}</option>
+            <option value="critique">{t('publication.edition.templates.critique')}</option>
+          </Select>
+        )}
+      </Field>
+      <Field label={t('publication.edition.author')} hint={t('publication.edition.authorHint')}>
+        {(control) => (
+          <Input
+            {...control}
+            disabled={busy}
+            value={edition.author}
+            onChange={(event) => {
+              onAuthorChange(event.target.value);
+            }}
+          />
+        )}
+      </Field>
+      {partial ? (
+        <p className="rounded-md border border-border bg-muted/40 p-2 text-[0.8125rem] text-muted-foreground">
+          {t('publication.edition.partialNote')}
+        </p>
+      ) : null}
+      {renderGroup('opening', opening)}
+      {renderGroup('closing', closing)}
+      <Button type="button" variant="outline" disabled={busy || !dirty} onClick={onSave}>
+        {t('publication.edition.save')}
+      </Button>
+    </div>
+  );
+}
+
+function Contents({
+  review,
+  projectId,
+  outline,
+  onEditElement,
+}: Props & {
+  review: PublicationPreview;
+  onEditElement: (kind: EditorialElementKind) => void;
+}) {
   const { t } = useTranslation();
   const included = new Set(review.sections.map((s) => s.id));
   const empty = review.sections.filter((s) => s.empty);
   return (
     <div className="flex flex-col gap-2 text-[0.8125rem]">
+      {review.emptyElements.length ? (
+        <div className="rounded-md border border-border p-2">
+          <p className="font-medium">{t('publication.emptyElements')}</p>
+          <ul className="mt-1 flex flex-col gap-1">
+            {review.emptyElements.map((kind) => {
+              const name = t(`publication.edition.elements.${kind}`);
+              return (
+                <li key={kind}>
+                  <button
+                    type="button"
+                    className="underline underline-offset-2"
+                    onClick={() => {
+                      onEditElement(kind);
+                    }}
+                  >
+                    {t('publication.editElement', { name })}
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      ) : null}
       {empty.length ? (
         <div className="rounded-md border border-border p-2">
           <p className="font-medium">{t('publication.empty')}</p>
@@ -282,6 +710,21 @@ function Contents({ review, projectId, outline }: Props & { review: PublicationP
           </ul>
           {!review.canExport ? <p role="alert">{t('publication.blocked')}</p> : null}
         </div>
+      ) : null}
+      {review.toc.length ? (
+        <details>
+          <summary className="cursor-pointer font-medium">
+            {t('publication.toc')} ({review.toc.length})
+          </summary>
+          <ol className="max-h-36 overflow-auto">
+            {review.toc.map((entry) => (
+              <li key={entry.id} className={entry.level > 0 ? 'pl-3' : undefined}>
+                {entry.number !== null ? `${String(entry.number)}. ` : ''}
+                {entry.title}
+              </li>
+            ))}
+          </ol>
+        </details>
       ) : null}
       <details>
         <summary className="cursor-pointer font-medium">

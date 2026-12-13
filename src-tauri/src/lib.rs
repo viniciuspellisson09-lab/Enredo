@@ -97,6 +97,8 @@ pub fn run() {
             commands::manuscript::books_move,
             commands::manuscript::books_delete,
             commands::manuscript::manuscript_outline,
+            commands::publication::publication_edition_get,
+            commands::publication::publication_edition_save,
             commands::publication::publication_preview,
             commands::publication::publication_export,
             commands::publication::publication_cancel,

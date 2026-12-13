@@ -3,7 +3,9 @@ use super::backup::{dialog_for, pick};
 use crate::error::{CommandError, CommandResult};
 use crate::state::AppState;
 use author_core::application::library::PublicationTarget;
-use author_core::domain::publication::{PublicationOptions, PublicationPreview};
+use author_core::domain::publication::{
+    PublicationEdition, PublicationEditionInput, PublicationOptions, PublicationPreview,
+};
 use std::path::PathBuf;
 use std::sync::Mutex;
 use tauri::{AppHandle, State, ipc::Channel};
@@ -65,6 +67,35 @@ fn failure(error: author_core::CoreError) -> CommandError {
         code: error.code(),
         message: "publication failed".to_owned(),
     }
+}
+
+#[tauri::command]
+pub async fn publication_edition_get(
+    state: State<'_, AppState>,
+    project_id: String,
+    book_id: String,
+) -> CommandResult<PublicationEdition> {
+    state
+        .core()?
+        .library()
+        .publication_edition(&project_id, &book_id)
+        .await
+        .map_err(failure)
+}
+
+#[tauri::command]
+pub async fn publication_edition_save(
+    state: State<'_, AppState>,
+    project_id: String,
+    book_id: String,
+    edition: PublicationEditionInput,
+) -> CommandResult<PublicationEdition> {
+    state
+        .core()?
+        .library()
+        .save_publication_edition(&project_id, &book_id, edition)
+        .await
+        .map_err(failure)
 }
 
 #[tauri::command]

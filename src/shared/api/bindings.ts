@@ -127,13 +127,27 @@ wordCount: number, };
 
 export type BookOutline = { book: Book, nodes: Array<ManuscriptNode>, };
 
+export type PublicationTemplate = "novel" | "critique";
+
+export type EditorialElementKind = "titlePage" | "credits" | "dedication" | "epigraph" | "preface" | "toc" | "acknowledgments" | "biography";
+
+export type EditorialElement = { kind: EditorialElementKind, enabled: boolean, };
+
+export type EditorialTexts = { credits: string, dedication: string, epigraph: string, preface: string, acknowledgments: string, biography: string, };
+
+export type PublicationEdition = { bookId: string, schemaVersion: number, template: PublicationTemplate, author: string, sceneTitles: boolean, coverAssetId: string | null, opening: Array<EditorialElement>, closing: Array<EditorialElement>, texts: EditorialTexts, };
+
+export type PublicationEditionInput = { template: PublicationTemplate, author: string, sceneTitles: boolean, coverAssetId: string | null, opening: Array<EditorialElement>, closing: Array<EditorialElement>, texts: EditorialTexts, };
+
 export type ChapterRange = { first: string, last: string, };
 
-export type PublicationOptions = { bookId: string, chapters: ChapterRange | null, sceneTitles: boolean, };
+export type PublicationOptions = { bookId: string, chapters: ChapterRange | null, sceneTitles: boolean, opening: Array<EditorialElement> | null, closing: Array<EditorialElement> | null, };
 
 export type PublicationSection = { id: string, kind: NodeKind, title: string, empty: boolean, };
 
-export type PublicationPreview = { reviewId: string, text: string, sections: Array<PublicationSection>, omittedChapters: number, words: number, canExport: boolean, };
+export type TocEntry = { id: string, kind: NodeKind, title: string, number: number | null, level: number, };
+
+export type PublicationPreview = { reviewId: string, text: string, sections: Array<PublicationSection>, toc: Array<TocEntry>, emptyElements: Array<EditorialElementKind>, omittedChapters: number, words: number, canExport: boolean, };
 
 export type TrashKind = "book" | "part" | "chapter" | "scene";
 
