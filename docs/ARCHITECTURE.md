@@ -1,7 +1,7 @@
 # Arquitetura
 
 Este documento descreve a arquitetura **efetivamente implementada**. O que ainda é plano está em
-[ROADMAP.md](ROADMAP.md) e [DECISIONS.md](DECISIONS.md). Atualização da etapa 4.3.
+[ROADMAP.md](ROADMAP.md) e [DECISIONS.md](DECISIONS.md). Atualização da etapa 4.4.
 
 ## Conexão com o FreeLLMAPI Desktop
 
@@ -21,6 +21,24 @@ O banco do aplicativo guarda o estado e os metadados do último teste em
 de Credenciais do Windows. O comando informa apenas se ela está presente.
 O teste de ponta a ponta usa outra entrada no cofre e uma porta temporária
 na compilação de depuração, exclusiva para a chave fictícia.
+
+## Cânone e continuidade
+
+`application/sheets/canon` aplica a classificação efetiva antes de recortar cada ficha.
+O índice local continua pesquisável. Só entram na prévia os valores permitidos do modelo
+ativo, com rótulo e estado. Datas de eventos e de campos usam o calendário correspondente.
+Os controles da cronologia reutilizam `timeline_checks`, que continua local e independente
+das classificações. A lista de avisos não vira contexto remoto.
+
+O Guardião usa o adaptador de escrita. A interface aguarda a validação do JSON
+antes de mostrar as evidências. `domain/canon` confere os trechos e resolve F e C
+apenas na revisão enviada. Campos truncados e documentos que perderiam marcas
+ao passar por texto simples não podem receber uma aplicação direta.
+
+A decisão mantém a sessão ativa durante uma única transação `BEGIN IMMEDIATE`.
+Ao aprovar, o núcleo relê o turno e compara a ficha, o tipo, o rótulo, o estado
+efetivo e o valor original. A atualização, a entrada no histórico e a decisão
+são confirmadas juntas. O modelo não escolhe chaves do banco nem executa comandos.
 
 ## Assistência à escrita
 

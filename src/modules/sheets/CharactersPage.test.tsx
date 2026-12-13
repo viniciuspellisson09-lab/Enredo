@@ -1,6 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
+import { commands, type CanonLabel } from '@/shared/api';
 import { commandError, projectFixture, renderApp, type EntitySeed } from '@/test/app';
 
 const mares = projectFixture();
@@ -25,6 +26,44 @@ async function openSheet(app: ReturnType<typeof start>, name: string) {
 }
 
 describe('Personagens', () => {
+  it('distingue uma exceção de campo da classificação herdada e permite voltar a herdar', async () => {
+    let labels: CanonLabel[] = [];
+    vi.spyOn(commands, 'canonLabels').mockResolvedValue([]);
+    const save = vi
+      .spyOn(commands, 'canonSet')
+      .mockImplementation((_project, _entity, target, status) => {
+        labels = labels.filter((item) => item.target !== target);
+        if (status) labels.push({ target, status });
+        return Promise.resolve(labels);
+      });
+    const app = start([ines]);
+    const view = within(await openSheet(app, 'Inês'));
+    await app.user.click(view.getByRole('button', { name: 'Cânone' }));
+    const dialog = within(await screen.findByRole('dialog', { name: 'Cânone de Inês' }));
+    const base = await dialog.findByRole('combobox', { name: 'Padrão da ficha' });
+    expect(base).toHaveValue('unclassified');
+    await app.user.selectOptions(base, 'canon');
+    const field = dialog.getByRole('combobox', { name: 'Nome completo' });
+    await waitFor(() => {
+      expect(field).toHaveDisplayValue('Herdar · Canônico');
+    });
+    await app.user.selectOptions(field, 'provisional');
+    expect(save).toHaveBeenLastCalledWith(
+      mares.id,
+      'ines',
+      'field-character-full_name',
+      'provisional',
+    );
+    await waitFor(() => {
+      expect(field).toHaveValue('provisional');
+    });
+    await app.user.selectOptions(field, '');
+    await waitFor(() => {
+      expect(field).toHaveDisplayValue('Herdar · Canônico');
+    });
+    expect(save).toHaveBeenLastCalledWith(mares.id, 'ines', 'field-character-full_name', null);
+    expect(app.callsTo('entity_set_value')).toHaveLength(0);
+  });
   it('sem personagens, explica o que é a ficha e cria a primeira', async () => {
     const app = start();
 

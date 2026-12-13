@@ -22,7 +22,7 @@ pub(crate) async fn list(db: &Database) -> CoreResult<Vec<AiConversation>> {
         .collect()
 }
 
-fn decoded(payload: &str) -> CoreResult<AiTurn> {
+pub(crate) fn decoded(payload: &str) -> CoreResult<AiTurn> {
     serde_json::from_str(payload).map_err(|source| CoreError::StoredDataInvalid {
         context: "ai_turns".into(),
         source,

@@ -103,6 +103,7 @@ impl ProjectSearch {
 
         let mut seen: HashSet<String> = request.excluded.iter().cloned().collect();
         let mut review = ContextReview::default();
+        let mut calendars = None;
         for candidate in candidates {
             let key = candidate.key();
             if !seen.insert(key.clone()) {
@@ -115,6 +116,31 @@ impl ProjectSearch {
             if review.tokens + 72 > request.budget {
                 review.limited = true;
                 break;
+            }
+            let word = focus.get(&key).map(String::as_str);
+            if kind == SearchKind::Entity {
+                let Some(data) = crate::application::sheets::canon::context(
+                    &mut tx,
+                    &id,
+                    request.include_drafts,
+                    word,
+                    &mut calendars,
+                )
+                .await?
+                else {
+                    continue;
+                };
+                let index = review.sources.len();
+                review.add(request.budget, key, reason, hit, &data.body, None);
+                if let Some(item) = review.sources.get_mut(index) {
+                    item.facts = data
+                        .facts
+                        .into_iter()
+                        .take_while(|(end, _)| *end <= item.excerpt.len())
+                        .map(|(_, fact)| fact)
+                        .collect();
+                }
+                continue;
             }
             let body = match reason {
                 SourceReason::Selection | SourceReason::Current => {
@@ -130,7 +156,6 @@ impl ProjectSearch {
             if body.trim().is_empty() && hit.title.trim().is_empty() {
                 continue;
             }
-            let word = focus.get(&key).map(String::as_str);
             review.add(request.budget, key, reason, hit, &body, word);
         }
         Ok(review)

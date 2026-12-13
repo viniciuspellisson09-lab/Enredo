@@ -22,6 +22,7 @@ import {
 import { ErrorState } from '@/shared/ui/states';
 import { TagInput } from '@/shared/ui/tag-input';
 
+import { CanonDialog } from './CanonDialog';
 import { EntityHistoryDialog } from './EntityHistoryDialog';
 import { NameDialog } from './NameDialog';
 import {
@@ -402,6 +403,12 @@ export function EntitySheetView({
             {category?.name}
           </p>
           <div className="flex items-center gap-1">
+            <CanonDialog
+              event={category?.builtInKey === 'event'}
+              key={sheet.id}
+              projectId={projectId}
+              sheet={sheet}
+            />
             <Button
               variant="ghost"
               size="sm"

@@ -135,6 +135,10 @@ describe('acessibilidade', () => {
     await dialog().$('button=Assistente de escrita').click();
     await dialog().$('button=Nova conversa').waitForDisplayed();
     await auditBothThemes('Assistente de escrita');
+    await dialog().$('button=Voltar às fontes').click();
+    await dialog().$('button=Guardião de continuidade').click();
+    await dialog().$('a=Abrir verificação temporal').waitForDisplayed();
+    await auditBothThemes('Guardião de continuidade');
     await browser.keys('Escape');
     await dialog().waitForExist({ reverse: true });
   });
@@ -232,6 +236,11 @@ describe('acessibilidade', () => {
     await ines.waitForDisplayed();
     await ines.$('ol[aria-label="Capítulos e cenas com Inês"]').waitForDisplayed();
     await auditBothThemes('Ficha com "Aparece em"');
+    await ines.$('button=Cânone').click();
+    await dialog().$('select').waitForDisplayed();
+    await auditBothThemes('Cânone da ficha');
+    await browser.keys('Escape');
+    await dialog().waitForExist({ reverse: true });
     await ines.$('button=Histórico').click();
     await dialog().waitForDisplayed();
     await auditBothThemes('Histórico da ficha (diálogo)');

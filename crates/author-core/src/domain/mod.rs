@@ -6,6 +6,7 @@ pub mod ai_writing;
 pub mod asset;
 pub mod backup;
 pub mod calendar;
+pub mod canon;
 pub mod comment;
 pub mod cover;
 pub mod document;

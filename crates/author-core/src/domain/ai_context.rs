@@ -12,6 +12,8 @@ pub struct ContextRequest {
     pub node_id: Option<String>,
     pub selection: Option<String>,
     pub include_current: bool,
+    #[serde(default)]
+    pub include_drafts: bool,
     pub kinds: Vec<SearchKind>,
     pub query: String,
     pub excluded: Vec<String>,
@@ -57,6 +59,8 @@ pub enum SourceReason {
 #[serde(rename_all = "camelCase")]
 #[cfg_attr(feature = "ts-export", derive(ts_rs::TS))]
 pub struct ContextSource {
+    #[serde(default)]
+    pub facts: Vec<super::canon::CanonFact>,
     pub key: String,
     pub version: String,
     pub reason: SourceReason,
@@ -110,6 +114,7 @@ impl ContextReview {
             hash.update(part.as_bytes());
         }
         self.sources.push(ContextSource {
+            facts: vec![],
             key,
             reason,
             hit,

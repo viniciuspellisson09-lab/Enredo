@@ -21,6 +21,49 @@ export const ptBR = {
     setup: 'Ajustes',
     search: 'Buscar',
   },
+  canon: {
+    open: 'Cânone',
+    title: 'Cânone de {{name}}',
+    hint: 'A classificação da ficha vale para todos os campos que a herdam. Escolha uma exceção quando só parte da ficha estiver definida.',
+    default: 'Padrão da ficha',
+    defaultPrompt: 'Deixe em branco para usar o pedido sugerido acima.',
+    inherit: 'Herdar · {{status}}',
+    status: {
+      unclassified: 'A classificar',
+      canon: 'Canônico',
+      provisional: 'Provisório',
+      proposal: 'Proposta',
+      deprecated: 'Substituído',
+    },
+    saving: 'Salvando…',
+    saved: 'Classificação salva.',
+    auto: 'As escolhas são salvas automaticamente. O conteúdo dos campos é preservado.',
+    drafts: 'Incluir provisórios e propostas das fichas',
+    scope: 'A IA pode consultar fatos canônicos e a classificar. Itens substituídos ficam de fora.',
+    local: 'Verificação local da cronologia',
+    localHint: 'Estas regras verificam o projeto inteiro. Os avisos ficam no computador.',
+    clear: 'Nenhum aviso temporal em aberto.',
+    inspect: 'Abrir verificação temporal',
+    conflict: 'Conflito',
+    notice: 'Aviso',
+    suggest:
+      'Confira as duas versões. Só resumos e campos de texto simples completos podem receber uma proposta direta.',
+    invalid:
+      'O Guardião não conseguiu confirmar as citações ou a estrutura da resposta. Tente novamente com trechos menores.',
+    evidence: 'Abrir F{{number}} · {{title}}',
+    issue: 'Possível contradição {{number}}',
+    review: 'Revisar proposta',
+    original: 'Valor na revisão',
+    replacement: 'Proposta do Guardião',
+    approve: 'Aprovar e aplicar',
+    decline: 'Descartar proposta',
+    dismiss: 'Dispensar aviso',
+    applied: 'Proposta aplicada à ficha.',
+    declined: 'Proposta descartada.',
+    dismissed: 'Aviso dispensado.',
+    keep: 'A classificação do campo será mantida. A alteração ficará no histórico da ficha.',
+    cancel: 'Voltar',
+  },
   assistant: {
     open: 'Assistente de escrita',
     history: 'Conversas do projeto',
@@ -32,8 +75,14 @@ export const ptBR = {
     disabled:
       'Para enviar, teste e ative o Gemini Flash Lite em Configurações → Inteligência artificial.',
     mode: 'O que fazer',
-    modes: { analyze: 'Analisar trecho', revise: 'Revisar seleção', suggest: 'Sugerir texto' },
+    modes: {
+      continuity: 'Guardião de continuidade',
+      analyze: 'Analisar trecho',
+      revise: 'Revisar seleção',
+      suggest: 'Sugerir texto',
+    },
     examples: {
+      continuity: 'Compare as fontes e identifique possíveis contradições.',
       analyze: 'Onde a narração perde o ritmo? Use exemplos do trecho.',
       revise: 'Deixe a ação mais clara e preserve a voz da narradora.',
       suggest: 'Continue a cena em duas frases no passado.',
@@ -73,7 +122,7 @@ export const ptBR = {
     deleting: 'Apagando…',
     deleteTitle: 'Apagar esta conversa?',
     deleteHint:
-      'Os pedidos, respostas e cópias das fontes desta conversa serão apagados do projeto. Os backups anteriores ainda podem conter esses dados. O manuscrito será preservado.',
+      'Os pedidos, respostas e cópias das fontes desta conversa serão apagados do projeto. Os backups anteriores ainda podem conter esses dados. O manuscrito e as alterações já aplicadas às fichas serão preservados.',
   },
   aiContext: {
     title: 'Fontes da IA',
@@ -2230,6 +2279,8 @@ export const ptBR = {
     AI_MODEL:
       'O Gemini Flash Lite não está disponível na rota escolhida. Confira os modelos ativos no FreeLLMAPI.',
     AI_CANCELLED: 'Operação cancelada.',
+    CANON_CHANGED:
+      'A ficha ou a decisão mudou. Reúna as fontes novamente antes de aplicar outra proposta.',
     AI_REVIEW_CHANGED:
       'A prévia mudou ou expirou. Volte às fontes, reúna os trechos e revise-os novamente.',
     AI_BUDGET: 'O pedido excede a janela de contexto. Reduza as fontes ou retire a troca anterior.',

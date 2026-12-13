@@ -6,9 +6,11 @@ use sha2::{Digest, Sha256};
 
 use super::{Library, OpenProject};
 use crate::application::project_search::ProjectSearch;
+use crate::application::sheets::canon;
 use crate::domain::ai::{AIProvider, AiSettings, Prompt, is_flash_lite};
 use crate::domain::ai_context::{ContextRequest, ContextReview};
 use crate::domain::ai_writing::{AiConversation, AiTurn, WritingRequest};
+use crate::domain::canon::{CanonLabel, CanonStatus};
 use crate::domain::id::new_id;
 use crate::domain::timestamp::now_iso_utc;
 use crate::error::{CoreError, CoreResult, ErrorCode};
@@ -53,6 +55,48 @@ impl Library {
         request: &ContextRequest,
     ) -> CoreResult<ContextReview> {
         Ok(self.reviewed_sources(id, request).await?.1)
+    }
+
+    pub async fn canon_labels(&self, id: &str, entity: &str) -> CoreResult<Vec<CanonLabel>> {
+        let open = self.open.lock().await;
+        let mut tx = active(&open, id)?.database.pool().begin().await?;
+        canon::labels(&mut tx, entity).await
+    }
+
+    pub async fn canon_set(
+        &self,
+        id: &str,
+        entity: &str,
+        target: &str,
+        status: Option<CanonStatus>,
+    ) -> CoreResult<Vec<CanonLabel>> {
+        let open = self.open.lock().await;
+        let mut tx = active(&open, id)?
+            .database
+            .pool()
+            .begin_with("BEGIN IMMEDIATE")
+            .await?;
+        let labels = canon::classify(&mut tx, entity, target, status).await?;
+        tx.commit().await?;
+        Ok(labels)
+    }
+
+    pub async fn canon_decide(
+        &self,
+        id: &str,
+        turn_id: &str,
+        index: u32,
+        accept: bool,
+    ) -> CoreResult<AiTurn> {
+        let open = self.open.lock().await;
+        let mut tx = active(&open, id)?
+            .database
+            .pool()
+            .begin_with("BEGIN IMMEDIATE")
+            .await?;
+        let turn = canon::decide(&mut tx, turn_id, index, accept).await?;
+        tx.commit().await?;
+        Ok(turn)
     }
 
     pub async fn ai_conversations(&self, id: &str) -> CoreResult<Vec<AiConversation>> {
@@ -143,6 +187,24 @@ impl Library {
             return Err(ErrorCode::AiResponse);
         }
 
+        let issues = if request.mode == crate::domain::ai_writing::WritingMode::Continuity {
+            let issues = crate::domain::canon::parse_report(&answer, &review.sources)?;
+            answer = if issues.is_empty() {
+                "Nenhum conflito identificado nos trechos enviados.".to_owned()
+            } else {
+                issues
+                    .iter()
+                    .map(|issue| {
+                        let f = &issue.finding;
+                        format!("{} [F{}] [F{}]", f.reason, f.first.source, f.second.source)
+                    })
+                    .collect::<Vec<_>>()
+                    .join("\n")
+            };
+            issues
+        } else {
+            vec![]
+        };
         let new = request.conversation_id.is_none();
         let turn = AiTurn {
             id: new_id(),
@@ -153,6 +215,7 @@ impl Library {
             instruction: request.instruction.trim().into(),
             answer: answer.trim().replace("\r\n", "\n").replace('\r', "\n"),
             sources: review.sources,
+            issues,
             metrics,
         };
         let open = self.open.lock().await;

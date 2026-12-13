@@ -15,6 +15,7 @@ const metrics = {
   remainingTokens: 980,
 };
 const source: ContextSource = {
+  facts: [],
   key: 'node:estacao',
   reason: 'selection',
   version: 'abc',
@@ -31,6 +32,7 @@ const source: ContextSource = {
 };
 const original = 'Nena chegou ao cais.';
 const saved: AiTurn = {
+  issues: [],
   id: 't1',
   conversationId: 'c1',
   previousTurnId: null,
@@ -119,6 +121,73 @@ async function open({ select = true, history = false, disabled = false, truncate
 }
 
 describe('Assistente de escrita', () => {
+  it('confere duas fontes e só altera a ficha após revisão e aprovação explícitas', async () => {
+    const { app, panel, write, editor, send } = await open();
+    const answer: AiTurn = {
+      ...saved,
+      mode: 'continuity',
+      answer: 'Os nomes divergem.',
+      sources: [
+        source,
+        {
+          ...source,
+          key: 'entity:ines',
+          excerpt: 'C1 · Nome completo · Canônico — Inês',
+          reason: 'mention',
+          hit: {
+            kind: 'entity',
+            title: 'Ficha de Inês',
+            context: 'Personagens',
+            snippet: [],
+            target: {
+              kind: 'entity',
+              entityId: 'ines',
+              categoryId: 'category-character',
+              group: 'characters',
+            },
+          },
+          facts: [
+            {
+              document: false,
+              target: 'field-character-full_name',
+              label: 'Nome completo',
+              status: 'canon',
+              value: 'Inês',
+            },
+          ],
+        },
+      ],
+      issues: [
+        {
+          finding: {
+            first: { source: 1, quote: 'Nena' },
+            second: { source: 2, quote: 'Inês' },
+            reason: 'Os nomes divergem.',
+            proposal: { source: 2, field: 1, value: 'Inês Duarte' },
+          },
+          accepted: null,
+          decidedAt: null,
+        },
+      ],
+    };
+    write.mockResolvedValueOnce(answer);
+    vi.mocked(commands.aiHistory).mockResolvedValue([answer]);
+    const decide = vi.spyOn(commands, 'canonDecide').mockResolvedValue({
+      ...answer,
+      issues: answer.issues.map((issue) => ({ ...issue, accepted: true })),
+    });
+    await send('continuity');
+    expect(await panel.findByRole('button', { name: 'Abrir F1 · A estação' })).toBeVisible();
+    expect(panel.getByRole('button', { name: 'Abrir F2 · Ficha de Inês' })).toBeVisible();
+    expect(panel.getByText('Inês Duarte')).toBeVisible();
+    expect(panel.queryByRole('button', { name: 'Inserir sugestão' })).toBeNull();
+    await app.user.click(panel.getByRole('button', { name: 'Revisar proposta' }));
+    expect(decide).not.toHaveBeenCalled();
+    await app.user.click(panel.getByRole('button', { name: 'Aprovar e aplicar' }));
+    expect(decide).toHaveBeenCalledWith(project.id, 't1', 0, true);
+    expect(await panel.findByText(/Proposta aplicada/)).toBeVisible();
+    expect(editor.getText()).toBe(original);
+  });
   it('exige aprovação da comparação, troca só a seleção e permite desfazer', async () => {
     const { app, panel, editor, write, send } = await open();
     expect(await panel.findByText(/enviados à nuvem/)).toBeVisible();

@@ -1363,3 +1363,28 @@ O teste E2E do fluxo de escrita e a auditoria de acessibilidade foram ampliados.
 Linux bloqueou os sockets locais necessários ao servidor gráfico, impedindo a execução
 no aplicativo. Faltam a execução no WebView2 e o teste com a conta real do autor. Os quatro
 testes de desempenho exclusivos de release ficaram fora desta rodada.
+
+## 2026-12-12 · Fase 4, etapa 4.4
+
+A partir de `20f14bc`, cada ficha pode ter uma classificação de cânone e exceções
+por campo. Na migração 0023, o conteúdo anterior começa a classificar. A revisão
+de fontes permite incluir material provisório e propostas. Valores substituídos
+ficam de fora. O Guardião mostra as verificações temporais locais mesmo com a IA
+desativada. A comparação opcional pelo Gemini exige duas citações verificáveis
+por possível contradição.
+
+O autor pode revisar e aplicar propostas de texto simples. O núcleo confere o
+projeto, a ficha, a classificação e o valor original antes de gravar a edição,
+o histórico e a decisão na mesma transação. Os testes cobrem citações inválidas,
+alterações concorrentes, falha de gravação, migração de um projeto de teste com
+o esquema da 3.8 e restauração de backup com proposta pendente.
+
+Passaram 354 testes Rust e 456 de interface. Os quatro testes de desempenho de
+release ficaram fora desta rodada. Também foi restaurado o exemplo “O sino da
+ilha”, com um conflito temporal local e duas fontes para comparar a idade de Iara.
+A prévia Windows x64 foi compilada em modo de depuração com GNU e usa o perfil
+`com.enredo.desktop.preview44`. A pasta padrão de backups continua compartilhada.
+
+A integração HTTP foi exercitada com servidor simulado. A auditoria de acessibilidade
+inclui os novos painéis. O ambiente bloqueou os sockets locais necessários ao
+servidor gráfico. Faltam a execução gráfica no WebView2 e o teste com o Gemini real.

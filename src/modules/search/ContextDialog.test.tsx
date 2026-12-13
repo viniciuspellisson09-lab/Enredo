@@ -14,6 +14,42 @@ const start = (writing = false) =>
   });
 
 describe('Fontes da IA', () => {
+  it('abre as regras da cronologia sem rever fontes nem enviar nada ao modelo', async () => {
+    const check = vi.spyOn(commands, 'timelineChecks').mockResolvedValue({
+      checks: [
+        {
+          warning: {
+            key: 'period',
+            kind: 'endBeforeStart',
+            periodId: 'p1',
+            periodName: 'Viagem',
+            event: null,
+            otherEvent: null,
+            entity: null,
+            otherEntity: null,
+            relationshipId: null,
+            scenes: [],
+          },
+          severity: 'conflict',
+          ignored: null,
+        },
+      ],
+      openConflicts: 1,
+      openNotices: 0,
+    });
+    vi.spyOn(commands, 'aiConversations').mockResolvedValue([]);
+    const write = vi.spyOn(commands, 'aiWrite');
+    const app = start();
+    await app.user.click(await screen.findByRole('button', { name: 'Fontes da IA' }));
+    await app.user.click(screen.getByRole('button', { name: 'Guardião de continuidade' }));
+    expect(await screen.findByText(/Viagem/)).toBeVisible();
+    expect(check).toHaveBeenCalledWith(project.id);
+    expect(write).not.toHaveBeenCalled();
+    await app.user.click(screen.getByRole('link', { name: 'Abrir verificação temporal' }));
+    await waitFor(() => {
+      expect(app.router.state.location.pathname).toContain('/timeline/checks');
+    });
+  });
   it('limita o pedido à seleção, invalida a prévia ao mudar o escopo e não chama o provedor', async () => {
     const review = vi
       .spyOn(commands, 'aiContextReview')
@@ -35,6 +71,7 @@ describe('Fontes da IA', () => {
       nodeId: 'estacao',
       selection: 'Nena',
       includeCurrent: true,
+      includeDrafts: false,
       query: '',
       budget: 512,
       kinds: [],
@@ -58,6 +95,7 @@ describe('Fontes da IA', () => {
     'abre a referência de %s no projeto da revisão',
     async (kind, target, path, search) => {
       const source: ContextSource = {
+        facts: [],
         key: kind + ':1',
         reason: 'search',
         version: 'abc',

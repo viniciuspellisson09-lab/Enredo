@@ -19,6 +19,9 @@ use author_core::domain::backup::{BackupCheck, BackupEntry, BackupKind, BackupPr
 use author_core::domain::calendar::{
     Calendar, CalendarDraft, CalendarEra, CalendarMonth, DateParts, DatePrecision, LeapRule,
 };
+use author_core::domain::canon::{
+    CanonFact, CanonLabel, CanonStatus, ContinuityIssue, Evidence, Finding, Proposal,
+};
 use author_core::domain::comment::{Comment, CommentKind, NewComment};
 use author_core::domain::document::{DocumentSaved, TextDocument};
 use author_core::domain::manuscript::{
@@ -225,6 +228,13 @@ fn generate() -> String {
         WritingMode::decl(&config),
         WritingRequest::decl(&config),
         AiConversation::decl(&config),
+        CanonStatus::decl(&config),
+        CanonLabel::decl(&config),
+        CanonFact::decl(&config),
+        Evidence::decl(&config),
+        Proposal::decl(&config),
+        Finding::decl(&config),
+        ContinuityIssue::decl(&config),
         AiTurn::decl(&config),
         SceneCast::decl(&config),
         Appearance::decl(&config),

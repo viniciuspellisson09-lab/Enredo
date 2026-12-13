@@ -7,6 +7,7 @@ import { useWhen } from '@/shared/i18n/use-when';
 import { formatNumber } from '@/shared/lib/format';
 import { Button } from '@/shared/ui/button';
 
+import { ContinuityReport } from './ContinuityReport';
 import type { WritingTarget } from './ContextDialog';
 
 type OpenSource = (hit: SearchHit) => void;
@@ -163,12 +164,16 @@ function Comparison({
 }
 
 export function WritingResult({
+  onApplied,
+  projectId,
   turn,
   openSource,
   target,
   revision,
   onClose,
 }: {
+  onApplied: () => void;
+  projectId: string;
   turn: AiTurn;
   openSource: OpenSource;
   target: WritingTarget | undefined;
@@ -179,7 +184,9 @@ export function WritingResult({
   const when = useWhen();
   const { metrics } = turn;
   const change =
-    turn.mode !== 'analyze' && target ? target.preview(turn.mode === 'revise', turn.answer) : null;
+    (turn.mode === 'revise' || turn.mode === 'suggest') && target
+      ? target.preview(turn.mode === 'revise', turn.answer)
+      : null;
   return (
     <article className="flex min-w-0 flex-col gap-2 border-b border-border pb-4">
       <p className="text-xs text-muted-foreground">
@@ -188,12 +195,19 @@ export function WritingResult({
       <h4 className="font-medium break-words whitespace-pre-wrap select-text">
         {turn.instruction}
       </h4>
-      {change ? (
+      {turn.mode === 'continuity' && turn.issues.length ? (
+        <ContinuityReport
+          onApplied={onApplied}
+          projectId={projectId}
+          turn={turn}
+          openSource={openSource}
+        />
+      ) : change ? (
         <Comparison change={change} revision={revision} onClose={onClose} />
       ) : (
         <Answer turn={turn} openSource={openSource} />
       )}
-      {target && !change && turn.mode !== 'analyze' ? (
+      {target && !change && (turn.mode === 'revise' || turn.mode === 'suggest') ? (
         <p className="text-sm text-muted-foreground">{t('assistant.manual')}</p>
       ) : null}
       <details className="text-sm">

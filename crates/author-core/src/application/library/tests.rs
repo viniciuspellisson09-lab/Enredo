@@ -113,6 +113,7 @@ async fn context_cannot_open_another_project_or_reuse_a_closed_session() {
     let request = crate::domain::ai_context::ContextRequest {
         node_id: None,
         selection: None,
+        include_drafts: false,
         include_current: false,
         kinds: vec![crate::domain::project_search::SearchKind::Entity],
         query: "ines".into(),

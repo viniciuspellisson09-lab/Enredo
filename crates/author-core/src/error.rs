@@ -20,6 +20,7 @@ pub enum ErrorCode {
     AiCancelled,
     AiBusy,
     AiReviewChanged,
+    CanonChanged,
     AiBudget,
     AiDisabled,
     Validation,
@@ -38,6 +39,8 @@ pub enum ErrorCode {
 
 #[derive(Debug, thiserror::Error)]
 pub enum CoreError {
+    #[error("the reviewed canon fact or decision has changed")]
+    CanonChanged,
     #[error("invalid value for `{field}`: {reason}")]
     Validation { field: &'static str, reason: String },
 
@@ -106,6 +109,7 @@ pub enum CoreError {
 impl CoreError {
     pub fn code(&self) -> ErrorCode {
         match self {
+            Self::CanonChanged => ErrorCode::CanonChanged,
             Self::Validation { .. } => ErrorCode::Validation,
             Self::NotFound { .. } => ErrorCode::NotFound,
             Self::Conflict { .. } => ErrorCode::Conflict,

@@ -4,6 +4,7 @@ pub(crate) mod ai_store;
 pub mod arc_store;
 pub mod asset_store;
 pub mod backup_archive;
+pub(crate) mod canon_store;
 pub mod comment_store;
 pub mod db;
 pub mod file_store;

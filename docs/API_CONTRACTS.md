@@ -1,6 +1,6 @@
 # Contratos entre a interface e o núcleo
 
-Descreve os comandos **implementados** até a etapa 4.3.
+Descreve os comandos **implementados** até a etapa 4.4.
 
 ## Como o contrato é mantido
 
@@ -782,7 +782,7 @@ A sessão do projeto deve estar aberta e continuar a mesma até o fim da consult
 por `ai_context_review`. O destino e a chave vêm da configuração local. O núcleo exige o
 modelo ativado, a mesma sessão, escopo e fontes, na mesma ordem, com os mesmos trechos e
 versões. Só há envio com ao menos uma fonte. `mode` aceita `analyze`, `revise` (seleção
-completa) e `suggest`. `instruction` contém de 1 a 600 caracteres.
+completa), `suggest` e `continuity`. `instruction` contém de 1 a 600 caracteres.
 
 `conversationId: null` cria a conversa junto com a primeira resposta completa.
 Em uma conversa existente, `previousTurnId: null` omite o histórico. Outro valor deve
@@ -796,3 +796,29 @@ O núcleo estima o tamanho do JSON e das instruções a três bytes por token, r
 da conversa. `AI_DISABLED` sinaliza a conexão desativada. O cancelamento usa
 `ai_cancel(requestId)`. Respostas parciais, vazias ou interrompidas não criam turnos.
 As preferências e o cofre são dispensáveis para consultar ou apagar o histórico.
+
+## Cânone e Guardião de continuidade · 4.4
+
+| Comando        | Argumentos                                  | Retorno                                                   |
+| -------------- | ------------------------------------------- | --------------------------------------------------------- |
+| `canon_labels` | `projectId`, `entityId`                     | Classificações explícitas da ficha ativa                  |
+| `canon_set`    | `projectId`, `entityId`, `target`, `status` | Lista atualizada após gravar ou remover uma classificação |
+| `canon_decide` | `projectId`, `turnId`, `index`, `accept`    | Turno atualizado com a decisão local                      |
+
+`target` aceita a string vazia para a ficha, `summary`, `eventStart` e `eventEnd` em
+acontecimentos, ou um campo ativo do modelo da ficha. `status` aceita `unclassified`,
+`canon`, `provisional`, `proposal`, `deprecated` ou `null` para remover a exceção.
+`ContextRequest.includeDrafts` começa falso. Provisórios e propostas só entram com
+autorização. A consulta exclui valores substituídos mesmo com essa opção ligada.
+
+Em `ai_write` com `mode: "continuity"`, a resposta esperada é um objeto com
+`conflicts`, até cinco registros com `first` e `second` (cada qual com `source` e
+`quote`), `reason` e `proposal` opcional (`source`, `field`, `value`). Os números
+de fonte e campo começam em 1. O núcleo exige citações literais distintas.
+Uma resposta inválida retorna `AI_RESPONSE` sem salvar o turno.
+
+O índice da decisão começa em 0. `accept: false` dispensa o alerta ou descarta a
+proposta. `true` exige uma proposta registrada e pendente. O núcleo determina o
+destino e o valor pela cópia gravada. A mudança de valor ou classificação efetiva,
+ou a repetição da decisão, retorna `CANON_CHANGED`. Uma origem removida pode retornar
+`NOT_FOUND`. A decisão funciona mesmo com IA desativada.

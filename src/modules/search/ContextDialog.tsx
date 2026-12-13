@@ -50,7 +50,8 @@ function Review({ projectId, document, onClose }: Props & { onClose: () => void 
   const openSource = useOpenSource(projectId, onClose);
   const [target] = useState(() => document?.capture());
   const selection = target?.selection ?? null;
-  const [assistant, setAssistant] = useState(false);
+  const [assistant, setAssistant] = useState<'analyze' | 'continuity' | null>(null);
+  const [drafts, setDrafts] = useState(false);
   const [conversation, setConversation] = useState('');
   const [includeCurrent, setIncludeCurrent] = useState(!!document);
   const [scope, setScope] = useState<SearchKind[]>(document ? [] : kinds);
@@ -83,6 +84,7 @@ function Review({ projectId, document, onClose }: Props & { onClose: () => void 
         nodeId: document?.nodeId ?? null,
         selection: includeCurrent ? selection : null,
         includeCurrent,
+        includeDrafts: drafts && scope.includes('entity'),
         kinds: scope,
         query: query.trim(),
         budget,
@@ -101,13 +103,17 @@ function Review({ projectId, document, onClose }: Props & { onClose: () => void 
   if (assistant) {
     return (
       <WritingPanel
+        initialMode={assistant}
+        onApplied={() => {
+          setReview(null);
+        }}
         projectId={projectId}
         review={review}
         target={target}
         conversation={conversation}
         onConversation={setConversation}
         onBack={() => {
-          setAssistant(false);
+          setAssistant(null);
         }}
         onClose={onClose}
       />
@@ -117,6 +123,7 @@ function Review({ projectId, document, onClose }: Props & { onClose: () => void 
   return (
     <div className="grid min-h-0 gap-6 md:grid-cols-[15rem_minmax(0,1fr)]">
       <form
+        className="min-h-0 overflow-y-auto pr-1 md:max-h-[70vh]"
         onSubmit={(event) => {
           event.preventDefault();
           if (ready) void collect(removed);
@@ -176,6 +183,22 @@ function Review({ projectId, document, onClose }: Props & { onClose: () => void 
               </label>
             ))}
           </fieldset>
+          {scope.includes('entity') ? (
+            <div className="flex flex-col gap-1 text-sm">
+              <label className="flex items-start gap-2">
+                <input
+                  className="mt-0.5 size-4 shrink-0 accent-primary"
+                  type="checkbox"
+                  checked={drafts}
+                  onChange={(e) => {
+                    setDrafts(e.target.checked);
+                  }}
+                />
+                {t('canon.drafts')}
+              </label>
+              <p className="text-xs text-muted-foreground">{t('canon.scope')}</p>
+            </div>
+          ) : null}
           <Field label={t('aiContext.limit')} hint={t('aiContext.reserve')}>
             {(control) => (
               <Select
@@ -202,10 +225,20 @@ function Review({ projectId, document, onClose }: Props & { onClose: () => void 
           className="mt-3 w-full"
           disabled={loading}
           onClick={() => {
-            setAssistant(true);
+            setAssistant('analyze');
           }}
         >
           {t('assistant.history')}
+        </Button>
+        <Button
+          variant="outline"
+          className="mt-2 w-full"
+          disabled={loading}
+          onClick={() => {
+            setAssistant('continuity');
+          }}
+        >
+          {t('assistant.modes.continuity')}
         </Button>
       </form>
       <section
@@ -227,7 +260,7 @@ function Review({ projectId, document, onClose }: Props & { onClose: () => void 
           <Button
             className="self-start"
             onClick={() => {
-              setAssistant(true);
+              setAssistant('analyze');
             }}
           >
             {t('assistant.open')}

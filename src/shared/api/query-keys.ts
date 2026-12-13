@@ -6,6 +6,8 @@ export const queryKeys = {
   appearance: ['settings', 'appearance'],
   ai: ['settings', 'ai'],
   aiConversations: (projectId: string) => ['ai-conversations', projectId] as const,
+  canonLabels: (projectId: string, entityId: string) =>
+    ['sheets', projectId, 'canon', entityId] as const,
   aiHistory: (projectId: string, id: string) => ['ai-history', projectId, id] as const,
   backupSettings: ['settings', 'backup'],
   diagnostics: ['diagnostics'],

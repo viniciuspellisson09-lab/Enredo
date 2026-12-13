@@ -872,6 +872,8 @@ pub async fn copy_entity_contents(
     to: &str,
     now: &str,
 ) -> CoreResult<()> {
+    sqlx::query("INSERT INTO canon_labels(entity_id,target,status) SELECT ?, target,status FROM canon_labels WHERE entity_id=?")
+        .bind(to).bind(from).execute(&mut *conn).await?;
     sqlx::query(
         "INSERT INTO entity_aliases (entity_id, position, alias) \
          SELECT ?2, position, alias FROM entity_aliases WHERE entity_id = ?1",

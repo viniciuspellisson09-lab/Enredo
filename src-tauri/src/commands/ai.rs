@@ -6,6 +6,7 @@ use author_core::domain::ai::{
     AIProvider, AiSettings, Prompt, TEST_PROMPT, is_flash_lite, valid_test_answer,
 };
 use author_core::domain::ai_writing::{AiConversation, AiTurn, WritingRequest};
+use author_core::domain::canon::{CanonLabel, CanonStatus};
 use author_core::infrastructure::freellmapi::{DESKTOP_URL, FreeLlmApi};
 use serde::Serialize;
 use std::sync::Mutex;
@@ -250,6 +251,50 @@ pub async fn ai_conversations(
         .ai_conversations(&project_id)
         .await
         .map_err(|e| failure(e.code()))
+}
+
+#[tauri::command]
+pub async fn canon_labels(
+    state: State<'_, AppState>,
+    project_id: String,
+    entity_id: String,
+) -> CommandResult<Vec<CanonLabel>> {
+    Ok(state
+        .core()?
+        .library()
+        .canon_labels(&project_id, &entity_id)
+        .await?)
+}
+
+#[tauri::command]
+pub async fn canon_set(
+    state: State<'_, AppState>,
+    project_id: String,
+    entity_id: String,
+    target: String,
+    status: Option<CanonStatus>,
+) -> CommandResult<Vec<CanonLabel>> {
+    Ok(state
+        .core()?
+        .library()
+        .canon_set(&project_id, &entity_id, &target, status)
+        .await?)
+}
+
+#[tauri::command]
+pub async fn canon_decide(
+    state: State<'_, AppState>,
+    project_id: String,
+    turn_id: String,
+    index: u32,
+    accept: bool,
+) -> CommandResult<AiTurn> {
+    let _op = state.ai.begin(String::new())?;
+    Ok(state
+        .core()?
+        .library()
+        .canon_decide(&project_id, &turn_id, index, accept)
+        .await?)
 }
 
 #[tauri::command]

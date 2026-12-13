@@ -8,6 +8,10 @@ Mudanças visíveis de cada versão. O formato segue o
 
 ### Adicionado
 
+- Cânone por ficha e campo, com controle de material provisório. O Guardião de
+  continuidade reúne a verificação temporal local e a comparação opcional de trechos
+  com duas citações por conflito. Propostas aprovadas entram no histórico da ficha (etapa 4.4).
+
 - Assistente de escrita com Gemini Flash Lite pelo FreeLLMAPI Desktop. A revisão local
   das fontes antecede o envio. As propostas mostram as alterações antes da inserção.
   As conversas acompanham o projeto e os backups (migração 0022).

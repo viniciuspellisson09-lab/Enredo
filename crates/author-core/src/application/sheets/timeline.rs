@@ -45,7 +45,7 @@ fn default_calendar(calendars: &[Calendar]) -> CoreResult<&Calendar> {
 }
 
 /// O calendário de uma data: o dela, ou o padrão se ela não diz.
-fn calendar_of<'a>(calendars: &'a [Calendar], date: &DateParts) -> Option<&'a Calendar> {
+pub(super) fn calendar_of<'a>(calendars: &'a [Calendar], date: &DateParts) -> Option<&'a Calendar> {
     match &date.calendar_id {
         Some(id) => calendars.iter().find(|calendar| &calendar.id == id),
         None => calendars.iter().find(|calendar| calendar.is_default),

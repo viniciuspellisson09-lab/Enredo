@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-canon-set"
+description = "Enables the canon_set command without any pre-configured scope."
+commands.allow = ["canon_set"]
+
+[[permission]]
+identifier = "deny-canon-set"
+description = "Denies the canon_set command without any pre-configured scope."
+commands.deny = ["canon_set"]

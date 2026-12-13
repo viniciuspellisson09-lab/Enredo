@@ -62,6 +62,7 @@ async fn request(lib: &Library, id: &str, node: &str) -> WritingRequest {
     let context = ContextRequest {
         node_id: Some(node.into()),
         selection: None,
+        include_drafts: false,
         include_current: true,
         kinds: vec![],
         query: String::new(),
@@ -378,3 +379,5 @@ async fn a_response_finishing_after_a_project_switch_is_discarded() {
     lib.open(&id).await.unwrap();
     assert!(lib.ai_conversations(&id).await.unwrap().is_empty());
 }
+
+mod canon;

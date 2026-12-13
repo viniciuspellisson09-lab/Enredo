@@ -1062,6 +1062,7 @@ async fn sheet(conn: &mut SqliteConnection, id: &str) -> CoreResult<EntitySheet>
     })
 }
 
+pub(crate) mod canon;
 mod relationship_map;
 mod relationships;
 mod scenes;

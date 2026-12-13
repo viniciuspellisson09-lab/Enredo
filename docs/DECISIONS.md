@@ -167,7 +167,11 @@ Valem até decisão em contrário.
   FASE 1, por causa das capas. Importação e exportação de projetos entram com o backup, na FASE 1.
 - Manuscritos têm versões completas; fichas e relações têm registro de alterações por campo.
 - O estado de cânone vale por entidade e por campo. "Contradictory" é um registro que liga duas
-  informações em conflito, não um estado. A detalhar antes da FASE 4.
+  informações em conflito. Na 4.4 o registro fica na conversa do projeto junto das duas
+  citações e da decisão. A alteração aprovada entra também no histórico da ficha.
+  Ausência de classificação na ficha significa "A classificar". Ausência no campo
+  significa herdar. Um campo explicitamente "A classificar" não herda o padrão.
+  Os avisos da cronologia continuam locais e conservam suas marcas de intencionalidade.
 - O modo "Pesquisador" da IA consulta apenas o material do projeto, sem busca na web.
 - A recuperação de contexto da IA começa lexical (nomes, vínculos e busca textual).
 - Interface em português do Brasil, com textos em arquivos de tradução. Código em inglês.

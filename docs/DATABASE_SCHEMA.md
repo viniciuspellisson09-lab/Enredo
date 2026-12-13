@@ -1,6 +1,6 @@
 # Esquema do banco de dados
 
-Descreve o esquema **implementado**. Atualizado até a etapa 4.3.
+Descreve o esquema **implementado**. Atualizado até a etapa 4.4.
 
 ## Bancos
 
@@ -511,6 +511,21 @@ Lê o nome do quadro ao apresentar o resultado, por isso renomeá-lo dispensa re
   A inserção de um turno e a exclusão de uma conversa incrementam `project_changes`.
   Uma restauração leva as conversas para o novo projeto com os destinos internos
   resolvidos nesse projeto. O histórico não inclui credenciais nem o texto de sistema.
+
+### Cânone e decisões (migração `project/0023_canon`, etapa 4.4)
+
+- `canon_labels(entity_id, target, status)` tem chave composta por ficha e alvo.
+  O alvo vazio é o padrão da ficha. Os alvos `summary`, `eventStart`, `eventEnd` e
+  IDs de campos são exceções. A exclusão definitiva da ficha apaga as respectivas
+  classificações. Duplicar a ficha copia suas classificações.
+- Cada turno pode conter `issues` com as duas referências, citações, motivo, proposta
+  opcional, decisão e instante da decisão. Os índices das evidências referem-se ao
+  retrato das fontes no mesmo turno. `facts` registra os campos completos disponíveis
+  na revisão. Ambos os vetores são vazios ao ler uma conversa da 4.3.
+- Os gatilhos de classificação e decisão atualizam `project_changes`. A aprovação
+  também altera `entities` e, conforme o alvo, `entity_values`. Uma entrada própria
+  em `entity_changes` preserva o valor anterior, mesmo após a exclusão da conversa.
+  O backup do projeto inclui os dados e as decisões pendentes.
 
 ## Arquivo de backup `.enredo` (etapa 1.5)
 

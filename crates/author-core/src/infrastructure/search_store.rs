@@ -160,7 +160,7 @@ async fn tags_of(conn: &mut SqliteConnection, kind: &str, id: &str) -> CoreResul
 
 /// O texto que um valor de campo leva para a busca: textos e rótulos das
 /// opções escolhidas (ids de fichas, imagens e datas ficam de fora).
-fn value_text(field_type: FieldType, options: &FieldOptions, value: &Value) -> String {
+pub(crate) fn value_text(field_type: FieldType, options: &FieldOptions, value: &Value) -> String {
     let label = |id: &str| {
         options
             .choices

@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import {
+  AppError,
   commands,
   queryKeys,
   type AiTurn,
@@ -11,6 +12,7 @@ import {
   type ContextReview,
   type WritingMode,
 } from '@/shared/api';
+import { GuardianTimeline } from '@/modules/timeline/ChecksPage';
 import { useWhen } from '@/shared/i18n/use-when';
 import { Button } from '@/shared/ui/button';
 import { ConfirmDialog } from '@/shared/ui/confirm-dialog';
@@ -22,6 +24,8 @@ import { SourceList, WritingResult } from './WritingResult';
 import { useOpenSource } from './use-open-source';
 
 interface Props {
+  initialMode: WritingMode;
+  onApplied: () => void;
   projectId: string;
   review: (ContextReview & { context: ContextRequest; revision: number }) | null;
   target: WritingTarget | undefined;
@@ -32,6 +36,8 @@ interface Props {
 }
 
 export function WritingPanel({
+  initialMode,
+  onApplied,
   projectId,
   review,
   target,
@@ -44,7 +50,7 @@ export function WritingPanel({
   const when = useWhen();
   const cache = useQueryClient();
   const openSource = useOpenSource(projectId, onClose);
-  const [mode, setMode] = useState<WritingMode>('analyze');
+  const [mode, setMode] = useState<WritingMode>(initialMode);
   const [instruction, setInstruction] = useState('');
   const [includePrevious, setIncludePrevious] = useState(false);
   const [pending, setPending] = useState(false);
@@ -73,12 +79,10 @@ export function WritingPanel({
   const settings = preferences.data?.settings;
   const model = settings?.enabled && preferences.data?.hasKey ? settings.lastTest?.model : null;
   const canRevise = review?.sources.some((s) => s.reason === 'selection' && !s.truncated);
+  const prompt =
+    instruction.trim() || (mode === 'continuity' ? t('assistant.examples.continuity') : '');
   const ready =
-    !!review?.sources.length &&
-    !!model &&
-    !!instruction.trim() &&
-    !pending &&
-    (!conversation || !!last);
+    !!review?.sources.length && !!model && !!prompt && !pending && (!conversation || !!last);
 
   useEffect(
     () => () => {
@@ -130,14 +134,14 @@ export function WritingPanel({
         {
           model,
           mode,
-          instruction: instruction.trim(),
+          instruction: prompt,
           context: review.context,
           reviewId: review.reviewId,
           conversationId: conversation || null,
           previousTurnId: includePrevious && last ? last.id : null,
         },
         (text) => {
-          if (active.current === id) setPartial((old) => old + text);
+          if (mode !== 'continuity' && active.current === id) setPartial((old) => old + text);
         },
       );
       if (active.current !== id) return;
@@ -225,6 +229,9 @@ export function WritingPanel({
         aria-label={t('assistant.open')}
       >
         <h3 className="font-serif text-lg font-semibold">{t('assistant.open')}</h3>
+        {mode === 'continuity' ? (
+          <GuardianTimeline projectId={projectId} onClose={onClose} />
+        ) : null}
         {conversation && history.isPending ? (
           <LoadingState />
         ) : history.error ? (
@@ -238,6 +245,8 @@ export function WritingPanel({
             <div className="mt-4 flex flex-col gap-4">
               {turns.slice(0, -1).map((turn) => (
                 <WritingResult
+                  onApplied={onApplied}
+                  projectId={projectId}
                   key={turn.id}
                   turn={turn}
                   target={undefined}
@@ -252,6 +261,8 @@ export function WritingPanel({
         <div tabIndex={-1} ref={result} className="outline-none">
           {last ? (
             <WritingResult
+              onApplied={onApplied}
+              projectId={projectId}
               key={last.id}
               turn={last}
               target={last.id === fresh && !pending ? target : undefined}
@@ -260,7 +271,16 @@ export function WritingPanel({
               onClose={onClose}
             />
           ) : null}
-          {error ? <ErrorState error={error} /> : null}
+          {error ? (
+            <ErrorState
+              error={error}
+              title={
+                mode === 'continuity' && error instanceof AppError && error.code === 'AI_RESPONSE'
+                  ? t('canon.invalid')
+                  : t('states.errorTitle')
+              }
+            />
+          ) : null}
         </div>
         {pending ? (
           <div className="flex flex-col gap-3">
@@ -297,7 +317,16 @@ export function WritingPanel({
               void send();
             }}
           >
-            <Field label={t('assistant.mode')} hint={canRevise ? '' : t('assistant.selectionHint')}>
+            <Field
+              label={t('assistant.mode')}
+              hint={
+                mode === 'continuity'
+                  ? t('canon.suggest')
+                  : canRevise
+                    ? ''
+                    : t('assistant.selectionHint')
+              }
+            >
               {(control) => (
                 <Select
                   {...control}
@@ -306,6 +335,7 @@ export function WritingPanel({
                     setMode(event.target.value as WritingMode);
                   }}
                 >
+                  <option value="continuity">{t('assistant.modes.continuity')}</option>
                   <option value="analyze">{t('assistant.modes.analyze')}</option>
                   <option value="revise" disabled={!canRevise}>
                     {t('assistant.modes.revise')}
@@ -314,7 +344,10 @@ export function WritingPanel({
                 </Select>
               )}
             </Field>
-            <Field label={t('assistant.prompt')} hint={t('assistant.promptHint')}>
+            <Field
+              label={t('assistant.prompt')}
+              hint={mode === 'continuity' ? t('canon.defaultPrompt') : t('assistant.promptHint')}
+            >
               {(control) => (
                 <Textarea
                   {...control}

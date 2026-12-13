@@ -3,7 +3,7 @@
 Ambiente desktop para criar, organizar, desenvolver, revisar e publicar obras literárias.
 "Author Studio" é o nome de desenvolvimento do projeto; o produto se chama **Enredo**.
 
-**FASE 4 · Etapa 4.3.** O Assistente de escrita usa o Gemini Flash Lite pelo
+**FASE 4 · Etapa 4.4.** O Guardião de continuidade e o Assistente de escrita usam o Gemini Flash Lite pelo
 FreeLLMAPI Desktop. As [fontes](#revisar-fontes-no-projeto) e as conversas ficam no projeto.
 O [plano](docs/PLANO_FASE_4.md) descreve o restante da fase.
 O [relatório da fase 3](docs/RELATORIO_FASE_3.md) cobre o planejamento narrativo.
@@ -48,6 +48,33 @@ O [relatório da fase 3](docs/RELATORIO_FASE_3.md) cobre o planejamento narrativ
    abre a origem atual. A cópia pode permanecer na conversa se a origem mudar ou for apagada.
    **Apagar conversa** remove o histórico do projeto após confirmação. Backups anteriores
    podem restaurá-lo. Para continuar uma conversa, reúna as fontes novamente.
+
+### Conferir o cânone e a continuidade
+
+1. Abra uma ficha de **Personagens** ou **Mundo** e escolha **Cânone** ao lado de
+   **Histórico**. Defina o padrão da ficha. Um campo com classificação própria tem prioridade.
+   Escolha **Herdar** para voltar a seguir o padrão. As fichas antigas começam **A classificar**.
+2. Em **Fontes da IA → Guardião de continuidade**, a verificação temporal funciona mesmo
+   sem IA. Ela mostra os avisos em aberto do projeto. Abra **Verificação** para consultar
+   as origens ou justificar uma exceção. Essa lista local fica fora do pedido ao Gemini.
+3. Para comparar uma passagem com uma ficha, selecione o trecho no editor, abra
+   **Fontes da IA**, marque **Fichas** e escolha **Reunir fontes**. Confira cada trecho.
+   Entram fatos canônicos e a classificar. Marque **Incluir provisórios e propostas das fichas**
+   se desejar. Campos substituídos ficam fora da consulta.
+4. Abra o **Guardião de continuidade** e confira o pedido sugerido ou escreva outro.
+   **Enviar ao Gemini** envia os recortes para a nuvem, como no Assistente de escrita.
+   Cada possível conflito tem duas citações. Use os botões F1, F2 etc. para abrir as origens.
+   A conferência literal das citações ainda exige interpretar o contexto da cena.
+5. Por exemplo, se a cena diz que Iara completou 20 anos e a ficha diz 18, confira se
+   o tempo passou entre essas referências. Use **Dispensar aviso** ou **Descartar proposta**
+   quando a diferença fizer sentido. Se houver correção, confira o campo, o valor anterior
+   e a sugestão em **Revisar proposta → Aprovar e aplicar**. A classificação é preservada.
+   É preciso reunir as fontes novamente depois de aplicar.
+6. A aplicação direta aceita resumos, textos curtos e parágrafos simples completos,
+   identificados por C1, C2 etc. Campos formatados, datas e valores cortados ficam para
+   edição manual. Se o campo mudou, a aplicação é bloqueada. Para desfazer, use o
+   **Histórico** da ficha. Apagar a conversa remove suas análises e decisões do projeto.
+   As edições aplicadas permanecem na ficha e os backups anteriores podem conter a conversa.
 
 ## Documentação
 

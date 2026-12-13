@@ -9,6 +9,8 @@ import { Channel, invoke } from '@tauri-apps/api/core';
 import type {
   AiConversation,
   AiTurn,
+  CanonLabel,
+  CanonStatus,
   WritingRequest,
   AiPreferences,
   AssetDetails,
@@ -169,6 +171,12 @@ export const commands = {
   aiTest: (requestId: string, key: string | null, model: string, receive: (text: string) => void) =>
     call<AiPreferences>('ai_test', { requestId, key, model, onText: new Channel<string>(receive) }),
   aiConversations: (projectId: string) => call<AiConversation[]>('ai_conversations', { projectId }),
+  canonLabels: (projectId: string, entityId: string) =>
+    call<CanonLabel[]>('canon_labels', { projectId, entityId }),
+  canonSet: (projectId: string, entityId: string, target: string, status: CanonStatus | null) =>
+    call<CanonLabel[]>('canon_set', { projectId, entityId, target, status }),
+  canonDecide: (projectId: string, turnId: string, index: number, accept: boolean) =>
+    call<AiTurn>('canon_decide', { projectId, turnId, index, accept }),
   aiHistory: (projectId: string, conversationId: string) =>
     call<AiTurn[]>('ai_history', { projectId, conversationId }),
   aiDeleteConversation: (projectId: string, conversationId: string) =>

@@ -1339,6 +1339,7 @@ async fn plot_search_and_scene_cards_follow_edits_trash_restore_and_purge() {
     let request = crate::domain::ai_context::ContextRequest {
         node_id: Some(scene.clone()),
         selection: None,
+        include_drafts: false,
         include_current: false,
         kinds: vec![
             crate::domain::project_search::SearchKind::Thread,

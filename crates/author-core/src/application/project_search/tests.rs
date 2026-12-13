@@ -120,6 +120,7 @@ async fn context_respects_selection_scope_exclusions_and_live_links() {
     let mut request = ContextRequest {
         node_id: Some(node.clone()),
         selection: Some("Nena chegou.".into()),
+        include_drafts: false,
         include_current: true,
         kinds: vec![SearchKind::Note, SearchKind::Node],
         query: "restrito".into(),
@@ -164,6 +165,7 @@ async fn context_clips_around_a_hit_and_versions_the_original() {
     let mut request = ContextRequest {
         node_id: None,
         selection: None,
+        include_drafts: false,
         include_current: false,
         kinds: vec![SearchKind::Node],
         query: "lampada".into(),
