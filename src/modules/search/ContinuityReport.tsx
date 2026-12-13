@@ -7,6 +7,8 @@ import { useWhen } from '@/shared/i18n/use-when';
 import { Button } from '@/shared/ui/button';
 import { ErrorState } from '@/shared/ui/states';
 
+import { SourceQuote } from './SourceQuote';
+
 interface Props {
   turn: AiTurn;
   projectId: string;
@@ -42,28 +44,9 @@ export function ContinuityReport({ turn, projectId, openSource, onApplied }: Pro
           <section key={index} className="space-y-3 border-t border-border pt-3 text-sm">
             <h5 className="font-semibold">{t('canon.issue', { number: index + 1 })}</h5>
             <p className="break-words">{finding.reason}</p>
-            {[finding.first, finding.second].map((side, i) => {
-              const source = turn.sources[side.source - 1];
-              if (!source) return null;
-              const title = source.hit.title || t('relationships.untitled');
-              return (
-                <div key={i} className="border-l-2 border-border pl-3">
-                  <button
-                    type="button"
-                    className="text-left text-xs font-semibold break-words text-primary underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring"
-                    aria-label={t('canon.evidence', { number: side.source, title })}
-                    onClick={() => {
-                      openSource(source.hit);
-                    }}
-                  >
-                    F{side.source} · {title}
-                  </button>
-                  <blockquote className="font-serif text-base break-words whitespace-pre-wrap select-text">
-                    {side.quote}
-                  </blockquote>
-                </div>
-              );
-            })}
+            {[finding.first, finding.second].map((side, i) => (
+              <SourceQuote key={i} evidence={side} sources={turn.sources} openSource={openSource} />
+            ))}
             {proposal && fact && destination ? (
               <div className="space-y-2 rounded-md border border-border p-3">
                 <p className="font-medium break-words">

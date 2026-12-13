@@ -173,6 +173,9 @@ Valem até decisão em contrário.
   significa herdar. Um campo explicitamente "A classificar" não herda o padrão.
   Os avisos da cronologia continuam locais e conservam suas marcas de intencionalidade.
 - O modo "Pesquisador" da IA consulta apenas o material do projeto, sem busca na web.
+- Na 4.5, os quatro modos literários são consultivos. Cada observação precisa de
+  uma citação conferida no recorte enviado. Uma lacuna pode ser a única resposta.
+  A correspondência literal não assegura a validade da interpretação.
 - A recuperação de contexto da IA começa lexical (nomes, vínculos e busca textual).
 - Interface em português do Brasil, com textos em arquivos de tradução. Código em inglês.
 - O aplicativo não tem telemetria.

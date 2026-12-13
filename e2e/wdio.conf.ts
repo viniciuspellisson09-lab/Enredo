@@ -117,14 +117,19 @@ export const config: WebdriverIO.Config = {
           req.on('end', () => {
             const call = JSON.parse(body);
             const test = call.messages.length === 1;
+            let research = false;
             if (!test) {
               const input = JSON.parse(call.messages[1].content);
+              research =
+                input.pedido === 'Quem correu?' &&
+                input.tarefa.startsWith('Pesquisador.') &&
+                !!input.formato;
               if (
                 call.model !== 'gemini-flash-lite-latest' ||
                 input.fontes.length !== 1 ||
                 input.fontes[0].trecho !== 'Lia correu.' ||
                 input.histórico !== null ||
-                input.pedido !== 'Reveja o verbo.'
+                (!research && input.pedido !== 'Reveja o verbo.')
               ) {
                 res.writeHead(400).end();
                 return;
@@ -136,6 +141,17 @@ export const config: WebdriverIO.Config = {
             });
             const event = (content: string) =>
               'data: ' + JSON.stringify({ choices: [{ delta: { content } }] }) + '\n\n';
+            if (research) {
+              res.write(event('{"items":'));
+              const item = {
+                focus: 'reference',
+                reading: 'A passagem identifica Lia.',
+                suggestion: null,
+                evidence: [{ source: 1, quote: 'Lia correu.' }],
+              };
+              res.end(event(JSON.stringify([item]) + ',"gap":null}') + 'data: [DONE]\n\n');
+              return;
+            }
             res.write(event(test ? 'Lu' : 'Lia '));
             setTimeout(() => res.end(event(test ? 'me' : 'disparou.') + 'data: [DONE]\n\n'), 250);
           });

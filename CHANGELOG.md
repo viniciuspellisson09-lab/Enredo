@@ -8,6 +8,11 @@ Mudanças visíveis de cada versão. O formato segue o
 
 ### Adicionado
 
+- Quatro leituras em **Fontes da IA → Modos literários**. O Analista narrativo,
+  o Consultor de personagens, o Planejador e o Pesquisador usam os trechos
+  revisados e mostram as citações junto de cada observação. O autor pode abrir
+  as origens, conferir hipóteses e identificar informações que faltam (etapa 4.5).
+
 - Cânone por ficha e campo, com controle de material provisório. O Guardião de
   continuidade reúne a verificação temporal local e a comparação opcional de trechos
   com duas citações por conflito. Propostas aprovadas entram no histórico da ficha (etapa 4.4).

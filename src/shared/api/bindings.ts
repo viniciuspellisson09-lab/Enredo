@@ -857,7 +857,7 @@ export type ContextSource = { facts: Array<CanonFact>, key: string, version: str
 
 export type ContextReview = { reviewId: string, sources: Array<ContextSource>, tokens: number, limited: boolean, };
 
-export type WritingMode = "analyze" | "continuity" | "revise" | "suggest";
+export type WritingMode = "analyze" | "continuity" | "narrative" | "character" | "planning" | "research" | "revise" | "suggest";
 
 export type WritingRequest = { model: string, context: ContextRequest, reviewId: string, conversationId: string | null, previousTurnId: string | null, mode: WritingMode, instruction: string, };
 
@@ -877,7 +877,13 @@ export type Finding = { first: Evidence, second: Evidence, reason: string, propo
 
 export type ContinuityIssue = { finding: Finding, accepted: boolean | null, decidedAt: string | null, };
 
-export type AiTurn = { id: string, conversationId: string, previousTurnId: string | null, createdAt: string, mode: WritingMode, instruction: string, answer: string, sources: Array<ContextSource>, metrics: AiTest, issues: Array<ContinuityIssue>, };
+export type EditorialFocus = "pacing" | "dialogue" | "conflict" | "motivation" | "behavior" | "development" | "arc" | "chapter" | "scene" | "reference";
+
+export type EditorialItem = { focus: EditorialFocus, reading: string, suggestion: string | null, evidence: Array<Evidence>, };
+
+export type EditorialReport = { items: Array<EditorialItem>, gap: string | null, };
+
+export type AiTurn = { id: string, conversationId: string, previousTurnId: string | null, createdAt: string, mode: WritingMode, instruction: string, answer: string, sources: Array<ContextSource>, metrics: AiTest, issues: Array<ContinuityIssue>, editorial: EditorialReport | null, };
 
 export type SceneCast = { nodeId: string, linked: Array<EntitySummary>, 
 /**

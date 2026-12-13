@@ -64,6 +64,43 @@ export const ptBR = {
     keep: 'A classificação do campo será mantida. A alteração ficará no histórico da ficha.',
     cancel: 'Voltar',
   },
+  editorial: {
+    open: 'Modos literários',
+    brief: {
+      narrative: 'Ritmo, diálogos e conflitos da passagem.',
+      character: 'O que motiva as escolhas de cada personagem.',
+      planning: 'Ordem das cenas e desenvolvimento dos arcos.',
+      research: 'Referências internas, sem busca na web.',
+    },
+    hints: {
+      narrative: 'Selecione uma passagem com falas para examinar as pausas e o subtexto.',
+      character: 'Inclua a cena e a ficha para comparar ações e motivações.',
+      planning: 'Inclua cenas, linhas ou cartões para testar mudanças na ordem dos acontecimentos.',
+      research:
+        'Só os trechos revisados servem de fonte. Use Palavras da busca para localizar outras referências no projeto. Não há busca na web.',
+    },
+    focus: {
+      pacing: 'Ritmo',
+      dialogue: 'Diálogo e subtexto',
+      conflict: 'Conflito',
+      motivation: 'Motivação',
+      behavior: 'Comportamento',
+      development: 'Desenvolvimento',
+      arc: 'Arco narrativo',
+      chapter: 'Capítulo',
+      scene: 'Cena',
+      reference: 'Referência interna',
+    },
+    wait: 'Preparando a leitura e conferindo as citações…',
+    reset: 'Usar pedido sugerido',
+    suggestion: 'Sugestão',
+    gap: 'O que falta confirmar',
+    insufficient: 'Os trechos não bastam para responder',
+    expand: 'Volte às fontes para ajustar a busca ou incluir outros trechos.',
+    notice: 'Confira se as citações sustentam a leitura. A obra permanece intacta.',
+    invalid:
+      'Não foi possível conferir a resposta ou suas citações. Tente novamente com trechos mais curtos.',
+  },
   assistant: {
     open: 'Assistente de escrita',
     history: 'Conversas do projeto',
@@ -78,12 +115,22 @@ export const ptBR = {
     modes: {
       continuity: 'Guardião de continuidade',
       analyze: 'Analisar trecho',
+      narrative: 'Analista narrativo',
+      character: 'Consultor de personagens',
+      planning: 'Planejador',
+      research: 'Pesquisador',
       revise: 'Revisar seleção',
       suggest: 'Sugerir texto',
     },
     examples: {
       continuity: 'Compare as fontes e identifique possíveis contradições.',
       analyze: 'Onde a narração perde o ritmo? Use exemplos do trecho.',
+      narrative: 'Onde o ritmo muda? Mostre como as falas e as pausas revelam o conflito.',
+      character:
+        'Que desejo ou receio explica as escolhas da personagem? Separe ações observáveis de hipóteses.',
+      planning: 'Que ajuste na ordem das cenas reforçaria o arco? Explique o efeito da mudança.',
+      research:
+        'Quais informações sobre o mesmo assunto aparecem nestes trechos? Indique as fontes e o que falta confirmar.',
       revise: 'Deixe a ação mais clara e preserve a voz da narradora.',
       suggest: 'Continue a cena em duas frases no passado.',
     },

@@ -1388,3 +1388,28 @@ A prévia Windows x64 foi compilada em modo de depuração com GNU e usa o perfi
 A integração HTTP foi exercitada com servidor simulado. A auditoria de acessibilidade
 inclui os novos painéis. O ambiente bloqueou os sockets locais necessários ao
 servidor gráfico. Faltam a execução gráfica no WebView2 e o teste com o Gemini real.
+
+## 2026-12-13 · Fase 4, etapa 4.5
+
+A partir de `6fa6b16`, o Analista narrativo, o Consultor de personagens, o Planejador
+e o Pesquisador usam a revisão de fontes, o histórico e a conexão já ativada.
+Cada modo tem um pedido inicial editável. O núcleo verifica o foco, a estrutura
+e as citações antes de devolver o relatório à janela. Os quatro modos oferecem
+leituras e preservam o texto, as fichas e o planejamento. O histórico da 4.4
+permanece legível. A etapa não exigiu migração de banco.
+
+Passaram 357 testes Rust e 462 de interface. O conjunto de integração cobre os
+[20 casos em português](AVALIACAO_4_5.md) com um servidor HTTP simulado e a
+restauração das conversas. A verificação também incluiu uma consulta a duas fontes,
+uma nota excluída, respostas sem evidência e tentativas de inserir citações
+ou alterações indevidas. Os quatro testes exclusivos de desempenho em release
+ficaram fora desta rodada.
+
+A prévia Windows x64 foi compilada em modo de depuração com GNU e perfil
+`com.enredo.desktop.preview45`. A pasta padrão de backups continua compartilhada.
+O exemplo “O sino da ilha · O oitavo nome” foi restaurado e a pesquisa por Aurora
+reuniu o capítulo, a nota, duas fichas e a linha de enredo.
+
+O cenário de ponta a ponta agora inclui o Pesquisador. A restrição a sockets
+locais do ambiente Linux impediu a execução gráfica. Faltam a execução no WebView2
+e a avaliação editorial com o Gemini real.

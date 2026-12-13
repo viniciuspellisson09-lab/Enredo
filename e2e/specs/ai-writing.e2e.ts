@@ -36,7 +36,17 @@ describe('Assistente de escrita com o gateway simulado', () => {
     await $('button=Fontes da IA').click();
     await dialog().$('button=Reunir fontes').click();
     await expect(dialog().$('blockquote')).toHaveText('Lia correu.');
-    await dialog().$('button=Assistente de escrita').click();
+    await dialog().$('button=Modos literários').click();
+    await $('span=Pesquisador').click();
+    await expect(dialog().$('select')).toHaveValue('research');
+    await dialog().$('textarea').setValue('Quem correu?');
+    await dialog().$('button=Enviar ao Gemini').click();
+    await expect(dialog().$('article h5')).toHaveText('Referência interna');
+    await expect(dialog().$('article').$('button=F1 · Chegada')).toExist();
+    await expect(dialog().$('article blockquote')).toHaveText('Lia correu.');
+    await expect(dialog().$('button=Inserir sugestão')).not.toExist();
+    await expect(editor()).toHaveText('Lia correu.');
+    await dialog().$('button=Nova conversa').click();
     await dialog().$('select').selectByAttribute('value', 'revise');
     await dialog().$('textarea').setValue('Reveja o verbo.');
     await dialog().$('button=Enviar ao Gemini').click();

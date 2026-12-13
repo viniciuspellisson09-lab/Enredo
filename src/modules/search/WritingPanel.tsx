@@ -21,6 +21,7 @@ import { ErrorState, LoadingState } from '@/shared/ui/states';
 
 import type { WritingTarget } from './ContextDialog';
 import { SourceList, WritingResult } from './WritingResult';
+import { editorialModes, isEditorial } from './editorial-modes';
 import { useOpenSource } from './use-open-source';
 
 interface Props {
@@ -51,7 +52,7 @@ export function WritingPanel({
   const cache = useQueryClient();
   const openSource = useOpenSource(projectId, onClose);
   const [mode, setMode] = useState<WritingMode>(initialMode);
-  const [instruction, setInstruction] = useState('');
+  const [instruction, setInstruction] = useState<string | null>(null);
   const [includePrevious, setIncludePrevious] = useState(false);
   const [pending, setPending] = useState(false);
   const [partial, setPartial] = useState('');
@@ -79,8 +80,11 @@ export function WritingPanel({
   const settings = preferences.data?.settings;
   const model = settings?.enabled && preferences.data?.hasKey ? settings.lastTest?.model : null;
   const canRevise = review?.sources.some((s) => s.reason === 'selection' && !s.truncated);
-  const prompt =
-    instruction.trim() || (mode === 'continuity' ? t('assistant.examples.continuity') : '');
+  const editorial = isEditorial(mode);
+  const heading = editorial ? t(`assistant.modes.${mode}`) : t('assistant.open');
+  const example = t(`assistant.examples.${mode}`);
+  const draft = instruction ?? (editorial ? example : '');
+  const prompt = draft.trim() || (mode === 'continuity' ? example : '');
   const ready =
     !!review?.sources.length && !!model && !!prompt && !pending && (!conversation || !!last);
 
@@ -101,7 +105,7 @@ export function WritingPanel({
     setIncludePrevious(false);
     setFresh('');
     setError(null);
-    setInstruction('');
+    setInstruction(null);
   }
 
   async function erase() {
@@ -141,7 +145,8 @@ export function WritingPanel({
           previousTurnId: includePrevious && last ? last.id : null,
         },
         (text) => {
-          if (mode !== 'continuity' && active.current === id) setPartial((old) => old + text);
+          if (!editorial && mode !== 'continuity' && active.current === id)
+            setPartial((old) => old + text);
         },
       );
       if (active.current !== id) return;
@@ -151,7 +156,7 @@ export function WritingPanel({
       ]);
       onConversation(turn.conversationId);
       setFresh(turn.id);
-      setInstruction('');
+      setInstruction(null);
       setIncludePrevious(false);
       void list.refetch();
     } catch (reason) {
@@ -226,9 +231,9 @@ export function WritingPanel({
       </aside>
       <section
         className="flex min-h-0 min-w-0 flex-col gap-4 overflow-y-auto px-1 pb-2 md:max-h-[65vh] md:border-l md:border-border md:pl-5"
-        aria-label={t('assistant.open')}
+        aria-label={heading}
       >
-        <h3 className="font-serif text-lg font-semibold">{t('assistant.open')}</h3>
+        <h3 className="font-serif text-lg font-semibold">{heading}</h3>
         {mode === 'continuity' ? (
           <GuardianTimeline projectId={projectId} onClose={onClose} />
         ) : null}
@@ -275,8 +280,10 @@ export function WritingPanel({
             <ErrorState
               error={error}
               title={
-                mode === 'continuity' && error instanceof AppError && error.code === 'AI_RESPONSE'
-                  ? t('canon.invalid')
+                error instanceof AppError &&
+                error.code === 'AI_RESPONSE' &&
+                (editorial || mode === 'continuity')
+                  ? t(editorial ? 'editorial.invalid' : 'canon.invalid')
                   : t('states.errorTitle')
               }
             />
@@ -284,7 +291,7 @@ export function WritingPanel({
         </div>
         {pending ? (
           <div className="flex flex-col gap-3">
-            <LoadingState label={t('assistant.wait')} />
+            <LoadingState label={t(editorial ? 'editorial.wait' : 'assistant.wait')} />
             <Button
               autoFocus
               variant="outline"
@@ -320,11 +327,13 @@ export function WritingPanel({
             <Field
               label={t('assistant.mode')}
               hint={
-                mode === 'continuity'
-                  ? t('canon.suggest')
-                  : canRevise
-                    ? ''
-                    : t('assistant.selectionHint')
+                editorial
+                  ? t(`editorial.hints.${mode}`)
+                  : mode === 'continuity'
+                    ? t('canon.suggest')
+                    : canRevise
+                      ? ''
+                      : t('assistant.selectionHint')
               }
             >
               {(control) => (
@@ -332,6 +341,7 @@ export function WritingPanel({
                   {...control}
                   value={mode}
                   onChange={(event) => {
+                    setError(null);
                     setMode(event.target.value as WritingMode);
                   }}
                 >
@@ -341,6 +351,13 @@ export function WritingPanel({
                     {t('assistant.modes.revise')}
                   </option>
                   <option value="suggest">{t('assistant.modes.suggest')}</option>
+                  <optgroup label={t('editorial.open')}>
+                    {editorialModes.map((item) => (
+                      <option key={item} value={item}>
+                        {t(`assistant.modes.${item}`)}
+                      </option>
+                    ))}
+                  </optgroup>
                 </Select>
               )}
             </Field>
@@ -352,14 +369,26 @@ export function WritingPanel({
                 <Textarea
                   {...control}
                   maxLength={600}
-                  value={instruction}
-                  placeholder={t(`assistant.examples.${mode}`)}
+                  value={draft}
+                  placeholder={example}
                   onChange={(event) => {
                     setInstruction(event.target.value);
                   }}
                 />
               )}
             </Field>
+            {editorial && draft !== example ? (
+              <Button
+                size="sm"
+                variant="ghost"
+                className="self-start"
+                onClick={() => {
+                  setInstruction(null);
+                }}
+              >
+                {t('editorial.reset')}
+              </Button>
+            ) : null}
             {last ? (
               <label className="flex items-start gap-2 text-sm">
                 <input

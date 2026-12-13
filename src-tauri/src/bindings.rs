@@ -24,6 +24,7 @@ use author_core::domain::canon::{
 };
 use author_core::domain::comment::{Comment, CommentKind, NewComment};
 use author_core::domain::document::{DocumentSaved, TextDocument};
+use author_core::domain::editorial::{EditorialFocus, EditorialItem, EditorialReport};
 use author_core::domain::manuscript::{
     Book, BookDetails, BookOutline, ManuscriptNode, NewNode, NodeDetails, NodeKind,
     StructureProblem, StructureProblemKind, TrashItem, TrashKind, WritingProgress,
@@ -235,6 +236,9 @@ fn generate() -> String {
         Proposal::decl(&config),
         Finding::decl(&config),
         ContinuityIssue::decl(&config),
+        EditorialFocus::decl(&config),
+        EditorialItem::decl(&config),
+        EditorialReport::decl(&config),
         AiTurn::decl(&config),
         SceneCast::decl(&config),
         Appearance::decl(&config),

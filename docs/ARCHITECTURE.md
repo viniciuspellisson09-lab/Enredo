@@ -1,7 +1,7 @@
 # Arquitetura
 
 Este documento descreve a arquitetura **efetivamente implementada**. O que ainda é plano está em
-[ROADMAP.md](ROADMAP.md) e [DECISIONS.md](DECISIONS.md). Atualização da etapa 4.4.
+[ROADMAP.md](ROADMAP.md) e [DECISIONS.md](DECISIONS.md). Atualização da etapa 4.5.
 
 ## Conexão com o FreeLLMAPI Desktop
 
@@ -39,6 +39,19 @@ A decisão mantém a sessão ativa durante uma única transação `BEGIN IMMEDIA
 Ao aprovar, o núcleo relê o turno e compara a ficha, o tipo, o rótulo, o estado
 efetivo e o valor original. A atualização, a entrada no histórico e a decisão
 são confirmadas juntas. O modelo não escolhe chaves do banco nem executa comandos.
+
+## Modos literários
+
+A interface oferece uma leitura após a revisão local. Mudar de modo preserva o escopo.
+O Pesquisador reutiliza a recuperação lexical e as fontes autorizadas. O modelo recebe
+somente a tarefa, o formato da resposta, o pedido, os trechos e a última troca opcional.
+O adaptador e o destino são os mesmos do Assistente de escrita.
+
+`domain/editorial` define as tarefas e valida cada resposta. Analista e Consultor
+distinguem observação e sugestão. O Planejador exige um ajuste por item. O Pesquisador
+exige referências e recusa sugestões de alteração. A conferência de citações é
+compartilhada com o Guardião. A interface só recebe o relatório depois da validação
+e da gravação. Os quatro modos não oferecem ações de edição.
 
 ## Assistência à escrita
 

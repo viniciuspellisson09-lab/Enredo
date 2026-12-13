@@ -1,6 +1,6 @@
 # Contratos entre a interface e o núcleo
 
-Descreve os comandos **implementados** até a etapa 4.4.
+Descreve os comandos **implementados** até a etapa 4.5.
 
 ## Como o contrato é mantido
 
@@ -782,7 +782,7 @@ A sessão do projeto deve estar aberta e continuar a mesma até o fim da consult
 por `ai_context_review`. O destino e a chave vêm da configuração local. O núcleo exige o
 modelo ativado, a mesma sessão, escopo e fontes, na mesma ordem, com os mesmos trechos e
 versões. Só há envio com ao menos uma fonte. `mode` aceita `analyze`, `revise` (seleção
-completa), `suggest` e `continuity`. `instruction` contém de 1 a 600 caracteres.
+completa), `suggest`, `continuity`, `narrative`, `character`, `planning` e `research`. `instruction` contém de 1 a 600 caracteres.
 
 `conversationId: null` cria a conversa junto com a primeira resposta completa.
 Em uma conversa existente, `previousTurnId: null` omite o histórico. Outro valor deve
@@ -822,3 +822,43 @@ proposta. `true` exige uma proposta registrada e pendente. O núcleo determina o
 destino e o valor pela cópia gravada. A mudança de valor ou classificação efetiva,
 ou a repetição da decisão, retorna `CANON_CHANGED`. Uma origem removida pode retornar
 `NOT_FOUND`. A decisão funciona mesmo com IA desativada.
+
+## Modos literários · 4.5
+
+Os quatro modos usam `ai_write`, a mesma revisão de fontes e o mesmo cancelamento.
+O provedor transmite o relatório em partes ao núcleo. O canal `onText` da janela não
+recebe JSON parcial nesses modos. O retorno concluído inclui `AiTurn.editorial`.
+
+| Modo        | Valores aceitos em `focus`              | `suggestion`         |
+| ----------- | --------------------------------------- | -------------------- |
+| `narrative` | `pacing`, `dialogue`, `conflict`        | Opcional             |
+| `character` | `motivation`, `behavior`, `development` | Opcional             |
+| `planning`  | `arc`, `chapter`, `scene`               | Obrigatória por item |
+| `research`  | `reference`                             | Ausente ou nula      |
+
+Exemplo de `editorial` para uma consulta ao Pesquisador
+
+```json
+{
+  "items": [
+    {
+      "focus": "reference",
+      "reading": "O registro contém sete nomes.",
+      "suggestion": null,
+      "evidence": [{ "source": 2, "quote": "sete passageiros registrados" }]
+    }
+  ],
+  "gap": "O registro não identifica quem ocupava a oitava linha."
+}
+```
+
+- `items` contém até quatro observações. Se estiver vazio, `gap` deve explicar a lacuna.
+  O núcleo limita `reading` a 500 caracteres e `suggestion` e `gap` a 400 cada.
+- Cada observação inclui de uma a três citações distintas. `source` é a posição a partir
+  de 1 na lista de fontes da troca. `quote` precisa reproduzir um trecho exato do recorte
+  indicado, com até 240 caracteres. O cliente resolve o destino na cópia da fonte.
+- Campos adicionais, referências ausentes, citações inventadas e focos incompatíveis
+  retornam `AI_RESPONSE` sem criar o turno. `issues` permanece vazio, inclusive no
+  Planejador. `canon_decide` recusa decisões sobre essas leituras.
+- Quando o autor marca a última troca, o pedido seguinte inclui o texto de `answer`
+  com leituras, sugestões e lacunas. A lista de evidências não é reutilizada.

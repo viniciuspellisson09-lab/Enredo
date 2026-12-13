@@ -1,15 +1,28 @@
-import { ArrowUpRight, BookOpenText, RotateCcw, X } from 'lucide-react';
+import { ArrowUpRight, BookOpenText, ChevronDown, RotateCcw, X } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { commands, type ContextRequest, type ContextReview, type SearchKind } from '@/shared/api';
+import {
+  commands,
+  type ContextRequest,
+  type ContextReview,
+  type SearchKind,
+  type WritingMode,
+} from '@/shared/api';
 import { formatNumber } from '@/shared/lib/format';
 import { Button } from '@/shared/ui/button';
 import { Dialog, DialogContent, DialogTrigger } from '@/shared/ui/dialog';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/shared/ui/dropdown-menu';
 import { Field, Input, Select } from '@/shared/ui/field';
 import { EmptyState, ErrorState, LoadingState } from '@/shared/ui/states';
 
 import { WritingPanel } from './WritingPanel';
+import { editorialModes } from './editorial-modes';
 import { useOpenSource } from './use-open-source';
 
 export interface WritingTarget {
@@ -50,7 +63,7 @@ function Review({ projectId, document, onClose }: Props & { onClose: () => void 
   const openSource = useOpenSource(projectId, onClose);
   const [target] = useState(() => document?.capture());
   const selection = target?.selection ?? null;
-  const [assistant, setAssistant] = useState<'analyze' | 'continuity' | null>(null);
+  const [assistant, setAssistant] = useState<WritingMode | null>(null);
   const [drafts, setDrafts] = useState(false);
   const [conversation, setConversation] = useState('');
   const [includeCurrent, setIncludeCurrent] = useState(!!document);
@@ -257,14 +270,39 @@ function Review({ projectId, document, onClose }: Props & { onClose: () => void 
           </span>
         </div>
         {review?.sources.length ? (
-          <Button
-            className="self-start"
-            onClick={() => {
-              setAssistant('analyze');
-            }}
-          >
-            {t('assistant.open')}
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button
+              onClick={() => {
+                setAssistant('analyze');
+              }}
+            >
+              {t('assistant.open')}
+            </Button>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="outline">
+                  {t('editorial.open')}
+                  <ChevronDown aria-hidden="true" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="start" className="max-w-[min(22rem,85vw)]">
+                {editorialModes.map((mode) => (
+                  <DropdownMenuItem
+                    key={mode}
+                    className="flex-col items-start gap-0.5 py-2"
+                    onSelect={() => {
+                      setAssistant(mode);
+                    }}
+                  >
+                    <span className="font-medium">{t(`assistant.modes.${mode}`)}</span>
+                    <span className="text-xs text-muted-foreground">
+                      {t(`editorial.brief.${mode}`)}
+                    </span>
+                  </DropdownMenuItem>
+                ))}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
         ) : null}
         <div className="min-h-0 overflow-y-auto pr-2 md:max-h-[55vh]">
           {loading ? (

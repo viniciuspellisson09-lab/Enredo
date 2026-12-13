@@ -121,6 +121,14 @@ impl Proposal {
     }
 }
 
+impl Evidence {
+    pub(crate) fn valid(&self, sources: &[ContextSource], limit: usize) -> bool {
+        !self.quote.trim().is_empty()
+            && self.quote.chars().count() <= limit
+            && source(sources, self.source).is_some_and(|s| s.excerpt.contains(&self.quote))
+    }
+}
+
 impl Finding {
     pub fn valid(&self, sources: &[ContextSource]) -> bool {
         if self.reason.trim().is_empty()
@@ -130,16 +138,8 @@ impl Finding {
             return false;
         }
         let evidence = [&self.first, &self.second];
-        for side in evidence {
-            let Some(item) = source(sources, side.source) else {
-                return false;
-            };
-            if side.quote.trim().is_empty()
-                || side.quote.chars().count() > 500
-                || !item.excerpt.contains(&side.quote)
-            {
-                return false;
-            }
+        if !evidence.iter().all(|side| side.valid(sources, 500)) {
+            return false;
         }
         if let Some(change) = &self.proposal {
             let Some((item, fact)) = change.target(sources) else {
@@ -176,12 +176,7 @@ pub fn parse_report(
     raw: &str,
     sources: &[ContextSource],
 ) -> Result<Vec<ContinuityIssue>, ErrorCode> {
-    let text = raw.trim();
-    let json = text
-        .strip_prefix("```json")
-        .or_else(|| text.strip_prefix("```"))
-        .and_then(|s| s.strip_suffix("```"))
-        .unwrap_or(text);
+    let json = super::ai_writing::json_body(raw);
     let report: Report = serde_json::from_str(json).map_err(|_| ErrorCode::AiResponse)?;
     if report.conflicts.len() > 5 || report.conflicts.iter().any(|f| !f.valid(sources)) {
         return Err(ErrorCode::AiResponse);

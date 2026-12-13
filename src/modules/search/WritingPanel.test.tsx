@@ -33,6 +33,7 @@ const source: ContextSource = {
 const original = 'Nena chegou ao cais.';
 const saved: AiTurn = {
   issues: [],
+  editorial: null,
   id: 't1',
   conversationId: 'c1',
   previousTurnId: null,
@@ -44,7 +45,13 @@ const saved: AiTurn = {
   metrics,
 };
 
-async function open({ select = true, history = false, disabled = false, truncated = false } = {}) {
+async function open({
+  select = true,
+  history = false,
+  disabled = false,
+  truncated = false,
+  reviewOnly = false,
+} = {}) {
   const turns: AiTurn[] = history ? [saved] : [];
   vi.spyOn(commands, 'aiConversations').mockImplementation(() =>
     Promise.resolve(
@@ -107,11 +114,13 @@ async function open({ select = true, history = false, disabled = false, truncate
   await app.user.click(trigger);
   const panel = within(await screen.findByRole('dialog', { name: 'Fontes da IA' }));
   if (!history) await app.user.click(panel.getByRole('button', { name: 'Reunir fontes' }));
-  await app.user.click(
-    await panel.findByRole('button', {
-      name: history ? 'Conversas do projeto' : 'Assistente de escrita',
-    }),
-  );
+  if (!reviewOnly) {
+    await app.user.click(
+      await panel.findByRole('button', {
+        name: history ? 'Conversas do projeto' : 'Assistente de escrita',
+      }),
+    );
+  }
   const send = async (mode: string) => {
     await app.user.selectOptions(await panel.findByLabelText('O que fazer'), mode);
     await app.user.type(panel.getByLabelText('Seu pedido'), 'Use a voz de Nena.');
@@ -119,6 +128,125 @@ async function open({ select = true, history = false, disabled = false, truncate
   };
   return { app, panel, write, editor, erase, send, trigger };
 }
+
+describe('Modos literários', () => {
+  it.each([
+    ['narrative', 'Analista narrativo', 'pacing', 'Ritmo', /Onde o ritmo muda/],
+    ['character', 'Consultor de personagens', 'motivation', 'Motivação', /Que desejo/],
+    ['planning', 'Planejador', 'arc', 'Arco narrativo', /Que ajuste/],
+    ['research', 'Pesquisador', 'reference', 'Referência interna', /Quais informações/],
+  ] as const)(
+    'abre %s, confere a fonte e mantém o texto intacto',
+    async (mode, title, focus, label, hint) => {
+      const { app, panel, write, editor } = await open({ reviewOnly: true });
+      await app.user.click(await panel.findByRole('button', { name: 'Modos literários' }));
+      const item = await screen.findByRole('menuitem', { name: new RegExp(title) });
+      item.focus();
+      await app.user.keyboard('{Enter}');
+      expect(await panel.findByLabelText('O que fazer')).toHaveValue(mode);
+      const prompt = panel.getByLabelText<HTMLTextAreaElement>('Seu pedido');
+      expect(prompt.value).toMatch(hint);
+      const initial = prompt.value;
+      await app.user.clear(prompt);
+      expect(panel.getByRole('button', { name: 'Enviar ao Gemini' })).toBeDisabled();
+      await app.user.click(panel.getByRole('button', { name: 'Usar pedido sugerido' }));
+      expect(prompt).toHaveValue(initial);
+      expect(write).not.toHaveBeenCalled();
+      const result: AiTurn = {
+        ...saved,
+        mode,
+        instruction: initial,
+        answer: 'Leitura de Nena.',
+        editorial: {
+          items: [
+            {
+              focus,
+              reading: 'Leitura de Nena.',
+              suggestion: mode === 'research' ? null : 'Teste outra ordem.',
+              evidence: [{ source: 1, quote: 'Nena' }],
+            },
+          ],
+          gap: null,
+        },
+      };
+      write.mockResolvedValueOnce(result);
+      vi.mocked(commands.aiHistory).mockResolvedValue([result]);
+      await app.user.click(panel.getByRole('button', { name: 'Enviar ao Gemini' }));
+      expect(await panel.findByRole('heading', { name: label })).toBeVisible();
+      expect(write.mock.calls[0]?.[2]).toMatchObject({
+        mode,
+        instruction: initial,
+        reviewId: 'proof',
+        previousTurnId: null,
+        context: { selection: 'Nena', kinds: [] },
+      });
+      const article = within(panel.getByRole('article'));
+      expect(article.getByText('Leitura de Nena.')).toBeVisible();
+      if (mode === 'research') {
+        expect(article.queryByText('Sugestão')).toBeNull();
+        expect(panel.getByText(/Não há busca na web/)).toBeVisible();
+      } else {
+        expect(article.getByText(/Teste outra ordem/)).toBeVisible();
+      }
+      expect(article.queryByRole('button', { name: /Inserir|Substituir|Aprovar/ })).toBeNull();
+      expect(editor.getText()).toBe(original);
+      await app.user.click(article.getByRole('button', { name: 'Abrir F1 · A estação' }));
+      await waitFor(() => {
+        expect(screen.queryByRole('dialog')).toBeNull();
+      });
+      expect(app.router.state.location.pathname).toContain('/write/estacao');
+    },
+  );
+
+  it('troca o pedido sugerido, aceita uma pergunta própria e explicita a falta de evidência', async () => {
+    const { app, panel, write } = await open();
+    const mode = await panel.findByLabelText('O que fazer');
+    await app.user.selectOptions(mode, 'character');
+    expect(panel.getByDisplayValue(/Que desejo/)).toBeVisible();
+    await app.user.selectOptions(mode, 'research');
+    const prompt = panel.getByLabelText('Seu pedido');
+    await app.user.clear(prompt);
+    await app.user.type(prompt, 'Quem ficou no porto?');
+    const gap = 'Não há menção de quem ficou.';
+    const result: AiTurn = {
+      ...saved,
+      mode: 'research',
+      instruction: 'Quem ficou no porto?',
+      answer: gap,
+      editorial: { items: [], gap },
+    };
+    write.mockResolvedValueOnce(result);
+    vi.mocked(commands.aiHistory).mockResolvedValue([result]);
+    await app.user.click(panel.getByRole('button', { name: 'Enviar ao Gemini' }));
+    expect(await panel.findByText('Os trechos não bastam para responder')).toBeVisible();
+    expect(panel.getByText(gap)).toBeVisible();
+    expect(write.mock.calls[0]?.[2].instruction).toBe('Quem ficou no porto?');
+    expect(panel.queryByRole('button', { name: 'Abrir F1 · A estação' })).toBeNull();
+  });
+
+  it('não exibe JSON parcial nem cria uma conversa se a verificação falha', async () => {
+    const { app, panel, write } = await open();
+    await app.user.selectOptions(await panel.findByLabelText('O que fazer'), 'planning');
+    let fail: (reason: AppError) => void;
+    write.mockImplementationOnce(
+      (_id, _key, _req, receive) =>
+        new Promise((_resolve, reject) => {
+          fail = reject;
+          receive('JSON parcial não verificado');
+        }),
+    );
+    await app.user.click(panel.getByRole('button', { name: 'Enviar ao Gemini' }));
+    expect(await panel.findByText(/conferindo as citações/)).toBeVisible();
+    expect(panel.queryByText(/JSON parcial/)).toBeNull();
+    act(() => {
+      fail(new AppError('AI_RESPONSE', 'invalid'));
+    });
+    expect(await panel.findByRole('alert')).toHaveTextContent(
+      'Não foi possível conferir a resposta',
+    );
+    expect(panel.queryByRole('article')).toBeNull();
+  });
+});
 
 describe('Assistente de escrita', () => {
   it('confere duas fontes e só altera a ficha após revisão e aprovação explícitas', async () => {

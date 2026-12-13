@@ -13,6 +13,10 @@ use crate::domain::ai_context::{ContextRequest, ContextSource, SourceReason};
 pub enum WritingMode {
     Analyze,
     Continuity,
+    Narrative,
+    Character,
+    Planning,
+    Research,
     Revise,
     Suggest,
 }
@@ -54,12 +58,22 @@ pub struct AiTurn {
     pub metrics: AiTest,
     #[serde(default)]
     pub issues: Vec<super::canon::ContinuityIssue>,
+    #[serde(default)]
+    pub editorial: Option<super::editorial::EditorialReport>,
 }
 
 pub(crate) struct WritingPrompt {
     pub system: &'static str,
     pub input: String,
     pub max_tokens: u32,
+}
+
+pub(crate) fn json_body(raw: &str) -> &str {
+    let text = raw.trim();
+    text.strip_prefix("```json")
+        .or_else(|| text.strip_prefix("```"))
+        .and_then(|s| s.strip_suffix("```"))
+        .unwrap_or(text)
 }
 
 impl WritingRequest {
@@ -93,6 +107,7 @@ impl WritingRequest {
             WritingMode::Suggest => {
                 "Proponha prosa nova para inserir no cursor ou após a seleção. Retorne só o texto novo, sem comentários, citações de fontes ou Markdown."
             }
+            mode => mode.editorial_task().ok_or(ErrorCode::Validation)?,
         };
         let references: Vec<_> = sources
             .iter()
@@ -106,12 +121,16 @@ impl WritingRequest {
                 })
             })
             .collect();
-        let input = json!({
+        let mut input = json!({
             "tarefa": task,
             "pedido": self.instruction.trim(),
             "fontes": references,
             "histórico": previous.map(|turn| json!({"pedido": turn.instruction, "resposta": turn.answer})),
-        }).to_string();
+        });
+        if self.mode.editorial_task().is_some() {
+            input["formato"] = json!(super::editorial::format_for(self.mode));
+        }
+        let input = input.to_string();
         // Contabiliza também o escape JSON, os papéis e a margem do protocolo.
         // Nunca truncar às escondidas as fontes nem o turno aceito pelo autor.
         let used = (system.len() + input.len()).div_ceil(3) + 64;

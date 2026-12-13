@@ -11,6 +11,7 @@ use crate::domain::ai::{AIProvider, AiSettings, Prompt, is_flash_lite};
 use crate::domain::ai_context::{ContextRequest, ContextReview};
 use crate::domain::ai_writing::{AiConversation, AiTurn, WritingRequest};
 use crate::domain::canon::{CanonLabel, CanonStatus};
+use crate::domain::editorial::EditorialReport;
 use crate::domain::id::new_id;
 use crate::domain::timestamp::now_iso_utc;
 use crate::error::{CoreError, CoreResult, ErrorCode};
@@ -165,6 +166,7 @@ impl Library {
             return Err(ErrorCode::AiCancelled);
         }
 
+        let editorial_mode = request.mode.editorial_task().is_some();
         let mut answer = String::new();
         let metrics = provider
             .stream(
@@ -179,7 +181,12 @@ impl Library {
                         return Err(ErrorCode::AiResponse);
                     }
                     answer.push_str(part);
-                    on_text(part)
+                    // Não enviar JSON parcial ou citações ainda não conferidas à janela.
+                    if editorial_mode {
+                        Ok(())
+                    } else {
+                        on_text(part)
+                    }
                 },
             )
             .await?;
@@ -205,6 +212,13 @@ impl Library {
         } else {
             vec![]
         };
+        let editorial = if editorial_mode {
+            let report = EditorialReport::parse(&answer, request.mode, &review.sources)?;
+            answer = report.summary();
+            Some(report)
+        } else {
+            None
+        };
         let new = request.conversation_id.is_none();
         let turn = AiTurn {
             id: new_id(),
@@ -216,6 +230,7 @@ impl Library {
             answer: answer.trim().replace("\r\n", "\n").replace('\r', "\n"),
             sources: review.sources,
             issues,
+            editorial,
             metrics,
         };
         let open = self.open.lock().await;

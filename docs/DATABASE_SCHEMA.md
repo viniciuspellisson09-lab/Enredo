@@ -1,6 +1,6 @@
 # Esquema do banco de dados
 
-Descreve o esquema **implementado**. Atualizado até a etapa 4.4.
+Descreve o esquema **implementado**. Atualizado até a etapa 4.5.
 
 ## Bancos
 
@@ -526,6 +526,14 @@ Lê o nome do quadro ao apresentar o resultado, por isso renomeá-lo dispensa re
   também altera `entities` e, conforme o alvo, `entity_values`. Uma entrada própria
   em `entity_changes` preserva o valor anterior, mesmo após a exclusão da conversa.
   O backup do projeto inclui os dados e as decisões pendentes.
+
+### Leituras literárias (etapa 4.5)
+
+O campo opcional `editorial` do JSON de `ai_turns.payload` guarda os itens completos
+e a lacuna da leitura. Cada citação aponta para a posição da fonte na própria troca.
+`answer` contém a versão em texto que o autor pode conferir e reenviar. As conversas
+da 4.3 e da 4.4 continuam legíveis sem esse campo. O esquema permanece na migração 0023. Uma versão anterior do aplicativo pode desconhecer os novos valores de `mode`.
+Conserve o backup original caso pretenda voltar para a 4.4.
 
 ## Arquivo de backup `.enredo` (etapa 1.5)
 

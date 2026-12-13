@@ -3,8 +3,9 @@
 Ambiente desktop para criar, organizar, desenvolver, revisar e publicar obras literárias.
 "Author Studio" é o nome de desenvolvimento do projeto; o produto se chama **Enredo**.
 
-**FASE 4 · Etapa 4.4.** O Guardião de continuidade e o Assistente de escrita usam o Gemini Flash Lite pelo
-FreeLLMAPI Desktop. As [fontes](#revisar-fontes-no-projeto) e as conversas ficam no projeto.
+**FASE 4 · Etapa 4.5.** Os [modos literários](#usar-os-modos-literários) usam o Gemini
+Flash Lite pelo FreeLLMAPI Desktop. As [fontes](#revisar-fontes-no-projeto) e as conversas
+ficam no projeto. O envio ao Gemini é externo.
 O [plano](docs/PLANO_FASE_4.md) descreve o restante da fase.
 O [relatório da fase 3](docs/RELATORIO_FASE_3.md) cobre o planejamento narrativo.
 
@@ -75,6 +76,33 @@ O [relatório da fase 3](docs/RELATORIO_FASE_3.md) cobre o planejamento narrativ
    edição manual. Se o campo mudou, a aplicação é bloqueada. Para desfazer, use o
    **Histórico** da ficha. Apagar a conversa remove suas análises e decisões do projeto.
    As edições aplicadas permanecem na ficha e os backups anteriores podem conter a conversa.
+
+### Usar os modos literários
+
+1. Selecione uma passagem no editor ou abra **Fontes da IA** na barra lateral do projeto.
+   Escolha onde procurar e use **Palavras da busca** para localizar outras referências.
+   Um nome ou apelido costuma funcionar melhor do que uma pergunta inteira.
+2. Clique em **Reunir fontes**. Confira os trechos e remova o que quiser manter fora do envio.
+3. Abra **Modos literários** e escolha uma das quatro leituras. No Assistente, você também
+   pode trocar de modo em **O que fazer**. Edite o pedido sugerido antes de enviar.
+4. Confira o destino e clique em **Enviar ao Gemini**. A última troca só vai junto se você
+   marcar a opção. A resposta fica em **Conversas do projeto**.
+
+| Modo                     | Fontes úteis                      | Pergunta para experimentar                                                       |
+| ------------------------ | --------------------------------- | -------------------------------------------------------------------------------- |
+| Analista narrativo       | Passagem com falas e ações        | Como a pausa entre as duas falas muda o ritmo do conflito?                       |
+| Consultor de personagens | Cena e ficha                      | O que a avó faz para adiar a partida? Que motivações explicariam isso?           |
+| Planejador               | Cenas, linhas de enredo e cartões | Que cena poderia preparar a virada do arco sem antecipar o desfecho?             |
+| Pesquisador              | Notas, fichas e capítulos         | O que os registros confirmam sobre a viagem do Aurora? O que continua em aberto? |
+
+O Pesquisador se limita aos trechos revisados do projeto. A busca local não consulta a web.
+Para incluir outras fontes, volte à prévia e reúna os trechos de novo. Se o pedido ultrapassar
+o limite, reduza a seleção ou o número de fontes.
+
+Os botões F1, F2 e seguintes abrem a origem atual. A citação guarda as palavras da cópia
+enviada. O Enredo confere a presença do trecho na fonte indicada. Cabe ao autor avaliar
+se a interpretação faz sentido. Os quatro modos são consultivos e preservam o manuscrito,
+as fichas e o planejamento. [Cenários e avaliação](docs/AVALIACAO_4_5.md).
 
 ## Documentação
 

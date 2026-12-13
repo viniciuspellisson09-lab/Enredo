@@ -381,3 +381,4 @@ async fn a_response_finishing_after_a_project_switch_is_discarded() {
 }
 
 mod canon;
+mod editorial;

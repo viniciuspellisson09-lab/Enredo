@@ -9,6 +9,8 @@ import { Button } from '@/shared/ui/button';
 
 import { ContinuityReport } from './ContinuityReport';
 import type { WritingTarget } from './ContextDialog';
+import { EditorialResult } from './EditorialResult';
+import { isEditorial } from './editorial-modes';
 
 type OpenSource = (hit: SearchHit) => void;
 
@@ -195,7 +197,9 @@ export function WritingResult({
       <h4 className="font-medium break-words whitespace-pre-wrap select-text">
         {turn.instruction}
       </h4>
-      {turn.mode === 'continuity' && turn.issues.length ? (
+      {isEditorial(turn.mode) && turn.editorial ? (
+        <EditorialResult report={turn.editorial} sources={turn.sources} openSource={openSource} />
+      ) : turn.mode === 'continuity' && turn.issues.length ? (
         <ContinuityReport
           onApplied={onApplied}
           projectId={projectId}

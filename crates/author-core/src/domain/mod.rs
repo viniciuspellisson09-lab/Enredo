@@ -10,6 +10,7 @@ pub mod canon;
 pub mod comment;
 pub mod cover;
 pub mod document;
+pub mod editorial;
 pub mod id;
 pub mod manuscript;
 pub mod note;

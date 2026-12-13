@@ -402,6 +402,6 @@ pelo FreeLLMAPI. O [plano da fase 4](PLANO_FASE_4.md) detalha as etapas e os cri
 | 4.2   | Seleção e revisão das fontes do projeto               | Implementada                                             |
 | 4.3   | Conversas por projeto e assistência à escrita         | Implementada, falta validar no Windows                   |
 | 4.4   | Cânone e continuidade                                 | Implementada, falta validar no Windows                   |
-| 4.5   | Análise, personagens, planejamento e pesquisa interna | Próxima                                                  |
-| 4.6   | Ollama e adaptadores opcionais                        | Planejada                                                |
+| 4.5   | Análise, personagens, planejamento e pesquisa interna | Implementada, falta avaliar no Windows com o Gemini      |
+| 4.6   | Ollama e adaptadores opcionais                        | Próxima                                                  |
 | 4.7   | Avaliação, acessibilidade e instalador                | Planejada                                                |

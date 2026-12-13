@@ -424,10 +424,12 @@ async fn old_turns_without_canon_metadata_can_still_be_read() {
     let mut old = serde_json::to_value(guardian(lib, &id, req).await).unwrap();
     old["mode"] = json!("analyze");
     old.as_object_mut().unwrap().remove("issues");
+    old.as_object_mut().unwrap().remove("editorial");
     for source in old["sources"].as_array_mut().unwrap() {
         source.as_object_mut().unwrap().remove("facts");
     }
     let restored: AiTurn = serde_json::from_value(old).unwrap();
     assert!(restored.issues.is_empty());
+    assert!(restored.editorial.is_none());
     assert!(restored.sources.iter().all(|src| src.facts.is_empty()));
 }
