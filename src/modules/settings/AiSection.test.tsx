@@ -1,4 +1,5 @@
 import { screen, within } from '@testing-library/react';
+import axe from 'axe-core';
 import { describe, expect, it } from 'vitest';
 
 import { AppError, type AiPreferences } from '@/shared/api';
@@ -31,6 +32,29 @@ async function section() {
 }
 
 describe('Configurações › Inteligência artificial', () => {
+  it('permite escolher o destino pelo teclado e anuncia os controles sem consultar a rede', async () => {
+    const { user, callsTo } = renderApp({ path: '/settings' });
+    const ui = await section();
+    const region = screen.getByRole('region', { name: 'Inteligência artificial' });
+    const choices = ui.getByRole('group', { name: 'Provedor' });
+    const first = within(choices).getByRole('radio', { name: 'FreeLLMAPI Desktop' });
+    first.focus();
+    for (const name of ['Ollama local', 'OpenAI', 'Anthropic', 'Gemini direto']) {
+      await user.keyboard('{ArrowRight}');
+      const choice = within(choices).getByRole('radio', { name });
+      expect(choice).toBeChecked();
+      expect(choice).toHaveFocus();
+      const { violations } = await axe.run(region, {
+        runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] },
+        // O WebDriver confere o contraste nos dois temas com o WebView real.
+        rules: { 'color-contrast': { enabled: false } },
+      });
+      expect(violations.map((issue) => issue.id)).toEqual([]);
+    }
+    expect(callsTo('ai_list_models')).toHaveLength(0);
+    expect(callsTo('ai_test')).toHaveLength(0);
+  }, 15000);
+
   it('lista modelos locais sem enviar a chave digitada e só ativa após o teste', async () => {
     const { user, callsTo } = renderApp({
       path: '/settings',

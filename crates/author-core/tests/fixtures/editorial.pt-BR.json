@@ -303,6 +303,7 @@
     "mode": "research",
     "scene": "Helena, a quem todos chamavam de Nena, assumiu o leme.",
     "request": "Quem atende por Nena?",
+    "companion": { "query": "Alvorada", "scene": "A bordo do Alvorada, Nena era a cartógrafa." },
     "response": {
       "items": [
         {

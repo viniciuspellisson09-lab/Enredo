@@ -6,11 +6,15 @@ Valida o Enredo no Windows e gera o instalador sem instala-lo.
 .\validar-e-compilar.ps1
 .EXAMPLE
 .\validar-e-compilar.ps1 -Etapa Desempenho
+.EXAMPLE
+.\validar-e-compilar.ps1 -Etapa IA -ModeloLocal 'qwen3.5:4b'
 #>
 [CmdletBinding()]
 param(
-    [ValidateSet('Tudo','Verificacao','Auditoria','Desempenho','E2E','Instalador')]
-    [string]$Etapa = 'Tudo'
+    [ValidateSet('Tudo','Verificacao','Auditoria','Desempenho','E2E','Instalador','IA')]
+    [string]$Etapa = 'Tudo',
+    [ValidatePattern('^[A-Za-z0-9][A-Za-z0-9._:/-]{0,199}$')]
+    [string]$ModeloLocal = 'qwen3.5:4b'
 )
 
 $ErrorActionPreference = 'Stop'
@@ -107,6 +111,10 @@ try {
         Invoke-EnredoTool pnpm.cmd @('typecheck')
         Invoke-EnredoTool pnpm.cmd @('test','--maxWorkers=4')
         Invoke-EnredoTool cargo @('test','--workspace','--locked')
+    }
+    # Opt-in. Nao depende de chave e nao chama provedores de nuvem.
+    if ($Etapa -eq 'IA') {
+        Invoke-EnredoTool cargo @('run','--locked','-p','author-core','--example','avaliar_ia','--','ollama',$ModeloLocal)
     }
     if ($Etapa -in 'Tudo','Auditoria') { Invoke-EnredoAudit }
     if ($Etapa -in 'Tudo','Desempenho') {

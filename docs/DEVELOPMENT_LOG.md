@@ -1425,3 +1425,22 @@ e revisou uma passagem fictícia. Não houve chamada a uma conta de nuvem.
 Uma primeira leitura local expôs respostas incompatíveis com os contratos de continuidade
 e análise. O Ollama passou a receber um esquema por modo. A validação das evidências
 permanece no núcleo. A interface também explica o que fazer se a seleção ficar incompleta.
+
+## 2026-12-13 · Etapa 4.7
+
+A prévia 0.4.7 usa o perfil separado `com.enredo.desktop.preview47`. Os pacotes
+incluem o aplicativo para Windows x64 compilado em Linux. O ZIP inclui um backup
+fictício e um guia para revisar uma seleção. O instalador NSIS inclui o programa
+de instalação do WebView2. Ambos estão sem assinatura.
+
+A bateria de escrita usa trinta casos em português. O caso 27 reúne duas origens
+pelo mecanismo de busca. Dois itens adicionais verificam pontuação com os dados
+do CAPITU. O roteiro de avaliação usa um banco temporário e pode preparar a
+comparação cega das leituras. O Qwen local atingiu 24 respostas tecnicamente
+válidas em 30. O relatório separa o desempenho do serviço da avaliação dos fatos.
+
+Passaram 361 testes regulares em Rust, quatro medições de desempenho e 466 testes
+da interface. O ESLint foi repetido isoladamente após uma interrupção durante a
+avaliação. Prettier, rustfmt, Clippy, TypeScript e auditorias de dependências
+também foram conferidos. O roteiro para Windows cobre escrita e continuidade,
+mas ainda falta rodá-lo no WebView2 e comparar as leituras com o Gemini real.

@@ -3,11 +3,27 @@
 Ambiente desktop para criar, organizar, desenvolver, revisar e publicar obras literárias.
 "Author Studio" é o nome de desenvolvimento do projeto; o produto se chama **Enredo**.
 
-**FASE 4 · Etapa 4.6.** As [fontes](#revisar-fontes-no-projeto) e conversas ficam no projeto.
+**Prévia 0.4.7.** Consulte o [relatório da fase 4](docs/RELATORIO_FASE_4.md) e o
+[roteiro de avaliação](docs/AVALIACAO_4_7.md).
+As [fontes](#revisar-fontes-no-projeto) e conversas ficam no projeto.
 Use o Ollama local ou selecione um serviço externo em **Configurações → Inteligência artificial**.
 Só o teste concluído troca a conexão ativa. O Enredo não procura outro provedor se houver falha.
-O [plano](docs/PLANO_FASE_4.md) descreve o restante da fase.
+O [plano](docs/PLANO_FASE_4.md) define os critérios de aceite da fase.
 O [relatório da fase 3](docs/RELATORIO_FASE_3.md) cobre o planejamento narrativo.
+
+### Abrir a prévia 0.4.7 no Windows
+
+Use o instalador ou extraia o ZIP inteiro em uma pasta nova e abra `enredo.exe`. No ZIP,
+mantenha `WebView2Loader.dll` ao lado do executável. Para experimentar sem usar sua obra,
+importe `O-oitavo-nome.enredo` em **Biblioteca → Importar backup → Restaurar**.
+
+As duas opções usam o perfil `com.enredo.desktop.preview47`. Na 4.5, faça um backup
+da sua obra e feche o aplicativo. Na 4.7, importe o arquivo `.enredo` e configure a IA
+novamente. Guarde a cópia original. A pasta padrão de backups continua compartilhada.
+Se você configurou `ENREDO_DATA_DIR`, confira esse destino antes de abrir.
+
+Para compilar com esse perfil, use `pnpm tauri build --bundles nsis --config ./scripts/preview47.json`.
+O script de validação e o comando `pnpm tauri dev` mantêm o perfil padrão do repositório.
 
 ### Revisar fontes no projeto
 
@@ -165,14 +181,15 @@ No Windows x64, abra o PowerShell na raiz do repositório e execute o script.
 O script interrompe a execução na primeira falha. Para repetir uma parte, use
 `.\validar-e-compilar.ps1 -Etapa Verificacao`. As etapas disponíveis são as seguintes.
 
-| Etapa         | Cobertura                                                                       |
-| ------------- | ------------------------------------------------------------------------------- |
-| `Verificacao` | Formatação, ESLint, Clippy, tipagem, Vitest e testes do workspace Rust          |
-| `Auditoria`   | Dependências de produção com pnpm e política do cargo-deny                      |
-| `Desempenho`  | Medições do núcleo em modo release, uma por vez                                 |
-| `E2E`         | Aplicativo de depuração com WebView2, incluindo acessibilidade e tempos na tela |
-| `Instalador`  | Build de produção e instalador NSIS com arquivo de verificação SHA-256          |
-| `Tudo`        | Todas as etapas na ordem acima, opção padrão                                    |
+| Etapa         | Cobertura                                                                                  |
+| ------------- | ------------------------------------------------------------------------------------------ |
+| `Verificacao` | Formatação, ESLint, Clippy, tipagem, Vitest e testes do workspace Rust                     |
+| `Auditoria`   | Dependências de produção com pnpm e política do cargo-deny                                 |
+| `Desempenho`  | Medições do núcleo em modo release, uma por vez                                            |
+| `E2E`         | Aplicativo de depuração com WebView2, incluindo acessibilidade e tempos na tela            |
+| `Instalador`  | Build de produção e instalador NSIS com arquivo de verificação SHA-256                     |
+| `Tudo`        | Todas as etapas na ordem acima, opção padrão                                               |
+| `IA`          | Opcional, fora de Tudo. Roda os 30 casos sintéticos com Ollama local e pesos já instalados |
 
 O fluxo usa a internet para resolver dependências, consultar avisos de segurança e obter
 ferramentas. O script confere o SHA-256 do pacote do cargo-deny e a assinatura Microsoft do

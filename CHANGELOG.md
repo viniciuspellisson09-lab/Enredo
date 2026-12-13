@@ -8,6 +8,10 @@ Mudanças visíveis de cada versão. O formato segue o
 
 ### Adicionado
 
+- Prévia 0.4.7 para Windows x64. Roteiro de 30 casos em português, preparação de
+  leituras para comparação cega e verificações de teclado na escolha da IA.
+  O script do Windows ganhou a etapa opcional `IA` com o Ollama local.
+
 - Ollama local sem chave e acesso opcional às APIs da OpenAI, Anthropic e Gemini.
   O destino aparece antes do envio e no histórico. A revisão avisa quando a seleção
   ficou incompleta e explica como reunir o trecho novamente (etapa 4.6).

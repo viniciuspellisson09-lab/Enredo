@@ -49,7 +49,7 @@ async fn ai_starts_off_and_persists_only_connection_metadata() {
         serde_json::from_str::<serde_json::Value>(&json).unwrap(),
         serde_json::json!({
             "enabled":true, "lastTest":{"model":"gemini-flash-lite-latest","route":"google/gemini-3.1-flash-lite",
-            "firstTextMs":25,"elapsedMs":70,"remainingTokens":null}
+            "provider":"freellmapi","outputTokens":null,"firstTextMs":25,"elapsedMs":70,"remainingTokens":null}
         })
     );
     sqlx::query("UPDATE app_settings SET value = '{\"enabled\":true}' WHERE key = 'ai.freellmapi'")

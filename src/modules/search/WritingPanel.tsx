@@ -435,6 +435,7 @@ export function WritingPanel({
                     ? t('assistant.externalPrevious')
                     : t('assistant.external')}
               </p>
+              {local ? <p className="mt-1">{t('assistant.localReview')}</p> : null}
             </div>
             <Button type="submit" disabled={!ready} className="self-start">
               {t(`assistant.send.${provider}`)}

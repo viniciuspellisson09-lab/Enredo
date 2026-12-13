@@ -55,6 +55,31 @@ describe('Assistente de escrita com o gateway simulado', () => {
     await dialog().$('button=Substituir seleção').click();
     await expect(editor()).toHaveText('Lia disparou.');
     await expect($('[data-save-status]')).toHaveAttribute('data-save-status', 'saved');
+    // Um aviso do Guardião precisa mostrar os dois trechos sem mudar o texto.
+    const dates = ' Lia nasceu em 2000. Em 1990, Lia tinha nove anos.';
+    await dialog().waitForExist({ reverse: true });
+    await editor().click();
+    await browser.keys(['Control', 'End']);
+    await browser.keys(dates);
+    await expect(editor()).toHaveText('Lia disparou.' + dates);
+    await expect($('[data-save-status]')).toHaveAttribute('data-save-status', 'saved');
+    await browser.keys(['Control', 'a']);
+    await $('button=Fontes da IA').click();
+    await dialog().$('button=Reunir fontes').click();
+    await dialog().$('button=Guardião de continuidade').click();
+    await dialog().$('textarea').setValue('Compare as datas.');
+    await dialog().$('button=Enviar ao Gemini').click();
+    await expect(dialog().$('article h5')).toHaveText('Possível contradição 1');
+    const evidence = dialog().$('article section').$$('blockquote');
+    await expect(evidence).toBeElementsArrayOfSize(2);
+    await expect(evidence[0]).toHaveText('Lia nasceu em 2000.');
+    await expect(evidence[1]).toHaveText('Em 1990, Lia tinha nove anos.');
+    await expect(dialog().$('article')).toHaveText(
+      expect.stringContaining('A idade antecede o nascimento.'),
+    );
+    await dialog().$('button=Dispensar aviso').click();
+    await expect(dialog().$('article')).toHaveText(expect.stringContaining('Aviso dispensado.'));
+    await expect(editor()).toHaveText('Lia disparou.' + dates);
     await browser.reloadSession();
     await $('li[data-project-id] h3 a').click();
     await $('button=Fontes da IA').click();

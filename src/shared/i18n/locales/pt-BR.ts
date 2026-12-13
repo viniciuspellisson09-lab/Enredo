@@ -154,6 +154,8 @@ export const ptBR = {
       'O pedido, as fontes revisadas e a última troca serão enviados à nuvem. As demais mensagens ficam neste projeto.',
     local:
       'O pedido e os trechos revisados seguem para o Ollama neste computador. O histórico fica no projeto.',
+    localReview:
+      'Leitura local em avaliação. Confira os fatos e as citações. O modelo pode omitir conflitos ou interpretar uma hipótese como fato.',
     localPrevious:
       'O pedido, os trechos revisados e a última troca seguem para o Ollama neste computador.',
     send: {

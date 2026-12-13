@@ -118,8 +118,12 @@ export const config: WebdriverIO.Config = {
             const call = JSON.parse(body);
             const test = call.messages.length === 1;
             let research = false;
+            let continuity = false;
             if (!test) {
               const input = JSON.parse(call.messages[1].content);
+              continuity =
+                input.pedido === 'Compare as datas.' &&
+                input.tarefa.startsWith('Verifique possíveis contradições');
               research =
                 input.pedido === 'Quem correu?' &&
                 input.tarefa.startsWith('Pesquisador.') &&
@@ -127,9 +131,12 @@ export const config: WebdriverIO.Config = {
               if (
                 call.model !== 'gemini-flash-lite-latest' ||
                 input.fontes.length !== 1 ||
-                input.fontes[0].trecho !== 'Lia correu.' ||
+                input.fontes[0].trecho !==
+                  (continuity
+                    ? 'Lia disparou. Lia nasceu em 2000. Em 1990, Lia tinha nove anos.'
+                    : 'Lia correu.') ||
                 input.histórico !== null ||
-                (!research && input.pedido !== 'Reveja o verbo.')
+                (!continuity && !research && input.pedido !== 'Reveja o verbo.')
               ) {
                 res.writeHead(400).end();
                 return;
@@ -141,6 +148,16 @@ export const config: WebdriverIO.Config = {
             });
             const event = (content: string) =>
               'data: ' + JSON.stringify({ choices: [{ delta: { content } }] }) + '\n\n';
+            if (continuity) {
+              const issue = {
+                first: { source: 1, quote: 'Lia nasceu em 2000.' },
+                second: { source: 1, quote: 'Em 1990, Lia tinha nove anos.' },
+                reason: 'A idade antecede o nascimento.',
+                proposal: null,
+              };
+              res.end(event(JSON.stringify({ conflicts: [issue] })) + 'data: [DONE]\n\n');
+              return;
+            }
             if (research) {
               res.write(event('{"items":'));
               const item = {

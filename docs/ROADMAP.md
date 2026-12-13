@@ -396,12 +396,14 @@ no branch `fase-3/enredo`.
 O autor autorizou o início em 12 de dezembro de 2026 e escolheu o Gemini Flash Lite
 pelo FreeLLMAPI. O [plano da fase 4](PLANO_FASE_4.md) detalha as etapas e os critérios.
 
-| Etapa | Entrega                                               | Estado                                                             |
-| ----- | ----------------------------------------------------- | ------------------------------------------------------------------ |
-| 4.1   | Configuração e teste do FreeLLMAPI Desktop            | Implementada, falta validar a resposta na conta do autor           |
-| 4.2   | Seleção e revisão das fontes do projeto               | Implementada                                                       |
-| 4.3   | Conversas por projeto e assistência à escrita         | Implementada, falta validar no Windows                             |
-| 4.4   | Cânone e continuidade                                 | Implementada, falta validar no Windows                             |
-| 4.5   | Análise, personagens, planejamento e pesquisa interna | Implementada, falta avaliar no Windows com o Gemini                |
-| 4.6   | Ollama e adaptadores opcionais                        | Implementada, Qwen local exercitado e contratos externos simulados |
-| 4.7   | Avaliação, acessibilidade e instalador                | Planejada                                                          |
+| Etapa | Entrega                                               | Estado                                                                            |
+| ----- | ----------------------------------------------------- | --------------------------------------------------------------------------------- |
+| 4.1   | Configuração e teste do FreeLLMAPI Desktop            | Implementada, falta validar a resposta na conta do autor                          |
+| 4.2   | Seleção e revisão das fontes do projeto               | Implementada                                                                      |
+| 4.3   | Conversas por projeto e assistência à escrita         | Implementada, falta validar no Windows                                            |
+| 4.4   | Cânone e continuidade                                 | Implementada, falta validar no Windows                                            |
+| 4.5   | Análise, personagens, planejamento e pesquisa interna | Implementada, falta avaliar no Windows com o Gemini                               |
+| 4.6   | Ollama e adaptadores opcionais                        | Implementada, Qwen local exercitado e contratos externos simulados                |
+| 4.7   | Avaliação, acessibilidade e instalador                | Prévia gerada. Pendentes validação nativa no Windows e comparação com Gemini real |
+
+[Relatório da fase 4](RELATORIO_FASE_4.md) · [Protocolo de avaliação](AVALIACAO_4_7.md)

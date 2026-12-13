@@ -261,6 +261,7 @@ describe('Assistente de escrita', () => {
   it('identifica o destino local sem chave e fixa o provedor no envio', async () => {
     const { app, panel, write } = await open({ local: true });
     expect(await panel.findByText(/para o Ollama neste computador/)).toBeVisible();
+    expect(panel.getByText(/Leitura local em avaliação/)).toBeVisible();
     expect(panel.queryByText(/enviados à nuvem/)).toBeNull();
     await app.user.type(panel.getByLabelText('Seu pedido'), 'Analise.');
     await app.user.click(panel.getByRole('button', { name: 'Analisar com Ollama local' }));

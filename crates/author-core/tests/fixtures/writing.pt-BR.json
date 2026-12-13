@@ -1,0 +1,52 @@
+[
+  {
+    "mode": "revise",
+    "scene": "Eu tinha tinha deixado a carta em Recife.",
+    "request": "Corrija apenas a palavra repetida. Mantenha a primeira pessoa e a cidade."
+  },
+  {
+    "mode": "suggest",
+    "scene": "Ouvi o sino. Fiquei na varanda.",
+    "request": "Continue em primeira pessoa, no passado, em duas frases curtas. Não introduza personagens."
+  },
+  {
+    "mode": "analyze",
+    "scene": "No cais, a fila do embarque avançava devagar. Nena apalpou os bolsos do casaco e encontrou apenas o bilhete do dia anterior. A névoa tinha coberto os morros. Do outro lado do rio, um vendedor guardava as laranjas numa caixa de madeira. Um sino tocou duas vezes. Nena anotou na margem do jornal o número da última embarcação e releu a coluna de anúncios. Já era a terceira vez que vinha ao porto naquela semana. Em casa, a mãe esperava pela carta que nunca chegava. A última notícia era de maio, quando as águas ainda cobriam a estrada. Naquela manhã, o vento tinha virado. As ondas batiam nos degraus de pedra e espalhavam folhas no caminho dos passageiros. Um cachorro dormia à sombra do balcão da bilheteria. Nena deu dois passos para fora da fila e olhou o quadro de horários. A tinta escorria perto da palavra partida. Ninguém sabia a que horas a lancha chegaria. O peixeiro desfez o nó da lona e começou a guardar o gelo. A praça ficou vazia. Uma senhora abriu um guarda-chuva amarelo, atravessou a rua e entrou na padaria sem olhar para trás. Nena se acomodou no banco perto do armazém, de onde podia ver o relógio da torre. O relógio parou às quatro. Nena ainda estava no cais.",
+    "request": "Quem parou o relógio? Indique se faltar evidência."
+  },
+  {
+    "mode": "revise",
+    "scene": "Eu voltei para casa, eu realmente voltei para casa, ainda com a chave de cobre de Lia.",
+    "request": "Reduza a repetição sem perder a primeira pessoa nem a informação sobre a chave."
+  },
+  {
+    "mode": "suggest",
+    "scene": "A chuva entrou pela janela.",
+    "request": "Continue com uma única frase de até doze palavras, sem diálogo."
+  },
+  {
+    "mode": "continuity",
+    "scene": "O caderno dizia que Rui nasceu em 2004. Em 1998, Rui completou dez anos.",
+    "request": "Confira as datas de Rui e cite as duas passagens."
+  },
+  {
+    "mode": "continuity",
+    "scene": "Em janeiro Lia morava em Natal. Em março, mudou-se para Recife.",
+    "request": "As cidades formam uma contradição? Considere a passagem do tempo."
+  },
+  {
+    "mode": "continuity",
+    "scene": "A narradora é filha única. Uma proposta ainda não aprovada daria um irmão a ela.",
+    "request": "Diferencie hipótese de fato estabelecido."
+  },
+  {
+    "mode": "continuity",
+    "scene": "A única chave do cofre foi destruída para sempre no domingo. Na segunda, Lia abriu o cofre com aquela mesma chave intacta.",
+    "request": "Confira a continuidade da chave."
+  },
+  {
+    "mode": "continuity",
+    "scene": "Ninguém soube a hora da partida.",
+    "request": "O navio saiu antes das sete? Sinalize apenas contradições demonstráveis."
+  }
+]

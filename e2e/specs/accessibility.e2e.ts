@@ -358,6 +358,13 @@ describe('acessibilidade', () => {
     await $('nav[aria-label="Navegação principal"]').$('a*=Configurações').click();
     await expect($('h1')).toHaveText('Configurações');
     await auditBothThemes('Configurações');
+    await $('#ia').$('label=Ollama local').click();
+    await $('#ia').$('button=Listar modelos').waitForDisplayed();
+    await expect($('#ia input[type="password"]')).not.toExist();
+    await auditBothThemes('Configurações com Ollama local');
+    await $('#ia').$('label=Gemini direto').click();
+    await $('#ia input[type="password"]').waitForDisplayed();
+    await auditBothThemes('Configurações com Gemini direto');
   });
 
   it('nenhuma violação das regras WCAG 2.1 A e AA', () => {
