@@ -973,6 +973,7 @@ mod ai;
 mod backup;
 mod covers;
 mod publication;
+mod publication_epub;
 
 #[tokio::test]
 async fn planning_and_search_stay_in_the_requested_project() {

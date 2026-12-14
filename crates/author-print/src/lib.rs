@@ -8,7 +8,7 @@ mod pdf;
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
-pub use art::render;
+pub use art::{render, render_front};
 pub const MM: f32 = 72.0 / 25.4;
 
 #[derive(Debug, Error, PartialEq)]

@@ -8,7 +8,7 @@ use crate::domain::publication::{
 use serde_json::json;
 use std::fs;
 
-async fn setup() -> (Fixture, String, String, PublicationOptions) {
+pub(super) async fn setup() -> (Fixture, String, String, PublicationOptions) {
     let fixture = Fixture::new().await;
     let id = fixture.create("Publicação").await.id;
     let node = write_scene(&fixture.library, &id, "Capítulo", "— O mar está azul.").await;
@@ -28,7 +28,7 @@ async fn setup() -> (Fixture, String, String, PublicationOptions) {
     )
 }
 
-fn paragraph(text: &str) -> serde_json::Value {
+pub(super) fn paragraph(text: &str) -> serde_json::Value {
     json!({"type":"doc","content":[{"type":"paragraph","content":[{"type":"text","text":text}]}]})
 }
 
@@ -804,7 +804,7 @@ async fn proof_is_reused_and_changed_images_do_not_replace_the_destination() {
     fs::write(&path, b"anterior").unwrap();
     let calls = Cell::new(0);
     assert!(
-        !lib.export_pdf(&id, &opts, &proof, dest(), true, || {
+        !lib.export_proof(&id, &opts, &proof, dest(), true, || {
             calls.set(calls.get() + 1);
             calls.get() >= 3
         })
@@ -813,7 +813,7 @@ async fn proof_is_reused_and_changed_images_do_not_replace_the_destination() {
     );
     assert_eq!(fs::read(&path).unwrap(), b"anterior");
     assert!(
-        lib.export_pdf(&id, &opts, &proof, dest(), true, || false)
+        lib.export_proof(&id, &opts, &proof, dest(), true, || false)
             .await
             .unwrap()
     );
@@ -821,7 +821,7 @@ async fn proof_is_reused_and_changed_images_do_not_replace_the_destination() {
     fs::write(&path, b"preservado").unwrap();
     fs::write(&image, b"substituida").unwrap();
     assert!(
-        lib.export_pdf(&id, &opts, &proof, dest(), true, || false)
+        lib.export_proof(&id, &opts, &proof, dest(), true, || false)
             .await
             .is_err()
     );
@@ -876,7 +876,7 @@ async fn long_paragraph_fills_each_page_and_missing_glyph_blocks_only_pdf() {
         .unwrap();
     let path = f.dir.path().join("romance.pdf");
     assert!(
-        lib.export_pdf(
+        lib.export_proof(
             &id,
             &opts,
             &proof,

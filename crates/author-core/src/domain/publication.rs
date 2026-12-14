@@ -12,6 +12,9 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::collections::HashSet;
 
+mod epub;
+pub use epub::{EpubOptions, EpubPreview, EpubSection};
+
 pub use author_print::{CoverCrop, CoverLabel, CoverPanel, CoverSpec, PrintMeasures};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, Serialize)]
@@ -355,7 +358,7 @@ pub struct PublicationOptions {
     pub closing: Option<Vec<EditorialElement>>,
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 #[cfg_attr(feature = "ts-export", derive(ts_rs::TS))]
 pub struct PublicationSection {
@@ -426,12 +429,7 @@ impl Edition {
         let mut chapter_number = 0_u32;
 
         for section in &self.sections {
-            let mut item = PublicationSection {
-                id: section.item.id.clone(),
-                kind: section.item.kind,
-                title: section.item.title.clone(),
-                empty: section.item.empty,
-            };
+            let mut item = section.item.clone();
             match item.kind {
                 NodeKind::Part => {
                     chapter = None;

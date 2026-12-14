@@ -10,6 +10,7 @@ publish.workspace = true
 ts-export = ["dep:ts-rs"]
 
 [dependencies]
+ab_glyph_rasterizer = "0.1.8"
 flate2 = "1"
 image = { version = "0.25", default-features = false, features = ["jpeg", "png", "webp"] }
 pdf-writer = "0.14"

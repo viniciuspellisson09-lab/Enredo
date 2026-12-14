@@ -42,6 +42,7 @@
     "allow-publication-edition-save",
     "allow-publication-preview",
     "allow-publication-pdf",
+    "allow-publication-epub",
     "allow-publication-export",
     "allow-publication-cancel",
     "allow-publication-reveal",

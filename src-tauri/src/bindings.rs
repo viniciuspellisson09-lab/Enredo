@@ -46,11 +46,12 @@ use author_core::domain::project_search::{
 };
 use author_core::domain::publication::{
     ChapterBreak, ChapterRange, ChapterStyle, CoverCrop, CoverLabel, CoverPanel, CoverSpec,
-    EditorialElement, EditorialElementKind, EditorialTexts, PageMargins, PageNumberStart,
-    PageNumbering, PageSide, PageSizePreset, PdfOutput, PrintBlock, PrintMeasures, PrintPage,
-    PrintPreview, PrintRun, PrintSectionKind, PublicationEdition, PublicationEditionInput,
-    PublicationFont, PublicationLayout, PublicationOptions, PublicationPreview, PublicationSection,
-    PublicationTemplate, RunningFooter, RunningHeader, TextAlignment, TocEntry,
+    EditorialElement, EditorialElementKind, EditorialTexts, EpubOptions, EpubPreview, EpubSection,
+    PageMargins, PageNumberStart, PageNumbering, PageSide, PageSizePreset, PdfOutput, PrintBlock,
+    PrintMeasures, PrintPage, PrintPreview, PrintRun, PrintSectionKind, PublicationEdition,
+    PublicationEditionInput, PublicationFont, PublicationLayout, PublicationOptions,
+    PublicationPreview, PublicationSection, PublicationTemplate, RunningFooter, RunningHeader,
+    TextAlignment, TocEntry,
 };
 use author_core::domain::relationship::{
     AnchorKind, EntityRelationship, NewRelationship, NewRelationshipType, PointDetails,
@@ -147,6 +148,9 @@ fn generate() -> String {
         CoverPanel::decl(&config),
         PrintMeasures::decl(&config),
         CoverSpec::decl(&config),
+        EpubOptions::decl(&config),
+        EpubSection::decl(&config),
+        EpubPreview::decl(&config),
         PdfOutput::decl(&config),
         PublicationOptions::decl(&config),
         PublicationSection::decl(&config),

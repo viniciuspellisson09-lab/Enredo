@@ -13,6 +13,7 @@ import {
 import { PublicationCoverDraft } from '@/modules/manuscript/PublicationCoverDraft';
 import { PublicationCoverPanel } from '@/modules/manuscript/PublicationCoverPanel';
 import { initialCover, trimSize } from '@/modules/manuscript/publication-cover';
+import { PublicationEpubPreview } from '@/modules/manuscript/PublicationEpubPreview';
 import { PublicationPdfProof } from '@/modules/manuscript/PublicationPdfProof';
 import { PublicationLayoutPanel } from '@/modules/manuscript/PublicationLayoutPanel';
 import { PublicationPrintPreview } from '@/modules/manuscript/PublicationPrintPreview';
@@ -26,6 +27,7 @@ import {
   type EditorialElementKind,
   type PublicationEditionInput,
   type PublicationOptions,
+  type EpubPreview,
   type PdfOutput,
   type PublicationPreview,
   type PublicationTemplate,
@@ -65,7 +67,9 @@ export function PublicationDialog(props: Props) {
 
 type Stage = 'generateBusy' | 'choosing' | 'writing' | 'savingEdition';
 type Tab = 'contents' | 'edition' | 'layout' | 'cover';
-type Format = 'txt' | PdfOutput;
+type Format = 'txt' | 'epub' | PdfOutput;
+type Review = PublicationPreview | EpubPreview;
+const languages = ['pt-BR', 'pt-PT', 'en', 'es', 'fr', 'it', 'de'] as const;
 
 function disableAll(list: EditorialElement[]): EditorialElement[] {
   return list.map((item) => ({ ...item, enabled: false }));
@@ -94,12 +98,20 @@ function PublicationWorkspace({ projectId, outline }: Props) {
   const [partialOpening, setPartialOpening] = useState<EditorialElement[] | null>(null);
   const [partialClosing, setPartialClosing] = useState<EditorialElement[] | null>(null);
   const [focusElement, setFocusElement] = useState<EditorialElementKind | null>(null);
-  const [review, setReview] = useState<PublicationPreview | null>(null);
+  const [review, setReview] = useState<Review | null>(null);
+  const [language, setLanguage] = useState('pt-BR');
+  const [includeFront, setIncludeFront] = useState(false);
+  const [description, setDescription] = useState('');
+  const [epubId, setEpubId] = useState<string | null>(null);
   const [format, setFormat] = useState<Format>('txt');
   const [pages, setPages] = useState(0);
   const [pdf, setPdf] = useState<{ id: string; data: ArrayBuffer } | null>(null);
   const [ready, setReady] = useState(false);
   const [low, setLow] = useState(false);
+  const isEpub = format === 'epub';
+  const missingAlt = isEpub && includeFront && !!edition.cover?.front.crop && !description.trim();
+  const proofId = epubId ?? pdf?.id;
+  const proofReady = format === 'txt' || (isEpub ? !!epubId : !!pdf && ready);
   const isCover = format === 'front' || format === 'spread';
   const [pageIndex, setPageIndex] = useState(1);
   const [stage, setStage] = useState<Stage | null>(null);
@@ -118,6 +130,7 @@ function PublicationWorkspace({ projectId, outline }: Props) {
       .then((savedEdition) => {
         if (!active) return;
         setEdition(toEditionInput(savedEdition));
+        setIncludeFront(!!savedEdition.cover);
         setLoaded(true);
       })
       .catch((reason: unknown) => {
@@ -139,9 +152,9 @@ function PublicationWorkspace({ projectId, outline }: Props) {
 
   useEffect(
     () => () => {
-      if (pdf) void commands.publicationCancel(pdf.id).catch(() => undefined);
+      if (proofId) void commands.publicationCancel(proofId).catch(() => undefined);
     },
-    [pdf],
+    [proofId],
   );
 
   function selectFormat(next: Format) {
@@ -151,11 +164,19 @@ function PublicationWorkspace({ projectId, outline }: Props) {
       setTab('cover');
       if (!edition.cover)
         updateEdition((prev) => ({ ...prev, cover: initialCover(outline.book.title, prev) }));
-    } else if (tab === 'cover') setTab('contents');
+    } else if (tab === 'cover' || next === 'epub') setTab('contents');
+  }
+
+  function toggleFront(enabled: boolean) {
+    setIncludeFront(enabled);
+    if (enabled && !edition.cover)
+      updateEdition((prev) => ({ ...prev, cover: initialCover(outline.book.title, prev) }));
+    clearReview();
   }
 
   function clearReview() {
     setPdf(null);
+    setEpubId(null);
     setReady(false);
     setLow(false);
     setReview(null);
@@ -204,6 +225,7 @@ function PublicationWorkspace({ projectId, outline }: Props) {
 
   function selectWholeBook() {
     setRange(null);
+    setIncludeFront(!!edition.cover);
     setPartialOpening(null);
     setPartialClosing(null);
     clearReview();
@@ -211,6 +233,7 @@ function PublicationWorkspace({ projectId, outline }: Props) {
 
   function selectRange(next: ChapterRange) {
     if (!range) {
+      setIncludeFront(false);
       setPartialOpening(disableAll(edition.opening));
       setPartialClosing(disableAll(edition.closing));
     }
@@ -252,7 +275,11 @@ function PublicationWorkspace({ projectId, outline }: Props) {
     }
   }
 
-  async function run(preview: PublicationPreview | null) {
+  async function run(preview: Review | null) {
+    if (missingAlt) {
+      setTab('cover');
+      return;
+    }
     if (request.current) return;
     const id = crypto.randomUUID();
     request.current = id;
@@ -277,6 +304,25 @@ function PublicationWorkspace({ projectId, outline }: Props) {
       }
       const options = currentOptions();
       if (!preview) {
+        if (isEpub) {
+          const result = await commands.publicationEpub(
+            projectId,
+            options,
+            {
+              language,
+              coverDescription: includeFront ? description.trim() : null,
+            },
+            id,
+          );
+          if (request.current !== id) {
+            void commands.publicationCancel(id).catch(() => undefined);
+            return;
+          }
+          setReview(result);
+          if (result.canExport) setEpubId(id);
+          else setTab('contents');
+          return;
+        }
         const result = await commands.publicationPreview(projectId, options);
         if (request.current === id) {
           setReview(result);
@@ -314,7 +360,7 @@ function PublicationWorkspace({ projectId, outline }: Props) {
         }
         return;
       }
-      if (format !== 'txt' && (!pdf || !ready)) return;
+      if (!proofReady) return;
       const file = await commands.publicationExport(
         projectId,
         options,
@@ -323,7 +369,7 @@ function PublicationWorkspace({ projectId, outline }: Props) {
         () => {
           if (request.current === id) setStage('writing');
         },
-        ...(pdf ? [pdf.id] : []),
+        ...(proofId ? [proofId] : []),
       );
       if (request.current !== id) return;
       setMessage(file ? t('publication.saved', { file }) : t('publication.cancelled'));
@@ -393,7 +439,7 @@ function PublicationWorkspace({ projectId, outline }: Props) {
         <div className="flex max-h-[clamp(18rem,56vh,40rem)] min-w-0 flex-col gap-3 overflow-y-auto pr-1">
           <Field
             label={t('publication.pdf.format')}
-            hint={range ? t('publication.pdf.partial') : ''}
+            hint={range && !isEpub ? t('publication.pdf.partial') : ''}
           >
             {(control) => (
               <Select
@@ -404,7 +450,7 @@ function PublicationWorkspace({ projectId, outline }: Props) {
                   selectFormat(e.target.value as Format);
                 }}
               >
-                {(['txt', 'interior', 'front', 'spread'] as const).map((key) => (
+                {(['txt', 'epub', 'interior', 'front', 'spread'] as const).map((key) => (
                   <option key={key} value={key} disabled={key === 'spread' && !!range}>
                     {t(`publication.pdf.${key}`)}
                   </option>
@@ -415,29 +461,98 @@ function PublicationWorkspace({ projectId, outline }: Props) {
           <div
             role="tablist"
             aria-label={t('publication.title')}
-            className="grid grid-cols-[1fr_0.85fr_1.1fr_0.7fr] gap-1 rounded-md border border-border bg-muted/40 p-1"
+            className={`grid gap-1 rounded-md border border-border bg-muted/40 p-1 ${isEpub ? 'grid-cols-3' : 'grid-cols-[1fr_0.85fr_1.1fr_0.7fr]'}`}
           >
-            {(['contents', 'edition', 'layout', 'cover'] as const).map((item) => (
-              <button
-                key={item}
-                type="button"
-                role="tab"
-                disabled={busy}
-                aria-selected={tab === item}
-                onClick={() => {
-                  if (item === 'cover' && !isCover) selectFormat('front');
-                  else setTab(item);
-                }}
-                className={
-                  tab === item
-                    ? 'rounded bg-background px-0.5 py-1.5 text-xs font-medium text-foreground shadow-xs'
-                    : 'rounded px-0.5 py-1.5 text-xs text-muted-foreground hover:text-foreground'
-                }
-              >
-                {t(`publication.tabs.${item}`)}
-              </button>
-            ))}
+            {(['contents', 'edition', 'layout', 'cover'] as const)
+              .filter((item) => !isEpub || item !== 'layout')
+              .map((item) => (
+                <button
+                  key={item}
+                  type="button"
+                  role="tab"
+                  disabled={busy}
+                  aria-selected={tab === item}
+                  onClick={() => {
+                    if (item === 'cover' && !isCover && !isEpub) selectFormat('front');
+                    else setTab(item);
+                  }}
+                  className={
+                    tab === item
+                      ? 'rounded bg-background px-0.5 py-1.5 text-xs font-medium text-foreground shadow-xs'
+                      : 'rounded px-0.5 py-1.5 text-xs text-muted-foreground hover:text-foreground'
+                  }
+                >
+                  {t(`publication.tabs.${item}`)}
+                </button>
+              ))}
           </div>
+
+          {isEpub && tab === 'contents' ? (
+            <Field label={t('publication.epub.language')} hint={t('publication.epub.languageHint')}>
+              {(control) => (
+                <Select
+                  {...control}
+                  disabled={busy}
+                  value={language}
+                  onChange={(event) => {
+                    setLanguage(event.target.value);
+                    clearReview();
+                  }}
+                >
+                  {languages.map((key) => (
+                    <option key={key} value={key}>
+                      {t(`publication.epub.languages.${key}`)}
+                    </option>
+                  ))}
+                </Select>
+              )}
+            </Field>
+          ) : null}
+          {isEpub && (tab === 'cover' || tab === 'contents') ? (
+            <fieldset disabled={busy} className="flex min-w-0 flex-col gap-2 text-sm">
+              <label className="flex items-center gap-2">
+                <input
+                  type="checkbox"
+                  className="accent-primary"
+                  checked={includeFront}
+                  onChange={(e) => {
+                    toggleFront(e.target.checked);
+                  }}
+                />
+                {t('publication.epub.includeCover')}
+              </label>
+              {includeFront && tab === 'cover' ? (
+                <Field
+                  label={t('publication.epub.description')}
+                  hint={t('publication.epub.altHint')}
+                  error={missingAlt ? t('publication.epub.required') : undefined}
+                >
+                  {(control) => (
+                    <Textarea
+                      {...control}
+                      maxLength={1000}
+                      className="min-h-16"
+                      value={description}
+                      onChange={(e) => {
+                        setDescription(e.target.value);
+                        clearReview();
+                      }}
+                    />
+                  )}
+                </Field>
+              ) : includeFront ? (
+                <button
+                  type="button"
+                  className="text-left text-xs underline underline-offset-4"
+                  onClick={() => {
+                    setTab('cover');
+                  }}
+                >
+                  {missingAlt ? t('publication.epub.required') : t('publication.epub.edit')}
+                </button>
+              ) : null}
+            </fieldset>
+          ) : null}
 
           {tab === 'contents' ? (
             <>
@@ -555,6 +670,8 @@ function PublicationWorkspace({ projectId, outline }: Props) {
               }}
               onSave={() => void saveEditionOnly()}
             />
+          ) : tab === 'cover' && isEpub && !includeFront ? (
+            <p className="text-sm text-muted-foreground">{t('publication.epub.noCover')}</p>
           ) : tab === 'cover' && edition.cover ? (
             <>
               <PublicationCoverPanel
@@ -563,7 +680,10 @@ function PublicationWorkspace({ projectId, outline }: Props) {
                 pages={pages}
                 busy={busy}
                 spread={format === 'spread'}
+                digital={isEpub}
                 onChange={(cover) => {
+                  if (cover.front.crop?.assetId !== edition.cover?.front.crop?.assetId)
+                    setDescription('');
                   updateEdition((prev) => ({ ...prev, cover }));
                 }}
               />
@@ -589,8 +709,14 @@ function PublicationWorkspace({ projectId, outline }: Props) {
           )}
         </div>
         {format === 'txt' ? (
-          <Proof review={review} pageIndex={pageIndex} onPageIndexChange={setPageIndex} />
-        ) : pdf && review ? (
+          <Proof
+            review={review && 'print' in review ? review : null}
+            pageIndex={pageIndex}
+            onPageIndexChange={setPageIndex}
+          />
+        ) : review && 'spine' in review && review.canExport ? (
+          <PublicationEpubPreview key={epubId} book={review} />
+        ) : pdf && review && 'print' in review ? (
           <PublicationPdfProof
             key={pdf.id}
             data={pdf.data}
@@ -609,7 +735,9 @@ function PublicationWorkspace({ projectId, outline }: Props) {
                 : review.text
             }
           />
-        ) : isCover && edition.cover && review?.canExport !== false ? (
+        ) : (isCover || (isEpub && tab === 'cover' && includeFront)) &&
+          edition.cover &&
+          review?.canExport !== false ? (
           <PublicationCoverDraft
             projectId={projectId}
             cover={edition.cover}
@@ -620,7 +748,11 @@ function PublicationWorkspace({ projectId, outline }: Props) {
           <div className="flex h-[clamp(20rem,56vh,40rem)] flex-col items-center justify-center gap-4 rounded-md border border-border p-6 text-center text-muted-foreground">
             <BookOpen aria-hidden="true" className="size-8" strokeWidth={1.5} />
             <p className="max-w-xs" role="status">
-              {review && !review.canExport ? t('publication.blocked') : t('publication.pdf.prompt')}
+              {review && !review.canExport
+                ? t('publication.blocked')
+                : isEpub
+                  ? t('publication.epub.prompt')
+                  : t('publication.pdf.prompt')}
             </p>
           </div>
         )}
@@ -655,18 +787,24 @@ function PublicationWorkspace({ projectId, outline }: Props) {
         ) : (
           <>
             <Button
-              disabled={busy}
+              disabled={busy || (missingAlt && tab === 'cover')}
               variant={review ? 'outline' : 'default'}
               onClick={() => void run(null)}
             >
               {review ? t('publication.refresh') : t('publication.generate')}
             </Button>
             <Button
-              disabled={busy || !review?.canExport || (format !== 'txt' && (!pdf || !ready))}
+              disabled={busy || !review?.canExport || !proofReady}
               onClick={() => void run(review)}
             >
               <FileDown aria-hidden="true" />
-              {t(format === 'txt' ? 'publication.export' : 'publication.pdf.export')}
+              {t(
+                format === 'txt'
+                  ? 'publication.export'
+                  : isEpub
+                    ? 'publication.epub.export'
+                    : 'publication.pdf.export',
+              )}
             </Button>
           </>
         )}
@@ -844,7 +982,7 @@ function Contents({
   onEditElement,
   onSelectPage,
 }: Props & {
-  review: PublicationPreview;
+  review: Review;
   onEditElement: (kind: EditorialElementKind) => void;
   onSelectPage: (pageIndex: number) => void;
 }) {
@@ -896,7 +1034,7 @@ function Contents({
           {!review.canExport ? <p role="alert">{t('publication.blocked')}</p> : null}
         </div>
       ) : null}
-      {review.toc.length ? (
+      {'toc' in review && review.toc.length ? (
         <details>
           <summary className="cursor-pointer font-medium">
             {t('publication.toc')} ({review.toc.length})

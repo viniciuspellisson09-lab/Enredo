@@ -185,6 +185,12 @@ export type PrintMeasures = { bleed: number, spine: number, confirmedPages: numb
 
 export type CoverSpec = { width: number, height: number, front: CoverPanel, back: CoverPanel | null, measures: PrintMeasures | null, };
 
+export type EpubOptions = { language: string, coverDescription: string | null, };
+
+export type EpubSection = { file: string, title: string, level: number, body: string, };
+
+export type EpubPreview = { reviewId: string, sections: Array<PublicationSection>, emptyElements: Array<EditorialElementKind>, omittedChapters: number, words: number, canExport: boolean, language: string, spine: Array<EpubSection>, coverPng: string | null, };
+
 export type PdfOutput = "interior" | "front" | "spread";
 
 export type PublicationOptions = { bookId: string, chapters: ChapterRange | null, sceneTitles: boolean, opening: Array<EditorialElement> | null, closing: Array<EditorialElement> | null, };

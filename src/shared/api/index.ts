@@ -113,6 +113,8 @@ export type {
   CoverPanel,
   PrintMeasures,
   CoverSpec,
+  EpubOptions,
+  EpubPreview,
   PdfOutput,
   PublicationOptions,
   PublicationSection,

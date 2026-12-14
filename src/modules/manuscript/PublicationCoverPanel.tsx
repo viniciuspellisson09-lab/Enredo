@@ -13,11 +13,20 @@ interface Props {
   cover: CoverSpec;
   busy: boolean;
   spread: boolean;
+  digital?: boolean;
   pages: number;
   onChange: (next: CoverSpec) => void;
 }
 
-export function PublicationCoverPanel({ projectId, cover, busy, spread, pages, onChange }: Props) {
+export function PublicationCoverPanel({
+  projectId,
+  cover,
+  busy,
+  spread,
+  digital,
+  pages,
+  onChange,
+}: Props) {
   const { t } = useTranslation();
   const { data, error } = useAssets(projectId);
   const images =
@@ -41,7 +50,9 @@ export function PublicationCoverPanel({ projectId, cover, busy, spread, pages, o
   return (
     <fieldset disabled={busy} className="flex min-w-0 flex-col gap-3 text-sm">
       <p className="text-muted-foreground">
-        {t('publication.pdf.trim', { width: cover.width, height: cover.height })}
+        {digital
+          ? t('publication.epub.frontHint')
+          : t('publication.pdf.trim', { width: cover.width, height: cover.height })}
       </p>
       {spread ? (
         <div className="flex flex-col gap-2.5 border-b border-border pb-3">

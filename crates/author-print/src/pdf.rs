@@ -11,7 +11,7 @@ use ttf_parser::Face;
 use unicode_segmentation::UnicodeSegmentation;
 
 pub(crate) struct Font {
-    face: Face<'static>,
+    pub(crate) face: Face<'static>,
     bytes: &'static [u8],
     used: BTreeMap<u16, char>,
     id: Ref,

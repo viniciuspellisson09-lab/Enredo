@@ -12,7 +12,7 @@ use crate::domain::publication::{
 use crate::domain::timestamp::now_iso_utc;
 use crate::error::{CoreError, CoreResult};
 use crate::infrastructure::{manuscript_store as store, publication_store};
-pub use print::PdfProof;
+pub use print::PublicationProof;
 use sha2::{Digest, Sha256};
 use sqlx::SqliteConnection;
 use std::collections::HashMap;
@@ -240,6 +240,9 @@ impl PublicationTarget {
     }
     pub fn selected_pdf(path: &Path) -> CoreResult<Self> {
         Self::with_extension(path, "pdf")
+    }
+    pub fn selected_epub(path: &Path) -> CoreResult<Self> {
+        Self::with_extension(path, "epub")
     }
     fn with_extension(path: &Path, extension: &str) -> CoreResult<Self> {
         let invalid = CoreError::PublicationDestination;

@@ -11,6 +11,7 @@ publish.workspace = true
 ts-export = ["dep:ts-rs", "author-print/ts-export"]
 
 [dependencies]
+base64 = "0.22"
 author-print = { path = "../author-print" }
 tempfile = "3"
 reqwest = { version = "0.13", default-features = false, features = ["json", "stream", "native-tls-no-alpn"] }

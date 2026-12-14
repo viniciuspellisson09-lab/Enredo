@@ -849,7 +849,7 @@ async fn publication_preserves_a_book_of_100000_words() {
     let target = PublicationTarget::selected_pdf(&dest).unwrap();
     let start = std::time::Instant::now();
     assert!(
-        lib.export_pdf(&id, &options, &pdf, target, false, || false)
+        lib.export_proof(&id, &options, &pdf, target, false, || false)
             .await
             .unwrap()
     );
@@ -859,6 +859,36 @@ async fn publication_preserves_a_book_of_100000_words() {
         "MEDIÇÃO | PDF de 100.000 palavras | {} páginas | composição {elapsed:?} | gravação {write:?} | {} bytes",
         proof.print.total_pages,
         pdf.bytes().len()
+    );
+    let start = std::time::Instant::now();
+    let (digital, epub) = lib
+        .prepare_epub(
+            &id,
+            &options,
+            author_core::domain::publication::EpubOptions {
+                language: "pt-BR".into(),
+                cover_description: None,
+            },
+        )
+        .await
+        .unwrap();
+    let epub = epub.unwrap();
+    let elapsed = start.elapsed();
+    assert_eq!(digital.words, 100_000);
+    assert_eq!(digital.spine.len(), 51);
+    let dest = data.path().join("Litoral.epub");
+    let target = PublicationTarget::selected_epub(&dest).unwrap();
+    let start = std::time::Instant::now();
+    assert!(
+        lib.export_proof(&id, &options, &epub, target, false, || false)
+            .await
+            .unwrap()
+    );
+    let write = start.elapsed();
+    assert!(std::fs::read(dest).unwrap() == epub.bytes());
+    println!(
+        "MEDIÇÃO | EPUB de 100.000 palavras | composição {elapsed:?} | gravação {write:?} | {} bytes",
+        epub.bytes().len()
     );
     core.close().await;
 }

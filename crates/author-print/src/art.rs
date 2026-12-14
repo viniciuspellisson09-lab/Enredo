@@ -87,21 +87,23 @@ fn crop(data: &[u8], opt: &CoverCrop, bg: Color, w: f32, h: f32) -> Result<Photo
         }
     }
     Ok(Photo {
-        data: compress(&pixels)?,
+        data: pixels,
         width,
         height,
         warn: scale * 25.4 < 300.,
     })
 }
 
+mod ebook;
+pub use ebook::render_front;
+
+// Uma composição para os dois formatos, com coordenadas a partir do topo.
 fn labels(
-    stream: &mut Content,
     fonts: &mut [Font; 2],
     panel: &CoverPanel,
-    left: f32,
     w: f32,
     h: f32,
-    bleed: f32,
+    mut draw: impl FnMut(&mut Font, &str, f32, f32, f32) -> Result<()>,
 ) -> Result<()> {
     if panel.labels.len() > 4 {
         return Err(PrintError::Limit);
@@ -109,7 +111,7 @@ fn labels(
     let safe = 8.0 * MM;
     let width = w * MM - 2. * safe;
     let height = h * MM - 2. * safe;
-    ink(stream, color(&panel.ink)?);
+
     let mut occupied: Vec<(f32, f32)> = Vec::new();
     for label in &panel.labels {
         let size = label.points;
@@ -136,12 +138,12 @@ fn labels(
             } else {
                 0.
             };
-            font.draw(
-                stream,
+            draw(
+                font,
                 text,
                 size,
-                left * MM + safe + offset,
-                (h + bleed) * MM - safe - top - size * (0.93 + i as f32 * 1.22),
+                safe + offset,
+                safe + top + size * (0.93 + i as f32 * 1.22),
             )?;
         }
     }
@@ -180,7 +182,8 @@ pub fn render(
             let photo = crop(&bytes, opt, bg, width, size.height)?;
             warn |= photo.warn;
             let id = ids.bump();
-            let mut object = pdf.image_xobject(id, &photo.data);
+            let compressed = compress(&photo.data)?;
+            let mut object = pdf.image_xobject(id, &compressed);
             object
                 .width(photo.width as i32)
                 .height(photo.height as i32)
@@ -199,14 +202,21 @@ pub fn render(
                 .rect(left * MM, 0., width * MM, size.height * MM)
                 .fill_nonzero();
         }
+        ink(&mut stream, color(&panel.ink)?);
         labels(
-            &mut stream,
             &mut fonts,
             panel,
-            trim,
             spec.width,
             spec.height,
-            bleed,
+            |font, text, size, x, y| {
+                font.draw(
+                    &mut stream,
+                    text,
+                    size,
+                    trim * MM + x,
+                    (spec.height + bleed) * MM - y,
+                )
+            },
         )?;
     }
     pdf.catalog(root).pages(tree);

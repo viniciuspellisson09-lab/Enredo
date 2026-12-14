@@ -2,8 +2,8 @@
 use super::backup::{dialog_for, pick};
 use crate::error::{CommandError, CommandResult};
 use crate::state::AppState;
-use author_core::application::library::{PdfProof, PublicationTarget};
-use author_core::domain::publication::PdfOutput;
+use author_core::application::library::{PublicationProof, PublicationTarget};
+use author_core::domain::publication::{EpubOptions, EpubPreview, PdfOutput};
 use author_core::domain::publication::{
     PublicationEdition, PublicationEditionInput, PublicationOptions, PublicationPreview,
 };
@@ -18,7 +18,7 @@ use tokio_util::sync::CancellationToken;
 pub struct PublicationSession {
     active: Mutex<Option<(String, CancellationToken)>>,
     last: Mutex<Option<(String, PathBuf)>>,
-    pdf: Mutex<Option<(String, Arc<PdfProof>)>>,
+    proof: Mutex<Option<(String, Arc<PublicationProof>)>>,
 }
 
 impl PublicationSession {
@@ -29,10 +29,10 @@ impl PublicationSession {
         {
             token.cancel();
         }
-        if let Ok(mut pdf) = self.pdf.lock()
-            && request.is_none_or(|id| pdf.as_ref().is_some_and(|(key, _)| key == id))
+        if let Ok(mut proof) = self.proof.lock()
+            && request.is_none_or(|id| proof.as_ref().is_some_and(|(key, _)| key == id))
         {
-            *pdf = None;
+            *proof = None;
         }
         if request.is_none()
             && let Ok(mut last) = self.last.lock()
@@ -136,7 +136,7 @@ pub async fn publication_pdf(
         .prepare_pdf(&project_id, &options, &review_id, output)
         .await
         .map_err(failure)?;
-    let mut slot = state.publication.pdf.lock().map_err(|_| internal())?;
+    let mut slot = state.publication.proof.lock().map_err(|_| internal())?;
     if operation.token.is_cancelled() {
         return Err(failure(author_core::CoreError::PublicationChanged));
     }
@@ -146,6 +146,29 @@ pub async fn publication_pdf(
         .map_err(|_| internal())?;
     *slot = Some((request_id, Arc::new(proof)));
     Ok(tauri::ipc::Response::new(bytes))
+}
+
+#[tauri::command]
+pub async fn publication_epub(
+    state: State<'_, AppState>,
+    project_id: String,
+    options: PublicationOptions,
+    epub: EpubOptions,
+    request_id: String,
+) -> CommandResult<EpubPreview> {
+    let operation = state.publication.begin(request_id.clone())?;
+    let (preview, proof) = state
+        .core()?
+        .library()
+        .prepare_epub(&project_id, &options, epub)
+        .await
+        .map_err(failure)?;
+    let mut slot = state.publication.proof.lock().map_err(|_| internal())?;
+    if operation.token.is_cancelled() {
+        return Err(failure(author_core::CoreError::PublicationChanged));
+    }
+    *slot = proof.map(|p| (request_id, Arc::new(p)));
+    Ok(preview)
 }
 
 // O Tauri injeta AppHandle e State além dos parâmetros do contrato IPC.
@@ -159,12 +182,12 @@ pub async fn publication_export(
     review_id: String,
     request_id: String,
     on_writing: Channel<()>,
-    pdf_id: Option<String>,
+    proof_id: Option<String>,
 ) -> CommandResult<Option<String>> {
     let operation = state.publication.begin(request_id.clone())?;
     let library = state.core()?.library();
-    let proof = if let Some(id) = pdf_id {
-        let guard = state.publication.pdf.lock().map_err(|_| internal())?;
+    let proof = if let Some(id) = proof_id {
+        let guard = state.publication.proof.lock().map_err(|_| internal())?;
         Some(
             guard
                 .as_ref()
@@ -175,18 +198,20 @@ pub async fn publication_export(
     } else {
         None
     };
-    let extension = if proof.is_some() { "pdf" } else { "txt" };
-    let dialog = if proof.is_some() {
-        dialog_for(&app)
-            .set_title("Exportar a prova em PDF")
-            .set_file_name("Publicação.pdf")
-            .add_filter("PDF", &["pdf"])
-    } else {
-        dialog_for(&app)
-            .set_title("Exportar manuscrito em TXT")
-            .set_file_name("Manuscrito.txt")
-            .add_filter("Texto UTF-8", &["txt"])
+    let extension = proof.as_ref().map_or("txt", |p| p.extension());
+    let (title, name, filter) = match extension {
+        "pdf" => ("Exportar a prova em PDF", "Publicação.pdf", "PDF"),
+        "epub" => ("Exportar livro em EPUB", "Livro.epub", "EPUB"),
+        _ => (
+            "Exportar manuscrito em TXT",
+            "Manuscrito.txt",
+            "Texto UTF-8",
+        ),
     };
+    let dialog = dialog_for(&app)
+        .set_title(title)
+        .set_file_name(name)
+        .add_filter(filter, &[extension]);
     let Some(mut path) = pick(move || dialog.blocking_save_file()).await? else {
         return Ok(None);
     };
@@ -196,10 +221,10 @@ pub async fn publication_export(
     if path.extension().is_none() {
         path.set_extension(extension);
     }
-    let target = if proof.is_some() {
-        PublicationTarget::selected_pdf(&path)
-    } else {
-        PublicationTarget::selected(&path)
+    let target = match extension {
+        "pdf" => PublicationTarget::selected_pdf(&path),
+        "epub" => PublicationTarget::selected_epub(&path),
+        _ => PublicationTarget::selected(&path),
     }
     .map_err(failure)?;
     let file = path
@@ -230,9 +255,9 @@ pub async fn publication_export(
         return Ok(None);
     }
     let cancelled = || operation.token.is_cancelled();
-    let written = if let Some(pdf) = proof {
+    let written = if let Some(proof) = proof {
         library
-            .export_pdf(&project_id, &options, &pdf, target, overwrite, cancelled)
+            .export_proof(&project_id, &options, &proof, target, overwrite, cancelled)
             .await
     } else {
         library

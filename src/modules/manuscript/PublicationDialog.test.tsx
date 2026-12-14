@@ -373,3 +373,113 @@ describe('Publicar PDF', () => {
     expect(publish).not.toHaveBeenCalled();
   });
 });
+
+describe('Publicar EPUB', () => {
+  it('usa a leitura digital sem preparar o PDF, navega e exporta a mesma prova', async () => {
+    const { user, dialog, generate, publish, preview } = await start();
+    const cancel = vi.spyOn(commands, 'publicationCancel').mockResolvedValue(null);
+    const prepare = vi.spyOn(commands, 'publicationEpub').mockResolvedValue({
+      ...review,
+      language: 'pt-PT',
+      coverPng: null,
+      spine: [
+        {
+          file: 'nav.xhtml',
+          title: 'Sumário',
+          level: 0,
+          body: '<nav epub:type="toc"><h1>Sumário</h1><ol><li><a href="s1.xhtml">O sótão</a></li></ol></nav>',
+        },
+        {
+          file: 's1.xhtml',
+          title: 'O sótão',
+          level: 0,
+          body: '<h1>O sótão</h1><p>— Um <strong>gato</strong> &amp; um cão.</p>',
+        },
+      ],
+    });
+    await user.selectOptions(dialog.getByLabelText('Arquivo para exportar'), 'epub');
+    const save = dialog.getByRole('button', { name: 'Exportar EPUB' });
+    expect(save).toBeDisabled();
+    expect(dialog.queryByRole('tab', { name: 'Aparência' })).not.toBeInTheDocument();
+    await user.selectOptions(dialog.getByLabelText('Idioma do livro'), 'pt-PT');
+    await generate();
+    const id = prepare.mock.calls[0]?.[3];
+    expect(prepare).toHaveBeenCalledWith(
+      project.id,
+      options,
+      { language: 'pt-PT', coverDescription: null },
+      expect.any(String),
+    );
+    expect(preview).not.toHaveBeenCalled();
+    const reader = await dialog.findByLabelText('Prévia do EPUB');
+    expect(reader).toHaveAttribute('lang', 'pt-PT');
+    await user.click(within(reader).getByRole('button', { name: 'O sótão' }));
+    expect(reader).toHaveTextContent('— Um gato & um cão.');
+    expect(reader).toHaveFocus();
+    expect(within(reader).getByText('gato').tagName).toBe('STRONG');
+    await user.keyboard('{ArrowLeft}');
+    expect(reader).toHaveTextContent('Sumário');
+    await user.keyboard('{ArrowRight}');
+    await user.selectOptions(dialog.getByLabelText('Largura da leitura'), '55');
+    await user.selectOptions(dialog.getByLabelText('Tamanho do texto na prévia'), '200');
+    expect(reader.firstElementChild).toHaveStyle({ width: '55%' });
+    expect(reader.firstElementChild?.getAttribute('style')).toContain('font-size: 200%');
+    await user.click(save);
+    expect(publish).toHaveBeenCalledWith(
+      project.id,
+      options,
+      review.reviewId,
+      expect.any(String),
+      expect.any(Function),
+      id,
+    );
+    await user.selectOptions(dialog.getByLabelText('Idioma do livro'), 'en');
+    expect(cancel).toHaveBeenCalledWith(id);
+    expect(save).toBeDisabled();
+    expect(reader).not.toBeInTheDocument();
+  });
+
+  it('permite criar a frente, pede uma descrição para a imagem e a exclui do recorte por padrão', async () => {
+    const { user, dialog, generate } = await start();
+    vi.spyOn(commands, 'assetsList').mockResolvedValue([
+      {
+        id: 'arte',
+        name: 'Farol',
+        mime: 'image/png',
+        group: 'image',
+        extension: 'png',
+        byteSize: 500,
+        width: null,
+        height: null,
+        folderId: null,
+        tags: [],
+        source: '',
+        description: '',
+        createdAt: '',
+        updatedAt: '',
+      },
+    ]);
+    const prepare = vi.spyOn(commands, 'publicationEpub').mockResolvedValue({
+      ...review,
+      language: 'pt-BR',
+      coverPng: null,
+      spine: [{ file: 's0.xhtml', title: 'O sótão', level: 0, body: '<p>Um gato</p>' }],
+    });
+    await user.selectOptions(dialog.getByLabelText('Arquivo para exportar'), 'epub');
+    await user.click(dialog.getByRole('tab', { name: 'Capa' }));
+    await user.click(dialog.getByLabelText('Incluir a frente da capa'));
+    expect(dialog.getByLabelText('Arquivo para exportar')).toHaveValue('epub');
+    await user.selectOptions(await dialog.findByLabelText('Imagem do acervo'), 'arte');
+    expect(dialog.getByRole('button', { name: 'Gerar prévia' })).toBeDisabled();
+    expect(dialog.getByRole('alert')).toHaveTextContent('Descreva a imagem');
+    await user.type(dialog.getByLabelText('Descrição da imagem'), 'Um farol.');
+    await generate();
+    expect(prepare.mock.calls[0]?.[2].coverDescription).toBe('Um farol.');
+    await user.click(dialog.getByRole('tab', { name: 'Conteúdo' }));
+    await user.click(dialog.getByLabelText('Intervalo de capítulos'));
+    expect(dialog.getByLabelText('Incluir a frente da capa')).not.toBeChecked();
+    await generate();
+    expect(prepare.mock.calls[1]?.[2].coverDescription).toBeNull();
+    expect(prepare.mock.calls[1]?.[1].chapters).not.toBeNull();
+  });
+});

@@ -8,6 +8,11 @@ Mudanças visíveis de cada versão. O formato segue o
 
 ### Adicionado
 
+- Prévia 0.5.5 para Windows x64. A pena dourada passa a identificar o Enredo.
+  Em **Publicar**, o EPUB traz texto adaptável, sumário navegável, idioma e
+  frente da capa com texto alternativo. A prévia permite testar largura e
+  tamanho do texto, percorrer seções pelo teclado e exportar o livro ou um trecho.
+
 - Prévia 0.5.4 para Windows x64. **Publicar** ganhou PDFs de miolo, frente e capa
   aberta. A edição guarda recortes de imagens do acervo sem modificar os originais.
   A prova usa o arquivo gerado no computador e verifica alterações antes de salvar.

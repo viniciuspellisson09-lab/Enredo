@@ -271,3 +271,33 @@ uma prova. A aba de impressão do TXT e o rascunho interativo da capa são aprox
   instalado, impressão física, fidelidade tipográfica, leitura assistiva e uso de
   memória com livros grandes. Arquivos em RGB, com repertório de glifos limitado
   às fontes locais. Hifenização automática, PDF/X e conversão CMYK estão fora da 5.4.
+
+## EPUB local na etapa 5.5
+
+Em 14/12/2026, o Enredo passou a gerar EPUB 3 de texto adaptável. Cada parte,
+capítulo ou elemento editorial recebe XHTML próprio, com as cenas no capítulo.
+A ordem segue o mesmo recorte transacional do TXT e do PDF. O núcleo converte
+os blocos validados e escapa o texto em XML. Caracteres proibidos, tipos
+desconhecidos e listas com início acima de 2.147.483.647 interrompem a geração.
+O limite do corpo convertido e do pacote final é de 32 MiB cada. O controle de
+seções limita a sequência até o fim do manuscrito a 4.096 entradas.
+
+O pacote usa nomes sequenciais e identificador novo, sem caminhos do computador.
+A entrada inicial é `mimetype` sem compressão. O sumário XHTML obrigatório pode
+também participar da leitura na posição definida na edição. Um NCX de
+compatibilidade oferece os mesmos destinos em leitores que dependem desse
+índice. Durante o teste, o MuPDF abriu os capítulos, mas o painel de navegação
+só mostrou os destinos após a inclusão do NCX.
+
+A frente é um PNG RGB de até 1.920 pixels no lado maior. O núcleo reaproveita
+o recorte, as posições e as métricas da prova impressa. A biblioteca
+`ab_glyph_rasterizer` desenha os contornos da Literata. O leitor recebe a
+imagem já composta e a descrição alternativa. O texto do miolo permanece
+selecionável. O idioma identifica o conteúdo, sem tradução automática dos
+rótulos editoriais em português.
+
+A interface recebe os fragmentos do pacote, a sequência e a frente opcional.
+O processo nativo retém o arquivo final até a troca da prova ou o encerramento
+da sessão. A gravação usa o mesmo protocolo de confirmação, revisão, cancelamento
+e substituição segura aplicado ao PDF. O EPUBCheck é uma ferramenta de teste,
+sem dependência de Java no aplicativo. Não houve migração de banco.

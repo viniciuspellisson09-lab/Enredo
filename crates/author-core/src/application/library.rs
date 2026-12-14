@@ -717,7 +717,7 @@ mod covers;
 mod publication;
 
 pub use covers::CoverBytes;
-pub use publication::{PdfProof, PublicationTarget};
+pub use publication::{PublicationProof, PublicationTarget};
 
 #[cfg(test)]
 mod tests;

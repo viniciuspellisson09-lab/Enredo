@@ -3,9 +3,9 @@
 Ambiente desktop para criar, organizar, desenvolver, revisar e publicar obras literárias.
 "Author Studio" é o nome de desenvolvimento do projeto; o produto se chama **Enredo**.
 
-**Prévia 0.5.4.** Na estrutura do livro, **Publicar** permite salvar uma edição,
-diagramar o miolo, montar a capa e exportar em TXT ou PDF. A publicação funciona
-localmente com a IA desligada.
+**Prévia 0.5.5.** Na estrutura do livro, **Publicar** permite salvar uma edição,
+diagramar o miolo, montar a capa e exportar em TXT, PDF ou EPUB. A nova pena dourada
+identifica o aplicativo. A publicação funciona localmente com a IA desligada.
 
 Consulte o [relatório da fase 4](docs/RELATORIO_FASE_4.md) e o
 [roteiro de avaliação](docs/AVALIACAO_4_7.md).
@@ -13,22 +13,47 @@ As [fontes](#revisar-fontes-no-projeto) e conversas ficam no projeto.
 Use o Ollama local ou selecione um serviço externo em **Configurações → Inteligência artificial**.
 Só o teste concluído troca a conexão ativa. O Enredo não procura outro provedor se houver falha.
 O [plano](docs/PLANO_FASE_4.md) define os critérios de aceite da fase.
-O [plano da fase 5](docs/PLANO_FASE_5.md) detalha as saídas em TXT e PDF e os próximos formatos, EPUB e DOCX.
+O [plano da fase 5](docs/PLANO_FASE_5.md) detalha TXT, PDF, EPUB e a próxima etapa, DOCX.
 O [relatório da fase 3](docs/RELATORIO_FASE_3.md) cobre o planejamento narrativo.
 
-### Abrir a prévia 0.5.4 no Windows
+### Abrir a prévia 0.5.5 no Windows
 
 Use o instalador ou extraia o ZIP inteiro em uma pasta nova e abra `enredo.exe`. No ZIP,
 mantenha `WebView2Loader.dll` ao lado do executável. Para experimentar sem usar sua obra,
 importe `O-sino-da-ilha.enredo` em **Biblioteca → Importar backup → Restaurar**.
 
-As duas opções usam o perfil `com.enredo.desktop.preview54`. Na versão anterior, faça um backup
-da sua obra e feche o aplicativo. Na 5.4, importe o arquivo `.enredo` e configure a IA
+As duas opções usam o perfil `com.enredo.desktop.preview55`. Na versão anterior, faça um backup
+da sua obra e feche o aplicativo. Na 5.5, importe o arquivo `.enredo` e configure a IA
 novamente. Guarde a cópia original. A pasta padrão de backups continua compartilhada.
 Se você configurou `ENREDO_DATA_DIR`, confira esse destino antes de abrir.
 
-Para compilar com esse perfil, use `pnpm tauri build --bundles nsis --config ./scripts/preview54.json`.
+Para compilar com esse perfil, use `pnpm tauri build --bundles nsis --config ./scripts/preview55.json`.
 O script de validação e o comando `pnpm tauri dev` mantêm o perfil padrão do repositório.
+
+### Publicar em EPUB
+
+1. Abra a estrutura do livro e escolha **Publicar → Arquivo para exportar → EPUB · Texto adaptável**.
+   Confira o idioma do texto, que começa em português do Brasil. A escolha informa os
+   leitores digitais e de tela. O Enredo mantém a redação original. O título e a autoria
+   preenchida em **Edição** entram nos metadados, inclusive em um recorte.
+2. Escolha **Livro inteiro** ou **Intervalo de capítulos**. No recorte, a capa e os
+   elementos de abertura e encerramento começam desligados. O sumário do leitor
+   sempre funciona. Para mostrar o sumário também no texto, ative **Sumário** em **Edição**.
+3. Para usar a capa, marque **Incluir a frente da capa**. Em **Capa**, ajuste a arte e
+   descreva a ilustração para leitores de tela. A descrição é obrigatória quando há imagem
+   do acervo. O Enredo acrescenta as palavras da capa ao texto alternativo. A edição
+   mantém os ajustes visuais compartilhados com o PDF. Idioma, inclusão da frente e
+   descrição valem para a exportação atual.
+4. Clique em **Gerar prévia**. Use **Navegar pelo livro**, os botões ou as teclas ← e →
+   com foco no texto. Teste diferentes larguras e amplie o texto até 200%. Esses ajustes
+   simulam a leitura. Cada aparelho decide as fontes, as quebras e a paginação. O EPUB
+   deixa de fora as margens de impressão, cabeçalhos, rodapés, lombada e contracapa.
+5. Clique em **Exportar EPUB**. O Enredo grava o pacote conferido e pede nova prévia
+   se a seleção, o texto ou a imagem mudou. Abra o resultado no leitor de sua preferência.
+
+No ZIP, compare `O-sino-da-ilha.epub` com `A-carta-do-farol.epub`. O primeiro
+traz a capa e os três capítulos. O segundo começa no capítulo selecionado.
+A exportação é local e dispensa Java, conversores e serviços de nuvem.
 
 ### Publicar em PDF
 

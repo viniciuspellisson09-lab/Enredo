@@ -1512,3 +1512,36 @@ longos e os números do sumário quando o fólio de abertura está oculto.
 - O perfil de prévia é `com.enredo.desktop.preview54`. Compilação cruzada para
   Windows x64. Instalação, WebView2, diálogos nativos e impressão física ainda
   precisam de verificação no Windows. A próxima etapa é a 5.5, EPUB.
+
+## 2026-12-14 · EPUB adaptável e pena dourada (etapa 5.5)
+
+A branch `fase-3/enredo` recebeu a identidade visual de `f64ef2c` sobre a prévia
+`ab3becf`. A pena dourada substitui o E no aplicativo, no instalador e no
+desinstalador. O perfil da prévia para Windows x64 é `com.enredo.desktop.preview55`.
+Mantida a migração 24.
+
+- A exportação digital consome a seleção validada em Rust, sem paginar o texto.
+  O pacote retido é a fonte da prova e da gravação. Os testes cobrem listas
+  aninhadas, ênfase, citações, acentos combinados, caracteres reservados,
+  títulos repetidos, privacidade, alterações de imagem e cancelamento.
+- EPUBCheck 5.3.0, regras EPUB 3.3, sem erros nem avisos em quatro casos.
+  Foram verificados o livro restaurado “O sino da ilha”, o recorte “A carta do
+  farol”, a amostra de todos os blocos do editor e um livro sintético com mais
+  de 100.000 palavras, partes, títulos repetidos e retorno à raiz.
+- MuPDF 1.26.11 e EPUB.js 0.3.93 abriram os três primeiros casos. No MuPDF
+  o exemplo passou de 7 para 12 páginas ao variar a fonte de 11 para 20,
+  com os mesmos destinos. Em EPUB.js, Enter no sumário levou ao segundo
+  capítulo e a fonte passou de 16 para 28,8 px. O índice NCX também preservou
+  os 50 capítulos aninhados do livro extenso no MuPDF.
+- Prévia no Chromium com ponte simulada e fragmentos reais do núcleo. Foram
+  testados a capa e seu texto alternativo, setas, Enter, largura de 55%,
+  texto a 200%, descarte da prova ao trocar idioma e exportação por ID. A
+  verificação automática com axe não apontou violações na leitura nos dois temas.
+- No ensaio otimizado em Linux de 100.000 palavras sem capa, o núcleo levou
+  cerca de 28 ms para gerar o EPUB de 322.081 bytes e 19 ms para gravá-lo.
+  Uma execução, sem incluir a interface e a escolha do destino.
+- A regressão detectou a ausência da declaração do novo comando no manifesto
+  do Tauri. A permissão específica foi adicionada à janela principal e os
+  testes de correspondência voltaram a passar. O aceite do instalador sem
+  assinatura, do WebView2, dos diálogos nativos e do leitor de tela em Windows
+  continua pendente. O próximo formato é DOCX, na etapa 5.6.

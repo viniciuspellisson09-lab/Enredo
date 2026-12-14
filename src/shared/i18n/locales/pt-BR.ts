@@ -550,7 +550,41 @@ export const ptBR = {
   publication: {
     open: 'Publicar',
     title: 'Publicar livro',
+    epub: {
+      language: 'Idioma do livro',
+      languageHint: 'O idioma e a descrição da imagem valem para esta exportação.',
+      languages: {
+        'pt-BR': 'Português (Brasil)',
+        'pt-PT': 'Português (Portugal)',
+        en: 'Inglês',
+        es: 'Espanhol',
+        fr: 'Francês',
+        it: 'Italiano',
+        de: 'Alemão',
+      },
+      includeCover: 'Incluir a frente da capa',
+      description: 'Descrição da imagem',
+      altHint:
+        'Descreva o que aparece na ilustração. O texto da capa já faz parte da alternativa para leitores de tela.',
+      required: 'Descreva a imagem da capa para gerar a prévia.',
+      edit: 'Editar capa e texto alternativo',
+      noCover:
+        'O livro começará pelo primeiro elemento da edição. Marque a opção acima para criar ou editar a frente.',
+      frontHint:
+        'A frente usa o recorte e os textos da edição. A lombada e a contracapa ficam de fora.',
+      prompt: 'Gere a prévia para ler o livro com texto adaptável e testar o sumário.',
+      export: 'Exportar EPUB',
+      previous: 'Seção anterior',
+      next: 'Próxima seção',
+      navigation: 'Navegar pelo livro',
+      size: 'Texto a {{n}}%',
+      width: 'Largura da leitura',
+      widths: { '100': 'Largura total', '75': 'Largura média', '55': 'Largura estreita' },
+      preview: 'Prévia do EPUB',
+      keys: 'Use ← e → no texto para mudar de seção. O leitor ajusta fonte e paginação. Cabeçalhos e rodapés de impressão ficam de fora.',
+    },
     pdf: {
+      epub: 'EPUB · Texto adaptável',
       draft: 'Rascunho da capa · Posição aproximada dos textos',
       format: 'Arquivo para exportar',
       txt: 'TXT · Texto simples',
@@ -2587,7 +2621,7 @@ export const ptBR = {
     PUBLICATION_CONTENT:
       'Não foi possível conferir todo o texto. Revise a estrutura e a integridade do manuscrito antes de exportar.',
     PUBLICATION_DESTINATION:
-      'Escolha um arquivo com a extensão correta (.txt ou .pdf) fora da biblioteca e da pasta de backups. Se o arquivo mudou, confira-o antes de substituir.',
+      'Escolha um arquivo com a extensão correta (.txt, .pdf ou .epub) fora da biblioteca e da pasta de backups. Se o arquivo mudou, confira-o antes de substituir.',
     AI_AUTHENTICATION: 'Confira a chave do provedor selecionado e tente novamente.',
     AI_CREDENTIAL: 'Não foi possível acessar o Gerenciador de Credenciais do Windows.',
     AI_UNAVAILABLE:

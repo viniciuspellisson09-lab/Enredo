@@ -1,21 +1,25 @@
 use super::*;
 use crate::domain::{
     asset::{ASSET_MAX_BYTES, AssetGroup},
-    publication::PdfOutput,
+    publication::{EpubOptions, EpubPreview, PdfOutput},
 };
 use crate::infrastructure::file_store;
 use author_print::PrintError;
 use std::io::Read;
 
 /// Prova opaca, vinculada à sessão e à seleção que originaram os bytes.
-pub struct PdfProof {
+pub struct PublicationProof {
+    extension: &'static str,
     review_id: String,
     images: Vec<CheckedImage>,
     data: Vec<u8>,
     pub low_resolution: bool,
 }
 
-impl PdfProof {
+impl PublicationProof {
+    pub fn extension(&self) -> &'static str {
+        self.extension
+    }
     pub fn matches(&self, review_id: &str) -> bool {
         self.review_id == review_id
     }
@@ -82,13 +86,18 @@ impl CheckedImage {
 }
 
 impl Library {
-    pub async fn prepare_pdf(
+    async fn publication_source(
         &self,
         id: &str,
         options: &PublicationOptions,
-        review_id: &str,
         output: PdfOutput,
-    ) -> CoreResult<PdfProof> {
+        review: Option<&str>,
+    ) -> CoreResult<(
+        Edition,
+        Option<author_print::CoverSpec>,
+        Vec<CheckedImage>,
+        String,
+    )> {
         let assets = self
             .project_dir(&self.entry(id).await?)?
             .join(super::super::ASSETS_DIR);
@@ -99,7 +108,7 @@ impl Library {
         };
         let mut tx = db.pool().begin().await?;
         let edition = snapshot(&mut tx, &session, options).await?;
-        if edition.review_id != review_id {
+        if review.is_some_and(|id| id != edition.review_id) {
             return Err(CoreError::PublicationChanged);
         }
         let mut images = Vec::new();
@@ -126,6 +135,83 @@ impl Library {
             Some(cover)
         };
         tx.commit().await?;
+        Ok((edition, cover, images, session))
+    }
+
+    pub async fn prepare_epub(
+        &self,
+        id: &str,
+        options: &PublicationOptions,
+        epub: EpubOptions,
+    ) -> CoreResult<(EpubPreview, Option<PublicationProof>)> {
+        let output = if epub.cover_description.is_some() {
+            PdfOutput::Front
+        } else {
+            PdfOutput::Interior
+        };
+        let (edition, cover, images, session) =
+            self.publication_source(id, options, output, None).await?;
+        let scene_titles = options.scene_titles;
+        let result = tokio::task::spawn_blocking(move || -> CoreResult<_> {
+            let front = if let Some(spec) = cover {
+                let description = epub.cover_description.as_deref().unwrap_or("").trim();
+                if description.chars().count() > 1000
+                    || (spec.front.crop.is_some() && description.is_empty())
+                {
+                    return Err(CoreError::PublicationContent);
+                }
+                let image = images.first().map(CheckedImage::read).transpose()?;
+                let png = author_print::render_front(&spec, image.as_deref())?;
+                let labels = spec
+                    .front
+                    .labels
+                    .iter()
+                    .map(|l| l.text.trim())
+                    .filter(|t| !t.is_empty())
+                    .collect::<Vec<_>>()
+                    .join(" · ");
+                let title = if labels.is_empty() {
+                    &edition.book_title
+                } else {
+                    &labels
+                };
+                let mut alt = format!("Capa de {title}");
+                if !description.is_empty() {
+                    alt.push_str(". ");
+                    alt.push_str(description);
+                }
+                Some((png, alt))
+            } else {
+                None
+            };
+            let (preview, data) = edition.epub(scene_titles, epub, front)?;
+            let proof = preview.can_export.then(|| PublicationProof {
+                data,
+                images,
+                review_id: preview.review_id.clone(),
+                extension: "epub",
+                low_resolution: false,
+            });
+            Ok((preview, proof))
+        })
+        .await
+        .map_err(|_| CoreError::PublicationContent)??;
+        if active(&*self.open.lock().await, id)?.review_session != session {
+            return Err(CoreError::PublicationChanged);
+        }
+        Ok(result)
+    }
+
+    pub async fn prepare_pdf(
+        &self,
+        id: &str,
+        options: &PublicationOptions,
+        review_id: &str,
+        output: PdfOutput,
+    ) -> CoreResult<PublicationProof> {
+        let (edition, cover, images, session) = self
+            .publication_source(id, options, output, Some(review_id))
+            .await?;
         let scene_titles = options.scene_titles;
         let proof = tokio::task::spawn_blocking(move || -> CoreResult<_> {
             let preview = edition.txt(scene_titles)?;
@@ -143,7 +229,8 @@ impl Library {
             } else {
                 (preview.print.pdf()?, false)
             };
-            Ok(PdfProof {
+            Ok(PublicationProof {
+                extension: "pdf",
                 data,
                 review_id: preview.review_id,
                 images,
@@ -158,11 +245,11 @@ impl Library {
         Ok(proof)
     }
 
-    pub async fn export_pdf(
+    pub async fn export_proof(
         &self,
         id: &str,
         options: &PublicationOptions,
-        proof: &PdfProof,
+        proof: &PublicationProof,
         target: PublicationTarget,
         overwrite: bool,
         cancelled: impl Fn() -> bool,
@@ -175,7 +262,7 @@ impl Library {
             bytes: proof.bytes(),
             review_id: &proof.review_id,
             images: &proof.images,
-            extension: "pdf",
+            extension: proof.extension,
         };
         self.publish(id, options, target, prepared, cancelled).await
     }
