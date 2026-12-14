@@ -7,12 +7,12 @@ enviar a um editor ou preparar para impressão. O primeiro percurso completo ser
 **Livro → Publicar → Conferir conteúdo → Prévia → Exportar TXT**. Ele testa a ordem
 de leitura, os limites de privacidade e a gravação segura antes de acrescentar diagramação.
 
-**Situação em 14 de dezembro de 2026.** A prévia 0.5.5 cobre as etapas 5.1 a 5.5.
-O [guia de EPUB](../README.md#publicar-em-epub) explica a leitura adaptável, a
-navegação e a descrição da capa. A [decisão técnica](DECISIONS.md#epub-local-na-etapa-55)
-registra os limites do formato. A etapa 5.6 acrescentará o DOCX para revisão.
-Ainda faltam o aceite nativo em Windows e a comparação com Gemini real registrada no
-[relatório da fase 4](RELATORIO_FASE_4.md).
+**Situação em 14 de dezembro de 2026.** A prévia 0.5.7 inclui os quatro formatos.
+A etapa 5.6 tem [guia de DOCX](../README.md#publicar-em-docx) e passou pela edição
+e atualização de índice no Writer. O aceite no Word e a execução da 5.7 em Windows
+seguem abertos no [relatório de validação](RELATORIO_FASE_5.md). A comparação com
+Gemini real continua registrada no [relatório da fase 4](RELATORIO_FASE_4.md).
+O [plano da fase 6](PLANO_FASE_6.md) está proposto para a próxima etapa.
 
 ## O que o autor verá
 
@@ -66,7 +66,7 @@ Ambas usam o mesmo texto estruturado. Nenhuma precisa converter o PDF.
   editoriais começam desligados nesse caso e podem ser incluídos individualmente.
 - **Capa impressa.** Tratar a capa aberta como saída separada do miolo. Exigir medidas
   de corte, sangria e lombada fornecidas pela gráfica antes de montar a capa aberta.
-  Se o número de páginas mudar, pedir reconferência das medidas. O EPUB usa só a frente.
+  Se o número de páginas mudar, pedir reconferência das medidas. EPUB e DOCX usam só a frente.
 
 ## O que muda conforme a saída
 

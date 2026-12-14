@@ -1545,3 +1545,16 @@ Mantida a migração 24.
   testes de correspondência voltaram a passar. O aceite do instalador sem
   assinatura, do WebView2, dos diálogos nativos e do leitor de tela em Windows
   continua pendente. O próximo formato é DOCX, na etapa 5.6.
+
+## 14 de dezembro de 2026 · Etapas 5.6 e 5.7
+
+- A exportação DOCX usa o mesmo recorte do EPUB e lê os blocos do editor para
+  produzir WordprocessingML. Listas, citações, títulos, sumário, capa com
+  descrição e rodapé opcional são gerados no núcleo. A interface confere
+  estrutura e exemplos de abertura. Sem dependência nova de execução ou migração.
+- A prévia 0.5.7 recebeu perfil próprio, amostras, guia e um verificador de
+  conteúdo para a obra de demonstração. Regressão, validação de XML,
+  EPUBCheck, conferência do texto extraído e edição no Writer passaram.
+- O [relatório](RELATORIO_FASE_5.md) registra tempos, tamanhos e pico de memória.
+  Permanecem abertos o Word e o aceite nativo em Windows. O
+  [plano da fase 6](PLANO_FASE_6.md) é uma proposta para a preparação pública.

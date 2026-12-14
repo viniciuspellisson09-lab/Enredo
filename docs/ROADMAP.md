@@ -11,8 +11,8 @@ da nova fase é aprovado.
 | 2    | Mundo: entidades, fichas, relações, notas e pesquisa, acervo de arquivos               | Concluída e aceita em 2026-12-11 |
 | 3    | Planejamento narrativo: linhas de enredo, Storyboard, quadros, arcos, mapa, cronologia | Concluída                        |
 | 4    | IA: adaptadores de provedores, contexto do projeto, cânone                             | Em andamento                     |
-| 5    | Publicação, revisão, diagramação e exportação                                          | 5.5 disponível em prévia         |
-| 6    | Acabamento: desempenho, acessibilidade, atualização e distribuição                     | Não iniciada                     |
+| 5    | Publicação, revisão, diagramação e exportação                                          | 5.7 em prévia, aceite pendente   |
+| 6    | Acabamento: desempenho, acessibilidade, atualização e distribuição                     | Plano proposto, sem início       |
 
 ## FASE 0: Fundação
 
@@ -420,5 +420,13 @@ permanecem registradas. O [plano de publicação](PLANO_FASE_5.md) tem sete etap
 | 5.3   | Diagramação e prévia de impressão                   | Concluída                                                                   |
 | 5.4   | Capa, contracapa e PDF                              | Implementada em prévia. Aceite no Windows pendente                          |
 | 5.5   | EPUB adaptável                                      | Implementada em prévia. EPUBCheck, MuPDF e EPUB.js verificados              |
-| 5.6   | DOCX para revisão                                   | Planejada                                                                   |
-| 5.7   | Validação, guia e instalador                        | Planejada                                                                   |
+| 5.6   | DOCX para revisão                                   | Implementada em prévia. Writer verificado, Word pendente                    |
+| 5.7   | Validação, guia e instalador                        | Pacote e relatório disponíveis. Validação nativa no Windows pendente        |
+
+[Resultados e limitações da fase 5](RELATORIO_FASE_5.md)
+
+## FASE 6 · Preparação da versão pública
+
+O [plano proposto](PLANO_FASE_6.md) descreve a validação em Windows, desempenho,
+acessibilidade, segurança, distribuição, documentação e a decisão de lançamento.
+A preparação do plano não encerra as pendências da fase 5.

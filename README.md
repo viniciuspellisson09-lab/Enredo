@@ -3,8 +3,8 @@
 Ambiente desktop para criar, organizar, desenvolver, revisar e publicar obras literárias.
 "Author Studio" é o nome de desenvolvimento do projeto; o produto se chama **Enredo**.
 
-**Prévia 0.5.5.** Na estrutura do livro, **Publicar** permite salvar uma edição,
-diagramar o miolo, montar a capa e exportar em TXT, PDF ou EPUB. A nova pena dourada
+**Prévia 0.5.7.** Na estrutura do livro, **Publicar** permite salvar uma edição,
+diagramar o miolo, montar a capa e exportar em TXT, PDF, EPUB ou DOCX. A pena dourada
 identifica o aplicativo. A publicação funciona localmente com a IA desligada.
 
 Consulte o [relatório da fase 4](docs/RELATORIO_FASE_4.md) e o
@@ -13,22 +13,51 @@ As [fontes](#revisar-fontes-no-projeto) e conversas ficam no projeto.
 Use o Ollama local ou selecione um serviço externo em **Configurações → Inteligência artificial**.
 Só o teste concluído troca a conexão ativa. O Enredo não procura outro provedor se houver falha.
 O [plano](docs/PLANO_FASE_4.md) define os critérios de aceite da fase.
-O [plano da fase 5](docs/PLANO_FASE_5.md) detalha TXT, PDF, EPUB e a próxima etapa, DOCX.
+O [plano da fase 5](docs/PLANO_FASE_5.md) e o [relatório de publicação](docs/RELATORIO_FASE_5.md)
+detalham as quatro saídas e os testes no Windows ainda necessários.
+O [plano da fase 6](docs/PLANO_FASE_6.md) propõe o caminho até a versão pública.
 O [relatório da fase 3](docs/RELATORIO_FASE_3.md) cobre o planejamento narrativo.
 
-### Abrir a prévia 0.5.5 no Windows
+### Abrir a prévia 0.5.7 no Windows
 
 Use o instalador ou extraia o ZIP inteiro em uma pasta nova e abra `enredo.exe`. No ZIP,
 mantenha `WebView2Loader.dll` ao lado do executável. Para experimentar sem usar sua obra,
 importe `O-sino-da-ilha.enredo` em **Biblioteca → Importar backup → Restaurar**.
 
-As duas opções usam o perfil `com.enredo.desktop.preview55`. Na versão anterior, faça um backup
-da sua obra e feche o aplicativo. Na 5.5, importe o arquivo `.enredo` e configure a IA
+As duas opções usam o perfil `com.enredo.desktop.preview57`. Na versão anterior, faça um backup
+da sua obra e feche o aplicativo. Na 5.7, importe o arquivo `.enredo` e configure a IA
 novamente. Guarde a cópia original. A pasta padrão de backups continua compartilhada.
 Se você configurou `ENREDO_DATA_DIR`, confira esse destino antes de abrir.
 
-Para compilar com esse perfil, use `pnpm tauri build --bundles nsis --config ./scripts/preview55.json`.
+Para compilar com esse perfil, use `pnpm tauri build --bundles nsis --config ./scripts/preview57.json`.
 O script de validação e o comando `pnpm tauri dev` mantêm o perfil padrão do repositório.
+
+O instalador e o executável do ZIP são prévias sem assinatura digital. A instalação
+pode exigir internet caso falte o WebView2. O Word só é necessário para testar a
+edição no próprio Word. O Enredo gera os arquivos localmente.
+
+### Publicar em DOCX
+
+1. Na estrutura do livro, abra **Publicar → Arquivo para exportar → DOCX · Revisão editorial**.
+   Selecione o idioma e o livro inteiro ou um intervalo. Para enviar só um capítulo,
+   selecione o mesmo capítulo nos dois campos. O recorte começa sem a frente e sem os
+   elementos editoriais. Os títulos das cenas só entram quando marcados.
+2. Em **Edição**, ative **Sumário** se quiser um índice editável. Em **Aparência**,
+   ajuste papel, margens, fonte e parágrafos. A edição salva também afeta o PDF.
+   Para ilustrar a frente, marque **Incluir a frente da capa**, escolha a imagem
+   em **Capa** e preencha a descrição.
+3. Clique em **Gerar prévia**. Confira **Estrutura e estilos** e **Exemplo de página**.
+   Use as setas com foco no texto ou os links do sumário. A prévia mostra como cada
+   seção começa. A paginação final depende do editor e das fontes disponíveis.
+4. Clique em **Exportar DOCX** e escolha um destino fora da biblioteca e dos backups.
+   No Word, selecione o sumário, pressione **F9** e escolha atualizar o índice inteiro.
+   No Writer, clique com o botão direito no sumário e use **Atualizar índice**.
+   Repita depois de editar os títulos. Guarde a revisão separadamente. As mudanças
+   feitas no documento externo não voltam automaticamente ao manuscrito.
+
+No ZIP, `O-sino-da-ilha.docx` inclui frente, folha de rosto, sumário e três capítulos.
+`A-carta-do-farol.docx` mostra um recorte sem esses elementos. As limitações de
+paginação e as verificações de compatibilidade estão no [relatório](docs/RELATORIO_FASE_5.md).
 
 ### Publicar em EPUB
 

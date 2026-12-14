@@ -8,6 +8,14 @@ Mudanças visíveis de cada versão. O formato segue o
 
 ### Adicionado
 
+- Prévia 0.5.7 para Windows x64 com guia por formato, dois exemplos de DOCX no
+  pacote portátil e verificação reproduzível das exportações de demonstração.
+  O perfil é separado das versões anteriores. Importe uma cópia de backup.
+- Etapa 5.6 em **Publicar → DOCX · Revisão editorial**. O livro ou intervalo de
+  capítulos pode ser editado com estilos, listas, citações e um sumário atualizável.
+  A prévia permite conferir a estrutura e um exemplo de abertura de página.
+  A frente opcional leva texto alternativo e a revisão preserva o manuscrito original.
+
 - Prévia 0.5.5 para Windows x64. A pena dourada passa a identificar o Enredo.
   Em **Publicar**, o EPUB traz texto adaptável, sumário navegável, idioma e
   frente da capa com texto alternativo. A prévia permite testar largura e
