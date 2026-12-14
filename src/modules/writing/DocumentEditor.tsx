@@ -135,7 +135,7 @@ function Toolbar({
     <div
       role="toolbar"
       aria-label={t('writing.toolbar.label')}
-      className="flex items-center gap-0.5"
+      className="flex flex-wrap items-center gap-0.5"
     >
       <ToolbarButton
         label={t('writing.toolbar.bold')}
@@ -447,7 +447,7 @@ export function DocumentEditor({
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-border px-6 py-2">
         <Toolbar editor={editor} onComment={startComment} onFind={startFind} />
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           <SaveStatus
             state={state}
             copied={copied}

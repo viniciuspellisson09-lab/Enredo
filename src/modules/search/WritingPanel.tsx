@@ -249,7 +249,7 @@ export function WritingPanel({
         ) : null}
         {turns.length > 1 ? (
           <details className="text-sm">
-            <summary className="cursor-pointer">
+            <summary className="cursor-pointer rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring">
               {t('assistant.earlier', { count: turns.length - 1 })}
             </summary>
             <div className="mt-4 flex flex-col gap-4">

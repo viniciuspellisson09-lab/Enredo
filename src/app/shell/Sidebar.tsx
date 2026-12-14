@@ -171,14 +171,17 @@ export function Sidebar() {
   const footer = modules.filter((module) => module.placement === 'footer');
 
   return (
-    <aside className="flex w-56 shrink-0 flex-col border-r border-sidebar-border bg-sidebar">
-      <div className="flex h-14 items-center gap-2.5 px-4">
+    <aside className="flex w-44 shrink-0 flex-col border-r border-sidebar-border bg-sidebar lg:w-56">
+      <div className="flex h-14 shrink-0 items-center gap-2.5 px-4">
         <AppMark className="size-5" />
         <span className="font-serif text-[1.0625rem] font-semibold tracking-[-0.01em] text-sidebar-accent-foreground">
           {t('app.name')}
         </span>
       </div>
-      <nav aria-label={t('nav.label')} className="flex min-h-0 flex-1 flex-col px-2 pt-2 pb-3">
+      <nav
+        aria-label={t('nav.label')}
+        className="flex min-h-0 flex-1 flex-col overflow-y-auto px-2 pt-2 pb-3"
+      >
         {projectId === undefined ? (
           <ul className="flex flex-col gap-0.5">
             {primary.map((module) => (

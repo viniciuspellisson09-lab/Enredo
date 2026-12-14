@@ -299,7 +299,7 @@ export function WritingPage() {
         {focus ? (
           <div className="flex justify-end px-6 pt-3">{focusButton}</div>
         ) : (
-          <header className="flex items-start justify-between gap-4 px-8 pt-6 pb-4">
+          <header className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2 px-6 pt-6 pb-4 sm:px-8">
             <div className="flex min-w-0 flex-col gap-0.5">
               <p className="text-[0.6875rem] font-semibold tracking-[0.14em] text-primary uppercase">
                 {t(`structure.kinds.${node.kind}`)}
@@ -353,7 +353,7 @@ export function WritingPage() {
   return (
     <div className="flex h-full">
       {focus ? null : (
-        <aside className="flex w-60 shrink-0 flex-col gap-3 overflow-y-auto border-r border-border px-2 py-4">
+        <aside className="flex w-44 shrink-0 flex-col gap-3 overflow-y-auto border-r border-border px-2 py-4 lg:w-60">
           <Link
             to="/projects/$projectId/books/$bookId"
             params={{ projectId, bookId }}

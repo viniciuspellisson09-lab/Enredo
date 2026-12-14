@@ -27,7 +27,7 @@ function CategoryIndex({
   return (
     <nav
       aria-label={t('world.categoriesLabel')}
-      className="flex w-56 shrink-0 flex-col gap-4 overflow-y-auto border-r border-border bg-sidebar/50 px-4 pt-5 pb-8"
+      className="flex w-44 shrink-0 flex-col gap-4 overflow-y-auto border-r border-border bg-sidebar/50 px-4 pt-5 pb-8 lg:w-56"
     >
       <div className="flex flex-col gap-1">
         <h1 className="font-serif text-[1.125rem] leading-tight font-semibold">

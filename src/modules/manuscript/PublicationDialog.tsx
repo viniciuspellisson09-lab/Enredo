@@ -468,21 +468,41 @@ function PublicationWorkspace({ projectId, outline }: Props) {
           >
             {(['contents', 'edition', 'layout', 'cover'] as const)
               .filter((item) => !isEpub || item !== 'layout')
-              .map((item) => (
+              .map((item, idx, visibleTabs) => (
                 <button
                   key={item}
                   type="button"
                   role="tab"
+                  tabIndex={tab === item ? 0 : -1}
                   disabled={busy}
                   aria-selected={tab === item}
+                  onKeyDown={(event) => {
+                    const last = visibleTabs.length - 1;
+                    let nextIdx: number | null = null;
+                    if (event.key === 'ArrowRight') nextIdx = idx === last ? 0 : idx + 1;
+                    else if (event.key === 'ArrowLeft') nextIdx = idx === 0 ? last : idx - 1;
+                    else if (event.key === 'Home') nextIdx = 0;
+                    else if (event.key === 'End') nextIdx = last;
+                    if (nextIdx === null) return;
+                    event.preventDefault();
+                    const nextTab = visibleTabs[nextIdx];
+                    if (!nextTab) return;
+                    if (nextTab === 'cover' && !isCover && !reading) selectFormat('front');
+                    else setTab(nextTab);
+                    const buttons =
+                      event.currentTarget.parentElement?.querySelectorAll<HTMLButtonElement>(
+                        '[role="tab"]',
+                      );
+                    buttons?.[nextIdx]?.focus();
+                  }}
                   onClick={() => {
                     if (item === 'cover' && !isCover && !reading) selectFormat('front');
                     else setTab(item);
                   }}
                   className={
                     tab === item
-                      ? 'rounded bg-background px-0.5 py-1.5 text-xs font-medium text-foreground shadow-xs'
-                      : 'rounded px-0.5 py-1.5 text-xs text-muted-foreground hover:text-foreground'
+                      ? 'rounded bg-background px-0.5 py-1.5 text-xs font-medium text-foreground shadow-xs outline-none focus-visible:ring-2 focus-visible:ring-ring'
+                      : 'rounded px-0.5 py-1.5 text-xs text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring'
                   }
                 >
                   {t(`publication.tabs.${item}`)}
@@ -546,7 +566,7 @@ function PublicationWorkspace({ projectId, outline }: Props) {
               ) : includeFront ? (
                 <button
                   type="button"
-                  className="text-left text-xs underline underline-offset-4"
+                  className="rounded-sm text-left text-xs underline underline-offset-4 outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   onClick={() => {
                     setTab('cover');
                   }}

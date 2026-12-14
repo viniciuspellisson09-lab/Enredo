@@ -11,6 +11,7 @@ import {
 import { LibraryPage } from '@/modules/library';
 import { closeProject } from '@/shared/api';
 import { isSettingsSection, type SettingsSection } from '@/shared/navigation';
+import { LoadingState } from '@/shared/ui/states';
 
 import { AppShell } from './shell/AppShell';
 
@@ -268,7 +269,12 @@ const routeTree = rootRoute.addChildren([
  * do Tauri, sem depender de como cada um resolve caminhos desconhecidos.
  */
 export function createAppRouter(history: RouterHistory = createHashHistory()) {
-  return createRouter({ routeTree, history, defaultPreload: false });
+  return createRouter({
+    routeTree,
+    history,
+    defaultPreload: false,
+    defaultPendingComponent: () => <LoadingState className="px-8 py-10" />,
+  });
 }
 
 export type AppRouter = ReturnType<typeof createAppRouter>;
