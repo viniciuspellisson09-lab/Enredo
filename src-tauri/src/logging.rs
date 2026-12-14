@@ -25,11 +25,15 @@ pub fn init(log_dir: &Path) -> Option<WorkerGuard> {
     } else {
         Level::INFO
     };
-    // O SQLx registra cada comando SQL em DEBUG. Só os avisos (como consultas
-    // lentas) interessam ao log; o texto dos comandos fica de fora.
+    // O SQLx registra cada comando SQL em DEBUG e clientes HTTP podem registrar
+    // metadados de conexão. Só os avisos interessam ao log; consultas e tráfego
+    // ficam de fora.
     let filter = Targets::new()
         .with_default(level)
-        .with_target("sqlx", Level::WARN);
+        .with_target("sqlx", Level::WARN)
+        .with_target("reqwest", Level::WARN)
+        .with_target("hyper", Level::WARN)
+        .with_target("hyper_util", Level::WARN);
 
     let appender = std::fs::create_dir_all(log_dir).ok().and_then(|()| {
         RollingFileAppender::builder()
