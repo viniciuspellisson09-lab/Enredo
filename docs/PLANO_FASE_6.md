@@ -9,10 +9,13 @@ a primeira prévia do Enredo para Android, com avaliação própria. Assim, o
 lançamento no Windows pode seguir mesmo que os testes no celular ainda estejam
 em andamento. Publicar ou enviar arquivos a terceiros exige uma decisão separada.
 
-## Antes de abrir a fase
+A [versão 1.0.0 para Windows](RELATORIO_FASE_6_7.md) foi liberada na etapa 6.7.
+A [etapa 6.8](#68--enredo-para-android) permanece planejada.
+
+## Condições iniciais da fase
 
 A referência é a prévia 0.5.7 para Windows x64, na branch `fase-3/enredo`.
-A fase 6 ainda não começou. O primeiro trabalho é fechar o aceite da 5.7.
+Os itens abaixo registram os critérios definidos no início da fase.
 
 - Repetir a matriz do relatório da fase 5 em Windows, incluindo instalação limpa,
   restauração, diálogos de arquivo e o teste de revisão no Word e no Writer.
@@ -126,4 +129,4 @@ testes. Perda de texto salvo, sobrescrita silenciosa ou falha na transferência
 de ida e volta impedem o aceite da prévia Android.
 
 Referências no repositório — `docs/spec/MASTER_SPECIFICATION.md` (fase 6 e seções
-23–25), `docs/ROADMAP.md`, `docs/AVALIACAO_4_7.md` e `docs/RELATORIO_FASE_5.md`.
+23–25), `docs/ROADMAP.md`, `docs/historico/AVALIACAO_4_7.md` e `docs/historico/RELATORIO_FASE_5.md`.

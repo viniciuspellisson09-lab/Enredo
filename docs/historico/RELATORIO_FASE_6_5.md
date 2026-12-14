@@ -10,9 +10,9 @@ o ciclo completo em ambiente descartável.
 
 ## 1. Perfil estável e coexistência com prévias
 
-- **Identificador estável:** `com.enredo.desktop` ([`src-tauri/tauri.conf.json`](../src-tauri/tauri.conf.json)),
+- **Identificador estável:** `com.enredo.desktop` ([`src-tauri/tauri.conf.json`](../../src-tauri/tauri.conf.json)),
   instalado por usuário (`installMode: currentUser`, `PortugueseBR`).
-- **Pastas padrão no Windows** ([`src-tauri/src/paths.rs`](../src-tauri/src/paths.rs)):
+- **Pastas padrão no Windows** ([`src-tauri/src/paths.rs`](../../src-tauri/src/paths.rs)):
   - Programa instalado (NSIS): `%LOCALAPPDATA%\Enredo\`
   - Preferências e catálogo (`app.db`): `%APPDATA%\com.enredo.desktop\`
   - Obras (`library`): `%LOCALAPPDATA%\com.enredo.desktop\library\`
@@ -29,7 +29,7 @@ o ciclo completo em ambiente descartável.
 
 ## 2. Empacotamento Windows x64, hashes e assinatura
 
-O script [`scripts/empacotar-windows.ps1`](../scripts/empacotar-windows.ps1)
+O script [`scripts/empacotar-windows.ps1`](../../scripts/empacotar-windows.ps1)
 gera em `dist-release/` (ignorado no Git):
 
 | Artefato                       | Tamanho (bytes) |   Tamanho | SHA-256                                                            |
@@ -54,7 +54,7 @@ gera em `dist-release/` (ignorado no Git):
 
 ## 3. Validação em ambiente descartável
 
-O script [`scripts/testar-instalacao-windows.ps1`](../scripts/testar-instalacao-windows.ps1)
+O script [`scripts/testar-instalacao-windows.ps1`](../../scripts/testar-instalacao-windows.ps1)
 executou os 6 passos em pasta temporária descartável (`%TEMP%\opencode\enredo-stage-6-5-*`)
 com dados isolados em `ENREDO_DATA_DIR`:
 
@@ -78,9 +78,9 @@ com dados isolados em `ENREDO_DATA_DIR`:
 
 - Guia de instalação, importação de prévias, conferência de hashes/assinatura,
   atualização manual e retorno seguro em
-  [`docs/ATUALIZACAO_E_RETORNO.md`](ATUALIZACAO_E_RETORNO.md).
-- Automação reproduzível em [`scripts/empacotar-windows.ps1`](../scripts/empacotar-windows.ps1)
-  e [`scripts/testar-instalacao-windows.ps1`](../scripts/testar-instalacao-windows.ps1).
+  [`docs/ATUALIZACAO_E_RETORNO.md`](../ATUALIZACAO_E_RETORNO.md).
+- Automação reproduzível em [`scripts/empacotar-windows.ps1`](../../scripts/empacotar-windows.ps1)
+  e [`scripts/testar-instalacao-windows.ps1`](../../scripts/testar-instalacao-windows.ps1).
 
 ## 5. Pendência para distribuição pública
 

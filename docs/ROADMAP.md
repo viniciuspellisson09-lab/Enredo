@@ -4,15 +4,15 @@ Estado das fases definidas na seção 26 da `MASTER_SPECIFICATION.md`, com os aj
 `DECISIONS.md`. Uma fase só começa depois que a anterior cumpre os critérios de aceitação e o plano
 da nova fase é aprovado.
 
-| Fase | Escopo                                                                                 | Estado                           |
-| ---- | -------------------------------------------------------------------------------------- | -------------------------------- |
-| 0    | Fundação: repositório, núcleo, banco, casca Tauri, interface base, testes, CI          | Concluída e aceita em 2026-12-10 |
-| 1    | Núcleo de escrita: biblioteca, livros, árvore do manuscrito, editor, versões, backup   | Concluída                        |
-| 2    | Mundo: entidades, fichas, relações, notas e pesquisa, acervo de arquivos               | Concluída e aceita em 2026-12-11 |
-| 3    | Planejamento narrativo: linhas de enredo, Storyboard, quadros, arcos, mapa, cronologia | Concluída                        |
-| 4    | IA: adaptadores de provedores, contexto do projeto, cânone                             | Em andamento                     |
-| 5    | Publicação, revisão, diagramação e exportação                                          | 5.7 em prévia, aceite pendente   |
-| 6    | Preparação da versão pública para Windows e prévia para Android                        | Plano proposto, sem início       |
+| Fase | Escopo                                                                                 | Estado                                       |
+| ---- | -------------------------------------------------------------------------------------- | -------------------------------------------- |
+| 0    | Fundação: repositório, núcleo, banco, casca Tauri, interface base, testes, CI          | Concluída e aceita em 2026-12-10             |
+| 1    | Núcleo de escrita: biblioteca, livros, árvore do manuscrito, editor, versões, backup   | Concluída                                    |
+| 2    | Mundo: entidades, fichas, relações, notas e pesquisa, acervo de arquivos               | Concluída e aceita em 2026-12-11             |
+| 3    | Planejamento narrativo: linhas de enredo, Storyboard, quadros, arcos, mapa, cronologia | Concluída                                    |
+| 4    | IA: adaptadores de provedores, contexto do projeto, cânone                             | Em andamento                                 |
+| 5    | Publicação, revisão, diagramação e exportação                                          | Incluída na 1.0.0, veja pendências de aceite |
+| 6    | Preparação da versão pública para Windows e prévia para Android                        | Windows 1.0.0 liberado, Android planejado    |
 
 ## FASE 0: Fundação
 
@@ -382,19 +382,19 @@ no branch `fase-3/enredo`.
 
 ### Critérios de aceitação da fase 3
 
-| Critério                                                                        | Evidência no Windows                             |
-| ------------------------------------------------------------------------------- | ------------------------------------------------ |
-| Linhas, Storyboard, cartões e arcos mantêm os vínculos ao mover e reabrir cenas | Testes de planejamento com mouse e teclado       |
-| Mapa navegável por teclado e filtros e posições persistentes                    | Roteiro de personagens e mundo                   |
-| Verificação de conflitos, exceções e vistas da régua                            | Roteiro de cronologia                            |
-| Busca, cartões, painel da cena e restauração preservam as referências           | Testes de integração e isolamento entre projetos |
-| Tempos de resposta e acessibilidade                                             | [Relatório da fase 3](RELATORIO_FASE_3.md)       |
-| Testes, auditoria e instalador                                                  | Validação local e pacote NSIS com SHA-256        |
+| Critério                                                                        | Evidência no Windows                                 |
+| ------------------------------------------------------------------------------- | ---------------------------------------------------- |
+| Linhas, Storyboard, cartões e arcos mantêm os vínculos ao mover e reabrir cenas | Testes de planejamento com mouse e teclado           |
+| Mapa navegável por teclado e filtros e posições persistentes                    | Roteiro de personagens e mundo                       |
+| Verificação de conflitos, exceções e vistas da régua                            | Roteiro de cronologia                                |
+| Busca, cartões, painel da cena e restauração preservam as referências           | Testes de integração e isolamento entre projetos     |
+| Tempos de resposta e acessibilidade                                             | [Relatório da fase 3](historico/RELATORIO_FASE_3.md) |
+| Testes, auditoria e instalador                                                  | Validação local e pacote NSIS com SHA-256            |
 
 ## FASE 4 · Inteligência artificial
 
 O autor autorizou o início em 12 de dezembro de 2026 e escolheu o Gemini Flash Lite
-pelo FreeLLMAPI. O [plano da fase 4](PLANO_FASE_4.md) detalha as etapas e os critérios.
+pelo FreeLLMAPI. O [plano da fase 4](historico/PLANO_FASE_4.md) detalha as etapas e os critérios.
 
 | Etapa | Entrega                                               | Estado                                                                            |
 | ----- | ----------------------------------------------------- | --------------------------------------------------------------------------------- |
@@ -406,12 +406,12 @@ pelo FreeLLMAPI. O [plano da fase 4](PLANO_FASE_4.md) detalha as etapas e os cri
 | 4.6   | Ollama e adaptadores opcionais                        | Implementada, Qwen local exercitado e contratos externos simulados                |
 | 4.7   | Avaliação, acessibilidade e instalador                | Prévia gerada. Pendentes validação nativa no Windows e comparação com Gemini real |
 
-[Relatório da fase 4](RELATORIO_FASE_4.md) · [Protocolo de avaliação](AVALIACAO_4_7.md)
+[Relatório da fase 4](historico/RELATORIO_FASE_4.md) · [Protocolo de avaliação](historico/AVALIACAO_4_7.md)
 
 ## FASE 5 · Publicação
 
 Início autorizado em 13 de dezembro de 2026. As verificações pendentes da 4.7
-permanecem registradas. O [plano de publicação](PLANO_FASE_5.md) tem sete etapas.
+permanecem registradas. O [plano de publicação](historico/PLANO_FASE_5.md) tem sete etapas.
 
 | Etapa | Entrega                                             | Estado                                                                      |
 | ----- | --------------------------------------------------- | --------------------------------------------------------------------------- |
@@ -423,16 +423,16 @@ permanecem registradas. O [plano de publicação](PLANO_FASE_5.md) tem sete etap
 | 5.6   | DOCX para revisão                                   | Implementada em prévia. Writer verificado, Word pendente                    |
 | 5.7   | Validação, guia e instalador                        | Pacote e relatório disponíveis. Validação nativa no Windows pendente        |
 
-[Resultados e limitações da fase 5](RELATORIO_FASE_5.md)
+[Resultados e limitações da fase 5](historico/RELATORIO_FASE_5.md)
 
 ## FASE 6 · Preparação da versão pública
 
-O [plano proposto](PLANO_FASE_6.md) descreve a validação em Windows, desempenho,
+O [plano da fase 6](PLANO_FASE_6.md) descreve a validação em Windows, desempenho,
 acessibilidade, segurança, distribuição, documentação e a decisão de lançamento
 da versão 1.0 para Windows na etapa 6.7. A etapa 6.8 prevê a primeira prévia do
 Enredo para Android, com escrita offline, consulta de fichas e transferência
 manual de obras por backup `.enredo`. O aceite de cada plataforma é independente.
-A preparação do plano não encerra as pendências da fase 5.
+As pendências anteriores continuam registradas no [histórico](historico/).
 
 | Etapa | Foco                                | Estado                                                                                                                                                                                                                           |
 | ----- | ----------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -443,5 +443,6 @@ A preparação do plano não encerra as pendências da fase 5.
 | 6.5   | Instalação e atualização            | Empacotamento Windows x64 (NSIS + ZIP + `SHA256SUMS.txt`), guia de atualização/retorno seguro e validação descartável (6/6 passos: hashes, ZIP, NSIS, reinstalação, interrupção/recuperação e desinstalação limpa)               |
 | 6.6   | Guia do escritor                    | [Guia do escritor](GUIA_DO_ESCRITOR.md) completo (primeiro uso, migração, backups, escrita, pesquisa/planejamento, IA opcional sem obrigatoriedade de chave, publicação, formatos/limites, obra fictícia e solução de problemas) |
 | 6.7   | Candidata à versão 1.0 para Windows | **Liberada (`1.0.0`, commit congelado `0996295`)**: regressão completa (389 testes, 0 avisos, 0 vulns prod), NSIS + ZIP + `SHA256SUMS.txt` e validação descartável 6/6 aprovados; 0 bloqueadores                                 |
+| 6.8   | Aplicativo Android                  | Planejado para celular e tablet, com escrita offline e transferência manual de obras.                                                                                                                                            |
 
-[Relatório da etapa 6.1](RELATORIO_FASE_6_1.md) · [Relatório da etapa 6.2](RELATORIO_FASE_6_2.md) · [Relatório da etapa 6.3](RELATORIO_FASE_6_3.md) · [Relatório da etapa 6.4](RELATORIO_FASE_6_4.md) · [Relatório da etapa 6.5](RELATORIO_FASE_6_5.md) · [Relatório da etapa 6.6](RELATORIO_FASE_6_6.md) · [Relatório da etapa 6.7](RELATORIO_FASE_6_7.md)
+[Relatório da versão 1.0.0](RELATORIO_FASE_6_7.md) · [Relatórios anteriores](historico/)

@@ -17,8 +17,8 @@ migração é `0021_plot_search`. A 3.8 preserva os dados e os contratos existen
 
 ## Verificação
 
-As etapas podem ser repetidas pelo [script local](../validar-e-compilar.ps1). Consulte os
-[pré-requisitos e comandos](../README.md#validação-local-e-instalador).
+As etapas podem ser repetidas pelo [script local](../../validar-e-compilar.ps1). Consulte os
+[pré-requisitos e comandos](../../README.md#validação-local-e-instalador).
 
 | Verificação                            | Resultado                                                                                                        |
 | -------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |

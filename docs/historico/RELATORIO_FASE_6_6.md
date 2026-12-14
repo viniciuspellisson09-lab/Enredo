@@ -3,7 +3,7 @@
 **Base 0.5.7 · Windows x64 · 14 de dezembro de 2026**
 
 A etapa **6.6 · Guia do escritor** entregou a documentação voltada ao escritor
-em [`docs/GUIA_DO_ESCRITOR.md`](GUIA_DO_ESCRITOR.md), alinhada aos rótulos reais
+em [`docs/GUIA_DO_ESCRITOR.md`](../GUIA_DO_ESCRITOR.md), alinhada aos rótulos reais
 da interface em português (`src/shared/i18n/locales/pt-BR.ts`) e aos limites
 técnicos implementados em `crates/author-core`.
 
@@ -15,7 +15,7 @@ técnicos implementados em `crates/author-core`.
 - **Migração e dados:** pastas exatas do perfil estável (`com.enredo.desktop`),
   isolamento das prévias (`preview47`..`preview57`), importação via backup
   `.enredo` e referência cruzada para
-  [`docs/ATUALIZACAO_E_RETORNO.md`](ATUALIZACAO_E_RETORNO.md).
+  [`docs/ATUALIZACAO_E_RETORNO.md`](../ATUALIZACAO_E_RETORNO.md).
 - **Escrita, versões e backups:** criação de projeto, livro, partes, capítulos
   e cenas com exemplos da obra fictícia (_O Farol do Sul_ / _A Carta do Farol_),
   salvamento automático com confirmação, histórico de versões automáticas e

@@ -10,7 +10,7 @@ separados, sem alterar os backups originais.
 
 ## O que foi entregue
 
-Suíte de integração pública em [`crates/author-core/tests/integrity.rs`](../crates/author-core/tests/integrity.rs),
+Suíte de integração pública em [`crates/author-core/tests/integrity.rs`](../../crates/author-core/tests/integrity.rs),
 executada exclusivamente pela API pública de `author-core`, sem novas
 dependências:
 

@@ -11,3 +11,7 @@ Thumbs.db
 e2e/.wdio
 e2e/logs
 src-tauri/gen/schemas
+
+# Cópias locais do repositório e backups de obras na raiz
+/*.bundle
+/*.enredo

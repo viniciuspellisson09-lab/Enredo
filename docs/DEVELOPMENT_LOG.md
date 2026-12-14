@@ -1286,7 +1286,7 @@ chegou a 150,7 ms durante outras compilações. Na rodada sem essa concorrência
 Passaram 432 testes Vitest, 324 testes Rust, quatro testes de desempenho em release e
 117 testes de ponta a ponta no WebView2. As verificações de estilo, tipos, permissões
 e dependências passaram. O instalador NSIS ganhou um arquivo SHA-256. As medições, os limites
-da validação local e os próximos passos estão no [relatório da fase 3](RELATORIO_FASE_3.md).
+da validação local e os próximos passos estão no [relatório da fase 3](historico/RELATORIO_FASE_3.md).
 
 ## 2026-12-12 · Fase 4, etapa 4.1
 
@@ -1399,7 +1399,7 @@ leituras e preservam o texto, as fichas e o planejamento. O histórico da 4.4
 permanece legível. A etapa não exigiu migração de banco.
 
 Passaram 357 testes Rust e 462 de interface. O conjunto de integração cobre os
-[20 casos em português](AVALIACAO_4_5.md) com um servidor HTTP simulado e a
+[20 casos em português](historico/AVALIACAO_4_5.md) com um servidor HTTP simulado e a
 restauração das conversas. A verificação também incluiu uma consulta a duas fontes,
 uma nota excluída, respostas sem evidência e tentativas de inserir citações
 ou alterações indevidas. Os quatro testes exclusivos de desempenho em release
@@ -1555,6 +1555,6 @@ Mantida a migração 24.
 - A prévia 0.5.7 recebeu perfil próprio, amostras, guia e um verificador de
   conteúdo para a obra de demonstração. Regressão, validação de XML,
   EPUBCheck, conferência do texto extraído e edição no Writer passaram.
-- O [relatório](RELATORIO_FASE_5.md) registra tempos, tamanhos e pico de memória.
+- O [relatório](historico/RELATORIO_FASE_5.md) registra tempos, tamanhos e pico de memória.
   Permanecem abertos o Word e o aceite nativo em Windows. O
   [plano da fase 6](PLANO_FASE_6.md) é uma proposta para a preparação pública.

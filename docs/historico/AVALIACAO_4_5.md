@@ -2,7 +2,7 @@
 
 ## O que foi testado
 
-O [conjunto em PT-BR](../crates/author-core/tests/fixtures/editorial.pt-BR.json) reúne
+O [conjunto em PT-BR](../../crates/author-core/tests/fixtures/editorial.pt-BR.json) reúne
 20 passagens fictícias com pedido e resposta de teste. Cada modo tem quatro casos
 com evidência e um caso em que os trechos são insuficientes. As respostas foram
 escritas para verificar o contrato entre o aplicativo e o servidor.

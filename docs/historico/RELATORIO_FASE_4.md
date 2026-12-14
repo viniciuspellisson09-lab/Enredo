@@ -37,7 +37,7 @@ foi conferida contra a compilação portátil. O executável difere apenas na ma
 WebView2Loader é idêntica. A verificação do ZIP de exemplo incluiu a integridade do banco.
 O identificador `com.enredo.desktop.preview47` separa a prévia dos perfis anteriores.
 Os dois pacotes 4.7 usam o mesmo perfil. A configuração reproduzível fica em
-`scripts/preview47.json`. Para esta compilação GNU, a otimização entre módulos foi
+`docs/historico/previas/preview47.json`. Para esta compilação GNU, a otimização entre módulos foi
 desligada e o número de unidades de geração de código foi ajustado para 16. Um diretório definido em `ENREDO_DATA_DIR`
 pode prevalecer. A pasta padrão dos backups continua compartilhada.
 
@@ -65,7 +65,7 @@ Os 30 casos foram enviados com histórico desligado, janela de 4.096 tokens, tet
 1.024 tokens de saída e raciocínio estendido desligado. Temperatura 0,2 na escrita
 livre e 0 nos modos estruturados. A série principal mantém as tentativas sem resposta.
 Rodadas exploratórias anteriores e novas tentativas de diagnóstico ficam fora das medianas.
-O roteiro completo está em `docs/AVALIACAO_4_7.md`.
+O roteiro completo está em `docs/historico/AVALIACAO_4_7.md`.
 
 **24 de 30 respostas passaram na validação técnica.** Entre elas, a mediana até
 o primeiro texto foi de 5,71 s e a mediana até a conclusão foi de 17,68 s. A validade

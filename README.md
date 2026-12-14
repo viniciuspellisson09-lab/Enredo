@@ -1,40 +1,28 @@
 # Enredo
 
-Ambiente desktop para criar, organizar, desenvolver, revisar e publicar obras literárias.
-"Author Studio" é o nome de desenvolvimento do projeto; o produto se chama **Enredo**.
+**Versão 1.0.0 para Windows x64** · [Guia do escritor](docs/GUIA_DO_ESCRITOR.md) · [Instalação e atualização](docs/ATUALIZACAO_E_RETORNO.md) · [Relatório da versão](docs/RELATORIO_FASE_6_7.md)
 
-**Prévia 0.5.7.** Na estrutura do livro, **Publicar** permite salvar uma edição,
-diagramar o miolo, montar a capa e exportar em TXT, PDF, EPUB ou DOCX. A pena dourada
-identifica o aplicativo. A publicação funciona localmente com a IA desligada.
+O Enredo reúne manuscrito, fichas de personagens, planejamento narrativo e
+publicação em um só aplicativo. Você pode escrever sem conexão e exportar em
+TXT, PDF, EPUB ou DOCX. A assistência de IA é opcional.
 
-Consulte o [relatório da fase 4](docs/RELATORIO_FASE_4.md) e o
-[roteiro de avaliação](docs/AVALIACAO_4_7.md).
-As [fontes](#revisar-fontes-no-projeto) e conversas ficam no projeto.
-Use o Ollama local ou selecione um serviço externo em **Configurações → Inteligência artificial**.
-Só o teste concluído troca a conexão ativa. O Enredo não procura outro provedor se houver falha.
-O [plano](docs/PLANO_FASE_4.md) define os critérios de aceite da fase.
-O [plano da fase 5](docs/PLANO_FASE_5.md) e o [relatório de publicação](docs/RELATORIO_FASE_5.md)
-detalham as quatro saídas e os testes no Windows ainda necessários.
-O [plano da fase 6](docs/PLANO_FASE_6.md) propõe o caminho até a versão pública.
-O [relatório da fase 3](docs/RELATORIO_FASE_3.md) cobre o planejamento narrativo.
+## Primeiros passos
 
-### Abrir a prévia 0.5.7 no Windows
+1. Use o instalador ou extraia o pacote portátil inteiro e abra `enredo.exe`.
+   Mantenha a DLL e as licenças ao lado do executável. Os pacotes da versão
+   1.0.0 não têm assinatura digital. Confira os hashes no relatório da versão.
+2. Se você usava uma prévia, crie um backup nela e feche o aplicativo.
+   Na versão 1.0.0, use **Biblioteca → Importar backup → Restaurar**.
+   O perfil estável é `com.enredo.desktop`. Guarde o backup original.
+3. Abra ou crie um livro. Na estrutura, clique em **Publicar** para conferir
+   o conteúdo, ajustar a edição e escolher um formato.
 
-Use o instalador ou extraia o ZIP inteiro em uma pasta nova e abra `enredo.exe`. No ZIP,
-mantenha `WebView2Loader.dll` ao lado do executável. Para experimentar sem usar sua obra,
-importe `O-sino-da-ilha.enredo` em **Biblioteca → Importar backup → Restaurar**.
+Para compilar o código, veja os [pré-requisitos](#pré-requisitos-windows) e
+a [validação local](#validação-local-e-instalador). Consulte o
+[roteiro](docs/ROADMAP.md) para acompanhar o projeto e o
+[histórico](docs/historico/) para localizar documentos de versões anteriores.
 
-As duas opções usam o perfil `com.enredo.desktop.preview57`. Na versão anterior, faça um backup
-da sua obra e feche o aplicativo. Na 5.7, importe o arquivo `.enredo` e configure a IA
-novamente. Guarde a cópia original. A pasta padrão de backups continua compartilhada.
-Se você configurou `ENREDO_DATA_DIR`, confira esse destino antes de abrir.
-
-Para compilar com esse perfil, use `pnpm tauri build --bundles nsis --config ./scripts/preview57.json`.
-O script de validação e o comando `pnpm tauri dev` mantêm o perfil padrão do repositório.
-
-O instalador e o executável do ZIP são prévias sem assinatura digital. A instalação
-pode exigir internet caso falte o WebView2. O Word só é necessário para testar a
-edição no próprio Word. O Enredo gera os arquivos localmente.
+## Publicação
 
 ### Publicar em DOCX
 
@@ -54,10 +42,6 @@ edição no próprio Word. O Enredo gera os arquivos localmente.
    No Writer, clique com o botão direito no sumário e use **Atualizar índice**.
    Repita depois de editar os títulos. Guarde a revisão separadamente. As mudanças
    feitas no documento externo não voltam automaticamente ao manuscrito.
-
-No ZIP, `O-sino-da-ilha.docx` inclui frente, folha de rosto, sumário e três capítulos.
-`A-carta-do-farol.docx` mostra um recorte sem esses elementos. As limitações de
-paginação e as verificações de compatibilidade estão no [relatório](docs/RELATORIO_FASE_5.md).
 
 ### Publicar em EPUB
 
@@ -80,10 +64,6 @@ paginação e as verificações de compatibilidade estão no [relatório](docs/R
 5. Clique em **Exportar EPUB**. O Enredo grava o pacote conferido e pede nova prévia
    se a seleção, o texto ou a imagem mudou. Abra o resultado no leitor de sua preferência.
 
-No ZIP, compare `O-sino-da-ilha.epub` com `A-carta-do-farol.epub`. O primeiro
-traz a capa e os três capítulos. O segundo começa no capítulo selecionado.
-A exportação é local e dispensa Java, conversores e serviços de nuvem.
-
 ### Publicar em PDF
 
 1. Abra o livro, clique em **Publicar** e selecione **PDF · Miolo**.
@@ -102,13 +82,8 @@ A exportação é local e dispensa Java, conversores e serviços de nuvem.
    Gere a prévia do livro, confirme as medidas para a contagem atual e atualize
    a prévia. Se a contagem mudar, confira as medidas novamente.
 5. Salve cada saída em um arquivo diferente. O PDF usa RGB e fontes incorporadas.
-   Confirme com a gráfica se ela aceita esse formato. A prévia ainda não produz
+   Confirme com a gráfica se ela aceita esse formato. A versão 1.0.0 não produz
    PDF/X, CMYK, marcas de corte, texto sobre a lombada ou hifenização automática.
-
-**Exemplo no ZIP.** Em “O sino da ilha”, confira o miolo A5 em sete páginas,
-com sumário nas páginas iniciais e capítulos nas páginas físicas 3, 5 e 7.
-As medidas de demonstração de 3 mm de sangria e 8 mm de lombada servem apenas
-para testar a montagem da capa aberta de 310 × 216 mm.
 
 ### Publicar em TXT
 
@@ -126,10 +101,6 @@ O TXT usa UTF-8, quebras LF, títulos e separadores. Os estilos e as imagens nã
 exportados. A prosa comentada permanece, os comentários ficam de fora. Para voltar
 ao editor, clique no título de um item vazio. Depois de alterar o livro, gere outra
 prévia. O intervalo de capítulos é temporário. A edição fica salva no livro.
-
-**Exemplo no ZIP.** Importe o projeto de demonstração, abra “O sino da ilha” e compare
-a saída com `O-sino-da-ilha.txt`. Selecione “A carta do farol” nos dois campos e
-compare o recorte com `A-carta-do-farol.txt`.
 
 ### Revisar fontes no projeto
 
@@ -253,7 +224,7 @@ o limite, reduza a seleção ou o número de fontes.
 Os botões F1, F2 e seguintes abrem a origem atual. A citação guarda as palavras da cópia
 enviada. O Enredo confere a presença do trecho na fonte indicada. Cabe ao autor avaliar
 se a interpretação faz sentido. Os quatro modos são consultivos e preservam o manuscrito,
-as fichas e o planejamento. [Cenários e avaliação](docs/AVALIACAO_4_5.md).
+as fichas e o planejamento. [Cenários e avaliação](docs/historico/AVALIACAO_4_5.md).
 
 ## Documentação
 

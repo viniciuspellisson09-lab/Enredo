@@ -4,7 +4,13 @@ Mudanças visíveis de cada versão. O formato segue o
 [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e as versões seguem o
 [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
-## [Não lançado]
+## [1.0.0] — 2026-12-14
+
+Primeira versão estável para Windows x64. Inclui escrita, planejamento, revisão,
+backups e publicação em quatro formatos. Consulte o [relatório da versão](docs/RELATORIO_FASE_6_7.md)
+para conferir os pacotes, as verificações e as limitações conhecidas.
+
+## Histórico das prévias
 
 ### Adicionado
 

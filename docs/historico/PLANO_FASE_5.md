@@ -8,11 +8,11 @@ enviar a um editor ou preparar para impressão. O primeiro percurso completo ser
 de leitura, os limites de privacidade e a gravação segura antes de acrescentar diagramação.
 
 **Situação em 14 de dezembro de 2026.** A prévia 0.5.7 inclui os quatro formatos.
-A etapa 5.6 tem [guia de DOCX](../README.md#publicar-em-docx) e passou pela edição
+A etapa 5.6 tem [guia de DOCX](../../README.md#publicar-em-docx) e passou pela edição
 e atualização de índice no Writer. O aceite no Word e a execução da 5.7 em Windows
 seguem abertos no [relatório de validação](RELATORIO_FASE_5.md). A comparação com
 Gemini real continua registrada no [relatório da fase 4](RELATORIO_FASE_4.md).
-O [plano da fase 6](PLANO_FASE_6.md) está proposto para a próxima etapa.
+O [plano da fase 6](../PLANO_FASE_6.md) está proposto para a próxima etapa.
 
 ## O que o autor verá
 

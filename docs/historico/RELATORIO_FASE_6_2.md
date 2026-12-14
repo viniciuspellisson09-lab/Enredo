@@ -29,7 +29,7 @@ telas secundárias antes mesmo de exibir a Biblioteca.
 - Mantida apenas `LibraryPage` no carregamento inicial; as demais **19 telas**
   passaram a carregar sob demanda via `lazyRouteComponent` apontando
   diretamente para cada arquivo `*Page.tsx` em
-  [`src/app/router.tsx`](../src/app/router.tsx).
+  [`src/app/router.tsx`](../../src/app/router.tsx).
 - Removidas reexportações de `*Page` dos barrels `src/modules/*/index.ts` para
   impedir que utilitários compartilhados puxassem páginas inteiras para o
   pacote inicial.
@@ -38,7 +38,7 @@ telas secundárias antes mesmo de exibir a Biblioteca.
   atualizado `useSaveOnExit` em `AppShell.tsx` para importar direto de
   `@/modules/writing/sessions`.
 - Configurado `build.rolldownOptions.output.codeSplitting.groups` em
-  [`vite.config.ts`](../vite.config.ts) separando `vendor-react`,
+  [`vite.config.ts`](../../vite.config.ts) separando `vendor-react`,
   `vendor-tanstack`, `vendor-editor`, `vendor-ui`, `vendor-dnd` e `vendor-d3`.
 
 ### Comparação antes e depois (`vite build`)
@@ -61,7 +61,7 @@ Pacotes pesados carregados somente quando o usuário abre a tela correspondente:
 ## 2. Perfil do núcleo em `--release` (1 fria + 5 aquecidas)
 
 O novo benchmark `stage_6_2_cold_and_warm_profile` em
-[`crates/author-core/tests/performance.rs`](../crates/author-core/tests/performance.rs)
+[`crates/author-core/tests/performance.rs`](../../crates/author-core/tests/performance.rs)
 medirá de forma repetível uma obra de **105.000 palavras** (50 capítulos de
 2.000 palavras + 1 cena longa de 5.000 palavras) e um segundo projeto para
 troca de contexto.

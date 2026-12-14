@@ -11,7 +11,7 @@ autor relatou que foi o único modelo que respondeu no seu teste pelo gateway e 
 pareceu instantânea. A versão servida e a latência ainda precisam ser medidas pela integração.
 Na etapa 4.1, o autor escolhe um ID do catálogo e testa a conexão antes de ativá-la.
 O Enredo guarda o modelo solicitado e a rota que o gateway informar.
-[Instruções de configuração](../README.md#testar-o-gemini-flash-lite) ·
+[Instruções de configuração](../../README.md#testar-o-gemini-flash-lite) ·
 [API e roteamento do FreeLLMAPI](https://github.com/tashfeenahmed/freellmapi#using-the-api)
 
 **Opção local de pesos abertos: Qwen3.5-4B quantizado no Ollama**, usando `qwen3.5:4b`.
@@ -74,7 +74,7 @@ A fase 4 começa sobre Rust, Tauri, React e os bancos SQLite do Enredo. A etapa 
 a busca com FTS5 para texto, fichas, linhas e cartões. O painel “Nesta cena” conhece os
 vínculos de fichas e cartões. A verificação temporal já detecta conflitos segundo regras
 determinísticas. Vamos aproveitar esses dados e regras.
-[Arquitetura](ARCHITECTURE.md) · [Contratos](API_CONTRACTS.md) · [Migração 0021](DATABASE_SCHEMA.md#busca-de-linhas-e-cartões-migração-project0021_plot_search-etapa-37)
+[Arquitetura](../ARCHITECTURE.md) · [Contratos](../API_CONTRACTS.md) · [Migração 0021](../DATABASE_SCHEMA.md#busca-de-linhas-e-cartões-migração-project0021_plot_search-etapa-37)
 
 ```mermaid
 flowchart LR
@@ -117,7 +117,7 @@ flowchart LR
   O autor pode usar esses trechos como fontes sem promovê-los automaticamente a cânone.
   A IA gera propostas. O núcleo só aplica uma proposta aprovada se o valor ainda corresponder
   à versão revisada, numa mesma transação, com registro da alteração.
-  [Decisões do Enredo](DECISIONS.md#premissas-adotadas-ambiguidades-da-especificação)
+  [Decisões do Enredo](../DECISIONS.md#premissas-adotadas-ambiguidades-da-especificação)
 - **Persistência e controle.** Conversas, mensagens, referências e propostas ficam no banco do
   projeto e acompanham o backup. Ao apagar uma conversa, a interface deve explicar a retenção
   em backups anteriores. Preferências de IA ficam no banco do aplicativo. O autor pode
@@ -140,7 +140,7 @@ flowchart LR
 As migrações de histórico e cânone serão incrementais, a partir de `project/0022`, conforme
 cada etapa precisar de armazenamento. A 4.1 entrega primeiro o Gemini Flash Lite pelo
 FreeLLMAPI. O acesso direto ao Gemini e os demais adaptadores entram na 4.6.
-[Especificação de Author AI](spec/MASTER_SPECIFICATION.md#14-módulo-author-ai) ·
+[Especificação de Author AI](../spec/MASTER_SPECIFICATION.md#14-módulo-author-ai) ·
 [Decisões da fase 3](RELATORIO_FASE_3.md#limites-e-próximos-passos)
 
 ## Como avaliar os modelos no Enredo

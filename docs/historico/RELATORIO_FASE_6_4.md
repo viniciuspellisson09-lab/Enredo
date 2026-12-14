@@ -10,9 +10,9 @@ avaliação separada do histórico já salvo.
 
 ## 1. Superfície de ataque, arquivos, backups e logs
 
-- **Permissões do Tauri e CSP** ([`src-tauri/src/security.rs`](../src-tauri/src/security.rs),
-  [`src-tauri/capabilities/main.json`](../src-tauri/capabilities/main.json),
-  [`src-tauri/tauri.conf.json`](../src-tauri/tauri.conf.json)):
+- **Permissões do Tauri e CSP** ([`src-tauri/src/security.rs`](../../src-tauri/src/security.rs),
+  [`src-tauri/capabilities/main.json`](../../src-tauri/capabilities/main.json),
+  [`src-tauri/tauri.conf.json`](../../src-tauri/tauri.conf.json)):
   - Os 6 testes automatizados de segurança em `enredo` confirmam que a
     capability se limita à janela `main`, concede exclusivamente comandos do
     próprio aplicativo (zero permissões `core:` ou de plugins), não inclui
@@ -20,22 +20,22 @@ avaliação separada do histórico já salvo.
     `withGlobalTauri` desligado e aplica CSP restrita (`default-src 'self'`,
     `script-src 'self'`, sem `https:`, sem `asset:`, sem `*`, sem `unsafe-eval`).
 - **Abertura de arquivos, pastas e links**:
-  - `asset_open` ([`src-tauri/src/commands/files.rs`](../src-tauri/src/commands/files.rs),
-    [`crates/author-core/src/application/files.rs`](../crates/author-core/src/application/files.rs))
+  - `asset_open` ([`src-tauri/src/commands/files.rs`](../../src-tauri/src/commands/files.rs),
+    [`crates/author-core/src/application/files.rs`](../../crates/author-core/src/application/files.rs))
     aceita apenas IDs do acervo, exige `AssetGroup::Document` (nunca executáveis)
     e valida o nome físico como `<sha256_64_hex>.<ext>` dentro de `assets/`.
-  - `note_url_open` ([`src-tauri/src/commands/notes.rs`](../src-tauri/src/commands/notes.rs),
-    [`crates/author-core/src/application/notes.rs`](../crates/author-core/src/application/notes.rs))
+  - `note_url_open` ([`src-tauri/src/commands/notes.rs`](../../src-tauri/src/commands/notes.rs),
+    [`crates/author-core/src/application/notes.rs`](../../crates/author-core/src/application/notes.rs))
     aceita apenas IDs de links salvos e revalida `http://` ou `https://`
     (rejeitando `javascript:`, `file:`, `data:`).
   - `publication_reveal`, `backups_open_folder` e `diagnostics_open_logs_folder`
     nunca recebem caminhos da interface.
-- **Restauração de backups `.enredo`** ([`crates/author-core/src/infrastructure/backup_archive.rs`](../crates/author-core/src/infrastructure/backup_archive.rs)):
+- **Restauração de backups `.enredo`** ([`crates/author-core/src/infrastructure/backup_archive.rs`](../../crates/author-core/src/infrastructure/backup_archive.rs)):
   - `verify_backup` valida limites de entradas e tamanho total, bloqueia
     symlinks e caminhos fora da raiz (`enclosed_name()`), exige lista fechada de
     arquivos (`manifest.json`, `project.db`, `assets/<sha256>.<ext>`), extrai
     com `File::create_new` e confere tamanho e SHA-256 em fluxo.
-- **Logs rotativos** ([`src-tauri/src/logging.rs`](../src-tauri/src/logging.rs)):
+- **Logs rotativos** ([`src-tauri/src/logging.rs`](../../src-tauri/src/logging.rs)):
   - Zero chamadas `tracing::` nos módulos de IA (`ai.rs`, `providers.rs`,
     `freellmapi.rs`, `commands/ai.rs`).
   - `commands/ai.rs::failure` devolve apenas `IA: {ErrorCode:?}` sem propagar
@@ -46,7 +46,7 @@ avaliação separada do histórico já salvo.
 
 ## 2. Provedores de IA, seleção de fontes e histórico já salvo
 
-A nova suíte automatizada [`crates/author-core/tests/privacy.rs`](../crates/author-core/tests/privacy.rs)
+A nova suíte automatizada [`crates/author-core/tests/privacy.rs`](../../crates/author-core/tests/privacy.rs)
 usa dois projetos separados (**Projeto Alfa** e **Projeto Beta**) com marcadores
 fictícios distintos (`MARCADOR-ALFA-INCLUIDO-1101`, `MARCADOR-ALFA-EXCLUIDO-2202`,
 `MARCADOR-BETA-ISOLADO-3303`) e uma chave fictícia (`sk-enredo-ficticia-64-99887766`):
@@ -62,7 +62,7 @@ fictícios distintos (`MARCADOR-ALFA-INCLUIDO-1101`, `MARCADOR-ALFA-EXCLUIDO-220
 ### Avaliação separada do histórico já salvo
 
 1. **Comportamento padrão (`previous_turn_id = None`):** na interface
-   ([`src/modules/search/WritingPanel.tsx`](../src/modules/search/WritingPanel.tsx)),
+   ([`src/modules/search/WritingPanel.tsx`](../../src/modules/search/WritingPanel.tsx)),
    `includePrevious` inicia sempre como `false`. Ao continuar uma conversa
    desmarcando uma fonte usada no Turno 1, o campo `"histórico"` vai como `null`
    e o marcador da fonte desmarcada não reaparece no envio.
