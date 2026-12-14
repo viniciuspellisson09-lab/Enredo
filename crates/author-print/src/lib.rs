@@ -31,7 +31,7 @@ type Result<T> = std::result::Result<T, PrintError>;
 
 macro_rules! contract {
     ($name:ident { $($field:ident : $ty:ty,)* }) => {
-        #[derive(Debug, Clone, Serialize, Deserialize)]
+        #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
         #[serde(rename_all = "camelCase", deny_unknown_fields)]
         #[cfg_attr(feature = "ts-export", derive(ts_rs::TS))]
         pub struct $name { $(pub $field: $ty,)* }

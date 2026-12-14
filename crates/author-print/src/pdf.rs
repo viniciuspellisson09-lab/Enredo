@@ -27,18 +27,20 @@ pub(crate) fn compress(data: &[u8]) -> Result<Vec<u8>> {
 
 impl Font {
     pub fn new(id: Ref, bold: bool) -> Result<Self> {
-        let (bytes, name, key): (&[u8], &[u8], &[u8]) = if bold {
-            (
-                include_bytes!("../fonts/LiberationSerif-Bold.ttf"),
-                b"LiberationSerif-Bold",
-                b"Bold",
-            )
-        } else {
-            (
-                include_bytes!("../fonts/LiberationSerif-Regular.ttf"),
-                b"LiberationSerif",
-                b"Regular",
-            )
+        Self::book(id,false,usize::from(bold))
+    }
+
+    pub fn book(id:Ref,sans:bool,style:usize)->Result<Self>{
+        let (bytes,name,key):(&[u8],&[u8],&[u8]) = match (sans,style) {
+            (false,0) => (include_bytes!("../fonts/LiberationSerif-Regular.ttf"),b"LiberationSerif",b"F0"),
+            (false,1) => (include_bytes!("../fonts/LiberationSerif-Bold.ttf"),b"LiberationSerif-Bold",b"F1"),
+            (false,2) => (include_bytes!("../fonts/LiberationSerif-Italic.ttf"),b"LiberationSerif-Italic",b"F2"),
+            (false,3) => (include_bytes!("../fonts/LiberationSerif-BoldItalic.ttf"),b"LiberationSerif-BoldItalic",b"F3"),
+            (true,0) => (include_bytes!("../fonts/LiberationSans-Regular.ttf"),b"LiberationSans",b"F0"),
+            (true,1) => (include_bytes!("../fonts/LiberationSans-Bold.ttf"),b"LiberationSans-Bold",b"F1"),
+            (true,2) => (include_bytes!("../fonts/LiberationSans-Italic.ttf"),b"LiberationSans-Italic",b"F2"),
+            (true,3) => (include_bytes!("../fonts/LiberationSans-BoldItalic.ttf"),b"LiberationSans-BoldItalic",b"F3"),
+            _ => return Err(PrintError::Style),
         };
         let face = Face::parse(bytes, 0).map_err(|_| PrintError::Glyph)?;
         Ok(Self {
@@ -119,6 +121,8 @@ impl Font {
         Ok(())
     }
 
+    pub fn used(&self)->bool { !self.used.is_empty() }
+
     pub fn resource(&self) -> (Name<'static>, Ref) {
         (self.key, self.id)
     }
@@ -162,14 +166,16 @@ impl Font {
         let bb = self.face.global_bounding_box();
         pdf.font_descriptor(descriptor)
             .name(self.name)
-            .flags(FontFlags::SERIF | FontFlags::SYMBOLIC)
+            .flags(FontFlags::SYMBOLIC
+                | if self.name.0.starts_with(b"LiberationSerif"){FontFlags::SERIF}else{FontFlags::empty()}
+                | if self.face.is_italic(){FontFlags::ITALIC}else{FontFlags::empty()})
             .bbox(Rect::new(
                 units(bb.x_min),
                 units(bb.y_min),
                 units(bb.x_max),
                 units(bb.y_max),
             ))
-            .italic_angle(0.)
+            .italic_angle(self.face.italic_angle())
             .ascent(units(self.face.ascender()))
             .descent(units(self.face.descender()))
             .cap_height(units(
