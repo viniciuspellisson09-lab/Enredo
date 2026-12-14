@@ -433,3 +433,9 @@ da versão 1.0 para Windows na etapa 6.7. A etapa 6.8 prevê a primeira prévia 
 Enredo para Android, com escrita offline, consulta de fichas e transferência
 manual de obras por backup `.enredo`. O aceite de cada plataforma é independente.
 A preparação do plano não encerra as pendências da fase 5.
+
+| Etapa | Foco                  | Estado                                                                           |
+| ----- | --------------------- | -------------------------------------------------------------------------------- |
+| 6.1   | Integridade das obras | Suíte repetível implementada e aprovada. Teste interativo com obra real pendente |
+
+[Relatório da etapa 6.1](RELATORIO_FASE_6_1.md)
