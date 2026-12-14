@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/author-core", "src-tauri"]
+members = ["crates/author-core", "crates/author-print", "src-tauri"]
 
 [workspace.package]
 version = "0.5.1"
