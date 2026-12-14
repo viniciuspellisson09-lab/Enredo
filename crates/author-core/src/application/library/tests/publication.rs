@@ -307,6 +307,7 @@ async fn edition_persists_across_reopen_and_backup_restore() {
                 author: edition.author.clone(),
                 scene_titles: edition.scene_titles,
                 cover_asset_id: None,
+                cover: None,
                 opening: edition.opening.clone(),
                 closing: edition.closing.clone(),
                 texts: edition.texts.clone(),
@@ -360,6 +361,7 @@ async fn switching_template_keeps_dedication_and_credits_and_invalidates_review(
             author: edition.author.clone(),
             scene_titles: edition.scene_titles,
             cover_asset_id: None,
+            cover: None,
             opening: edition.opening.clone(),
             closing: edition.closing.clone(),
             texts: edition.texts.clone(),
@@ -382,6 +384,7 @@ async fn switching_template_keeps_dedication_and_credits_and_invalidates_review(
                 author: edition.author,
                 scene_titles: edition.scene_titles,
                 cover_asset_id: None,
+                cover: None,
                 opening: edition.opening,
                 closing: edition.closing,
                 texts: edition.texts,
@@ -462,6 +465,7 @@ async fn toc_renders_once_with_duplicate_titles_and_partial_range_starts_without
             author: edition.author,
             scene_titles: edition.scene_titles,
             cover_asset_id: None,
+            cover: None,
             opening: edition.opening,
             closing: edition.closing,
             texts: edition.texts,
@@ -591,6 +595,7 @@ async fn print_preview_distinguishes_even_odd_and_chapter_first_pages_and_persis
                 author: edition.author.clone(),
                 scene_titles: edition.scene_titles,
                 cover_asset_id: None,
+                cover: None,
                 opening: edition.opening.clone(),
                 closing: edition.closing.clone(),
                 texts: edition.texts.clone(),
@@ -659,6 +664,7 @@ async fn print_preview_distinguishes_even_odd_and_chapter_first_pages_and_persis
             author: saved.author.clone(),
             scene_titles: saved.scene_titles,
             cover_asset_id: None,
+            cover: None,
             opening: saved.opening.clone(),
             closing: saved.closing.clone(),
             texts: saved.texts.clone(),
@@ -696,6 +702,7 @@ async fn layout_validation_rejects_impossible_margins_and_invalid_typography() {
                 author: edition.author,
                 scene_titles: edition.scene_titles,
                 cover_asset_id: None,
+                cover: None,
                 opening: edition.opening,
                 closing: edition.closing,
                 texts: edition.texts,
@@ -704,4 +711,188 @@ async fn layout_validation_rejects_impossible_margins_and_invalid_typography() {
         )
         .await;
     assert!(bad.is_err());
+}
+
+#[tokio::test]
+async fn proof_is_reused_and_changed_images_do_not_replace_the_destination() {
+    use crate::application::files::IncomingFile;
+    use crate::domain::publication::{CoverCrop, CoverPanel, CoverSpec, PdfOutput, PrintMeasures};
+    use sha2::Digest;
+    use std::cell::Cell;
+    let (f, id, _, opts) = setup().await;
+    let lib = &f.library;
+    let files = lib.files(&id).await.unwrap();
+    let original = include_bytes!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../src-tauri/icons/32x32.png"
+    ));
+    let report = files
+        .import(
+            vec![IncomingFile::Bytes {
+                name: "arte.png".into(),
+                bytes: Ok(original.to_vec()),
+            }],
+            None,
+        )
+        .await
+        .unwrap();
+    let asset = report.imported[0].id.clone();
+    let image = f
+        .folder_of(&id)
+        .await
+        .join(ASSETS_DIR)
+        .join(format!("{:x}.png", sha2::Sha256::digest(original)));
+    let ed = lib.publication_edition(&id, &opts.book_id).await.unwrap();
+    let prev = lib.publication_preview(&id, &opts).await.unwrap();
+    let front = CoverPanel {
+        background: "#405060".into(),
+        ink: "#fafafa".into(),
+        crop: None,
+        labels: vec![],
+    };
+    let back = CoverPanel {
+        crop: Some(CoverCrop {
+            asset_id: asset.clone(),
+            zoom: 1.5,
+            x: 10.,
+            y: 60.,
+            dim: 20.,
+        }),
+        ..front.clone()
+    };
+    let cover = CoverSpec {
+        width: 148.,
+        height: 210.,
+        front,
+        back: Some(back),
+        measures: Some(PrintMeasures {
+            bleed: 3.,
+            spine: 4.,
+            confirmed_pages: prev.print.total_pages,
+        }),
+    };
+    let input = PublicationEditionInput {
+        template: ed.template,
+        author: ed.author,
+        scene_titles: ed.scene_titles,
+        cover_asset_id: None,
+        cover: Some(cover),
+        layout: ed.layout,
+        opening: ed.opening,
+        closing: ed.closing,
+        texts: ed.texts,
+    };
+    let saved = lib
+        .save_publication_edition(&id, &opts.book_id, input)
+        .await
+        .unwrap();
+    assert!(files.delete(&asset).await.is_err());
+    assert!(
+        lib.prepare_pdf(&id, &opts, &prev.review_id, PdfOutput::Spread)
+            .await
+            .is_err()
+    );
+    let review = lib.publication_preview(&id, &opts).await.unwrap();
+    let proof = lib
+        .prepare_pdf(&id, &opts, &review.review_id, PdfOutput::Spread)
+        .await
+        .unwrap();
+    assert!(proof.low_resolution);
+    assert_eq!(fs::read(&image).unwrap(), original);
+    let path = f.dir.path().join("capa.pdf");
+    let dest = || PublicationTarget::selected_pdf(&path).unwrap();
+    fs::write(&path, b"anterior").unwrap();
+    let calls = Cell::new(0);
+    assert!(
+        !lib.export_pdf(&id, &opts, &proof, dest(), true, || {
+            calls.set(calls.get() + 1);
+            calls.get() >= 3
+        })
+        .await
+        .unwrap()
+    );
+    assert_eq!(fs::read(&path).unwrap(), b"anterior");
+    assert!(
+        lib.export_pdf(&id, &opts, &proof, dest(), true, || false)
+            .await
+            .unwrap()
+    );
+    assert!(fs::read(&path).unwrap() == proof.bytes());
+    fs::write(&path, b"preservado").unwrap();
+    fs::write(&image, b"substituida").unwrap();
+    assert!(
+        lib.export_pdf(&id, &opts, &proof, dest(), true, || false)
+            .await
+            .is_err()
+    );
+    assert_eq!(fs::read(&path).unwrap(), b"preservado");
+    fs::write(&image, original).unwrap();
+    let backup = lib.create_backup(&id).await.unwrap();
+    let BackupCheck::Valid { token, .. } = lib.check_backup(&backup.file_name).await.unwrap()
+    else {
+        panic!()
+    };
+    let restored = lib.restore_backup(&token, "Cópia da edição").await.unwrap();
+    lib.open(&restored.id).await.unwrap();
+    assert_eq!(
+        lib.publication_edition(&restored.id, &opts.book_id)
+            .await
+            .unwrap(),
+        saved
+    );
+    let review = lib.publication_preview(&restored.id, &opts).await.unwrap();
+    let restored_proof = lib
+        .prepare_pdf(&restored.id, &opts, &review.review_id, PdfOutput::Spread)
+        .await
+        .unwrap();
+    assert!(proof.bytes() == restored_proof.bytes());
+}
+
+#[tokio::test]
+async fn long_paragraph_fills_each_page_and_missing_glyph_blocks_only_pdf() {
+    use crate::domain::publication::{PdfOutput, PrintSectionKind};
+    let (f, id, node, opts) = setup().await;
+    let lib = &f.library;
+    let ms = lib.manuscript(&id).await.unwrap();
+    let long = "A noite ainda era uma criança. ".repeat(360);
+    ms.save_document(&node, 1, &paragraph(&long)).await.unwrap();
+    let review = lib.publication_preview(&id, &opts).await.unwrap();
+    assert!(review.print.total_pages > 3);
+    assert!(
+        review
+            .print
+            .pages
+            .iter()
+            .filter(|p| p.section_kind == PrintSectionKind::Body)
+            .all(|p| !p.blocks.is_empty())
+    );
+    let proof = lib
+        .prepare_pdf(&id, &opts, &review.review_id, PdfOutput::Interior)
+        .await
+        .unwrap();
+    assert!(proof.bytes().starts_with(b"%PDF"));
+    ms.save_document(&node, 2, &paragraph("Um planeta 🪐"))
+        .await
+        .unwrap();
+    let path = f.dir.path().join("romance.pdf");
+    assert!(
+        lib.export_pdf(
+            &id,
+            &opts,
+            &proof,
+            PublicationTarget::selected_pdf(&path).unwrap(),
+            false,
+            || false
+        )
+        .await
+        .is_err()
+    );
+    assert!(!path.exists());
+    let review = lib.publication_preview(&id, &opts).await.unwrap();
+    assert!(review.text.contains("🪐"));
+    assert!(matches!(
+        lib.prepare_pdf(&id, &opts, &review.review_id, PdfOutput::Interior)
+            .await,
+        Err(CoreError::Print(author_print::PrintError::Glyph))
+    ));
 }

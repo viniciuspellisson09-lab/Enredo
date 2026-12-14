@@ -1,6 +1,7 @@
 //! O seletor nativo é a única origem do caminho. O navegador nunca envia o texto
 //! que será gravado. Reunimos novamente a edição e validamos a sessão no fim.
 use super::{Library, OpenProject};
+mod print;
 use crate::application::manuscript::{in_reading_order, live_book};
 use crate::domain::document::{SCHEMA_VERSION, content_hash, validate_content};
 use crate::domain::manuscript::NodeKind;
@@ -11,6 +12,7 @@ use crate::domain::publication::{
 use crate::domain::timestamp::now_iso_utc;
 use crate::error::{CoreError, CoreResult};
 use crate::infrastructure::{manuscript_store as store, publication_store};
+pub use print::PdfProof;
 use sha2::{Digest, Sha256};
 use sqlx::SqliteConnection;
 use std::collections::HashMap;
@@ -93,6 +95,7 @@ async fn snapshot(
             saved.template,
             &saved.author,
             &saved.cover_asset_id,
+            &saved.cover,
             saved.scene_titles,
             &saved.texts,
             &saved.layout,
@@ -193,6 +196,13 @@ fn strip_comments(value: &mut serde_json::Value) {
     }
 }
 
+struct Prepared<'a> {
+    bytes: &'a [u8],
+    review_id: &'a str,
+    images: &'a [print::CheckedImage],
+    extension: &'static str,
+}
+
 #[derive(Debug)]
 pub struct PublicationTarget {
     path: PathBuf,
@@ -226,13 +236,19 @@ fn existing(path: &Path) -> CoreResult<Option<FileState>> {
 
 impl PublicationTarget {
     pub fn selected(path: &Path) -> CoreResult<Self> {
+        Self::with_extension(path, "txt")
+    }
+    pub fn selected_pdf(path: &Path) -> CoreResult<Self> {
+        Self::with_extension(path, "pdf")
+    }
+    fn with_extension(path: &Path, extension: &str) -> CoreResult<Self> {
         let invalid = CoreError::PublicationDestination;
         let name = path.file_name().and_then(|v| v.to_str()).ok_or(invalid)?;
         if !path.is_absolute()
             || name.contains([':', '/', '\\'])
             || !path
                 .extension()
-                .is_some_and(|e| e.eq_ignore_ascii_case("txt"))
+                .is_some_and(|e| e.eq_ignore_ascii_case(extension))
         {
             return Err(CoreError::PublicationDestination);
         }
@@ -318,7 +334,10 @@ impl Library {
             let mut tx = db.pool().begin().await?;
             snapshot(&mut tx, &session, options).await?
         };
-        let preview = edition.txt(options.scene_titles)?;
+        let titles = options.scene_titles;
+        let preview = tokio::task::spawn_blocking(move || edition.txt(titles))
+            .await
+            .map_err(|_| CoreError::PublicationContent)??;
         if active(&*self.open.lock().await, id)?.review_session != session {
             return Err(CoreError::PublicationChanged);
         }
@@ -346,23 +365,47 @@ impl Library {
         if !preview.can_export {
             return Err(CoreError::PublicationContent);
         }
+        let proof = Prepared {
+            bytes: preview.text.as_bytes(),
+            review_id,
+            images: &[],
+            extension: "txt",
+        };
+        self.publish(id, options, target, proof, cancelled).await
+    }
+
+    async fn publish(
+        &self,
+        id: &str,
+        options: &PublicationOptions,
+        target: PublicationTarget,
+        proof: Prepared<'_>,
+        cancelled: impl Fn() -> bool,
+    ) -> CoreResult<bool> {
+        if !target
+            .path
+            .extension()
+            .is_some_and(|e| e.eq_ignore_ascii_case(proof.extension))
+        {
+            return Err(CoreError::PublicationDestination);
+        }
         let parent = target
             .path
             .parent()
             .ok_or(CoreError::PublicationDestination)?;
         let io_error = |e| CoreError::io(&target.path, e);
         let mut temp = tempfile::NamedTempFile::new_in(parent).map_err(io_error)?;
-        for bytes in preview.text.as_bytes().chunks(65536) {
+        for bytes in proof.bytes.chunks(65536) {
             if cancelled() {
                 return Ok(false);
             }
             temp.write_all(bytes).map_err(io_error)?;
         }
         temp.as_file().sync_all().map_err(io_error)?;
-        if temp.as_file().metadata().map_err(io_error)?.len() != preview.text.len() as u64 {
+        if temp.as_file().metadata().map_err(io_error)?.len() != proof.bytes.len() as u64 {
             return Err(CoreError::PublicationContent);
         }
-        drop(preview);
+
         // A trava da sessão impede troca de projeto. A transação impede alterações
         // do manuscrito entre a última conferência e a renomeação no mesmo volume.
         let open = self.open.lock().await;
@@ -375,9 +418,12 @@ impl Library {
         if snapshot(&mut tx, &project.review_session, options)
             .await?
             .review_id
-            != review_id
+            != proof.review_id
         {
             return Err(CoreError::PublicationChanged);
+        }
+        for image in proof.images {
+            image.verify(&mut tx).await?;
         }
         let backups = self.backup_policy.lock().await;
         if cancelled() {

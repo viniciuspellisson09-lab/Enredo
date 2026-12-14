@@ -834,5 +834,31 @@ async fn publication_preserves_a_book_of_100000_words() {
         "MEDIÇÃO | Publicar 100.000 palavras | prévia {read:?} | TXT {write:?} | {} bytes",
         expected.len()
     );
+    let start = std::time::Instant::now();
+    let pdf = lib
+        .prepare_pdf(
+            &id,
+            &options,
+            &proof.review_id,
+            author_core::domain::publication::PdfOutput::Interior,
+        )
+        .await
+        .unwrap();
+    let elapsed = start.elapsed();
+    let dest = data.path().join("Miolo.pdf");
+    let target = PublicationTarget::selected_pdf(&dest).unwrap();
+    let start = std::time::Instant::now();
+    assert!(
+        lib.export_pdf(&id, &options, &pdf, target, false, || false)
+            .await
+            .unwrap()
+    );
+    let write = start.elapsed();
+    assert!(std::fs::read(dest).unwrap() == pdf.bytes());
+    println!(
+        "MEDIÇÃO | PDF de 100.000 palavras | {} páginas | composição {elapsed:?} | gravação {write:?} | {} bytes",
+        proof.print.total_pages,
+        pdf.bytes().len()
+    );
     core.close().await;
 }

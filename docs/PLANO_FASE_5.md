@@ -7,11 +7,12 @@ enviar a um editor ou preparar para impressão. O primeiro percurso completo ser
 **Livro → Publicar → Conferir conteúdo → Prévia → Exportar TXT**. Ele testa a ordem
 de leitura, os limites de privacidade e a gravação segura antes de acrescentar diagramação.
 
-O autor autorizou o início da fase 5. A prévia 0.5.1 já oferece esse percurso em TXT.
-O [ensaio dos motores de PDF](DECISIONS.md#ensaio-de-pdf-da-etapa-51) indica Typst para
-o protótipo. Faltam validar a instalação e a fidelidade em Windows. As etapas 5.2 a 5.7
-continuam planejadas. O teste nativo e a comparação com Gemini real da fase 4 seguem
-pendentes, conforme o [relatório](RELATORIO_FASE_4.md).
+**Situação em 13 de dezembro de 2026.** A prévia 0.5.4 cobre as etapas 5.1 a 5.4.
+O núcleo usa a paginação da 5.3 para gerar o PDF com fontes locais, conforme a
+[decisão da 5.4](DECISIONS.md#pdf-local-na-etapa-54). O [guia](../README.md#publicar-em-pdf)
+explica a separação de miolo e capa e os limites de impressão. O próximo formato
+é o EPUB da etapa 5.5. Ainda faltam o aceite nativo em Windows e a comparação
+com Gemini real registrada no [relatório da fase 4](RELATORIO_FASE_4.md).
 
 ## O que o autor verá
 

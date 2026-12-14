@@ -550,6 +550,13 @@ Conserve o backup original caso pretenda voltar para a 4.4.
 - `payload` guarda JSON com a ordem e a inclusão de `opening` e `closing` e os textos
   editoriais (`credits`, `dedication`, `epigraph`, `preface`, `acknowledgments`, `biography`),
   preservados ao trocar o modelo. Nenhum caminho absoluto ou arquivo exportado é gravado.
+- A 5.3 adicionou `payload.layout` e a 5.4 adicionou `payload.cover`, ambos opcionais.
+  Sem esses campos, o núcleo usa o modelo do livro e nenhuma composição de capa.
+  Cada painel guarda as cores, os textos posicionados e o recorte por ID do acervo.
+  O ID da frente corresponde a `cover_asset_id`. A contracapa usa
+  `cover.back.crop.assetId`. Imagens em uso não podem ser enviadas à lixeira.
+  `measures` inclui sangria, lombada e o total de páginas confirmado, com zero
+  indicando confirmação pendente. As provas em PDF ficam apenas na memória da sessão.
 - Os gatilhos atualizam `project_changes`, garantindo inclusão nos backups `.enredo` e
   preservação na restauração.
 

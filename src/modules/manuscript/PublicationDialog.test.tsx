@@ -107,13 +107,13 @@ async function start() {
   const preview = vi.spyOn(commands, 'publicationPreview').mockResolvedValue(review);
   const publish = vi.spyOn(commands, 'publicationExport').mockResolvedValue('Livro.txt');
   await user.click(await screen.findByRole('button', { name: 'Publicar' }));
-  const dialog = within(await screen.findByRole('dialog', { name: 'Publicar em TXT' }));
+  const dialog = within(await screen.findByRole('dialog', { name: 'Publicar livro' }));
   const generate = () => user.click(dialog.getByRole('button', { name: 'Gerar prévia' }));
   const save = () => dialog.getByRole('button', { name: 'Exportar TXT' });
   return { user, preview, publish, dialog, generate, save };
 }
 
-describe('Publicar em TXT', () => {
+describe('Publicar livro', () => {
   it('identifica o intervalo pelo id e descarta a prévia se mudar a seleção', async () => {
     const { user, preview, dialog, generate, save } = await start();
     expect(save()).toBeDisabled();
@@ -327,5 +327,49 @@ describe('Publicar em TXT', () => {
     // Alterna zoom na prévia de impressão
     await user.click(dialog.getByRole('button', { name: 'Aumentar zoom' }));
     expect(dialog.getByText('115%')).toBeInTheDocument();
+  });
+});
+
+describe('Publicar PDF', () => {
+  it('bloqueia uma capa aberta sem medidas e pede reconferência quando o miolo muda', async () => {
+    const { user, preview, dialog, generate } = await start();
+    vi.spyOn(commands, 'assetsList').mockResolvedValue([]);
+    const pdf = vi
+      .spyOn(commands, 'publicationPdf')
+      .mockRejectedValue(new AppError('PRINT_OVERFLOW', 'bad cover'));
+    await user.selectOptions(dialog.getByLabelText('Arquivo para exportar'), 'spread');
+    expect(dialog.getByRole('tab', { name: 'Capa' })).toHaveAttribute('aria-selected', 'true');
+    expect(dialog.getByRole('button', { name: 'Exportar PDF' })).toBeDisabled();
+    await generate();
+    expect(pdf).not.toHaveBeenCalled();
+    await user.type(dialog.getByLabelText('Sangria (mm)'), '3');
+    await user.type(dialog.getByLabelText('Lombada (mm)'), '8');
+    expect(dialog.getByText('Capa aberta de 310 × 216 mm')).toBeInTheDocument();
+    await user.click(dialog.getByRole('checkbox', { name: /para 2 páginas/ }));
+    preview.mockResolvedValue({ ...review, print: { ...review.print, totalPages: 3 } });
+    await generate();
+    expect(pdf).not.toHaveBeenCalled();
+    const confirm = await dialog.findByRole('checkbox', { name: /para 3 páginas/ });
+    expect(confirm).not.toBeChecked();
+    await user.click(confirm);
+    await generate();
+    expect(pdf.mock.calls[0]?.[4]).toBe('spread');
+    expect(await dialog.findByText(/Há texto sobreposto/)).toBeInTheDocument();
+    expect(dialog.getByRole('button', { name: 'Exportar PDF' })).toBeDisabled();
+  });
+
+  it('impede capa aberta para um intervalo e não salva PDF sem renderização da prova', async () => {
+    const { user, dialog, generate, publish } = await start();
+    const pdf = vi
+      .spyOn(commands, 'publicationPdf')
+      .mockRejectedValue(new AppError('PRINT_GLYPH', 'glyph'));
+    await user.click(dialog.getByLabelText('Intervalo de capítulos'));
+    expect(dialog.getByRole('option', { name: 'PDF · Capa aberta' })).toBeDisabled();
+    await user.selectOptions(dialog.getByLabelText('Arquivo para exportar'), 'interior');
+    await generate();
+    expect(pdf.mock.calls[0]?.[4]).toBe('interior');
+    expect(await dialog.findByText(/A fonte não contém/)).toBeInTheDocument();
+    expect(dialog.getByRole('button', { name: 'Exportar PDF' })).toBeDisabled();
+    expect(publish).not.toHaveBeenCalled();
   });
 });

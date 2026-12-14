@@ -45,12 +45,12 @@ use author_core::domain::project_search::{
     Appearance, SceneCast, SearchHit, SearchKind, SearchTarget, SnippetPart,
 };
 use author_core::domain::publication::{
-    ChapterBreak, ChapterRange, ChapterStyle, EditorialElement, EditorialElementKind,
-    EditorialTexts, PageMargins, PageNumberStart, PageNumbering, PageSide, PageSizePreset,
-    PrintBlock, PrintPage, PrintPreview, PrintRun, PrintSectionKind, PublicationEdition,
-    PublicationEditionInput, PublicationFont, PublicationLayout, PublicationOptions,
-    PublicationPreview, PublicationSection, PublicationTemplate, RunningFooter, RunningHeader,
-    TextAlignment, TocEntry,
+    ChapterBreak, ChapterRange, ChapterStyle, CoverCrop, CoverLabel, CoverPanel, CoverSpec,
+    EditorialElement, EditorialElementKind, EditorialTexts, PageMargins, PageNumberStart,
+    PageNumbering, PageSide, PageSizePreset, PdfOutput, PrintBlock, PrintMeasures, PrintPage,
+    PrintPreview, PrintRun, PrintSectionKind, PublicationEdition, PublicationEditionInput,
+    PublicationFont, PublicationLayout, PublicationOptions, PublicationPreview, PublicationSection,
+    PublicationTemplate, RunningFooter, RunningHeader, TextAlignment, TocEntry,
 };
 use author_core::domain::relationship::{
     AnchorKind, EntityRelationship, NewRelationship, NewRelationshipType, PointDetails,
@@ -142,6 +142,12 @@ fn generate() -> String {
         PublicationEdition::decl(&config),
         PublicationEditionInput::decl(&config),
         ChapterRange::decl(&config),
+        CoverCrop::decl(&config),
+        CoverLabel::decl(&config),
+        CoverPanel::decl(&config),
+        PrintMeasures::decl(&config),
+        CoverSpec::decl(&config),
+        PdfOutput::decl(&config),
         PublicationOptions::decl(&config),
         PublicationSection::decl(&config),
         TocEntry::decl(&config),

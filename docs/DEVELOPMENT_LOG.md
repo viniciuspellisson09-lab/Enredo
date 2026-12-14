@@ -1488,3 +1488,27 @@ em aberto. A publicação é independente dos provedores.
   ficou condicionado ao Windows. A simulação de escrita parcial não esgota um volume.
 - Etapa 5.2 — persistência dos modelos, créditos, dedicatória, sumário e demais elementos
   da edição. Nenhum formato paginado faz parte da prévia 0.5.1.
+
+## 2026-12-13 · Capa, contracapa e PDF (etapa 5.4)
+
+A base recebida foi `a2a0b2e` da branch `fase-3/enredo`. Mantida a migração 24.
+A revisão corrigiu o nível dos capítulos fora de partes, a divisão de parágrafos
+longos e os números do sumário quando o fólio de abertura está oculto.
+
+- Janela **Publicar livro** com TXT, PDF do miolo, frente e capa aberta. O rascunho
+  da capa acompanha as alterações. A prova final usa PDF.js local. Cancelar, mudar a
+  edição ou fechar a janela libera a prova anterior.
+- Testes do núcleo abrangem preservação de originais, alteração de imagem após a
+  prova, cancelamento antes da substituição, restauração por backup, texto extenso,
+  glifos ausentes, medidas incompletas e mudanças de paginação.
+- Em Linux, no teste otimizado de 100.000 palavras, 502 páginas, cerca de 53 ms
+  para a prévia de conteúdo, 135 ms para preparar a prova PDF de 2.393.742 bytes
+  e 9 ms para gravar. Medidas do núcleo, sem seletor de arquivo ou desenho da tela.
+- O exemplo restaurado “O sino da ilha” gerou sete páginas A5, sumário com
+  páginas lógicas 1, 3 e 5, frente avulsa e capa aberta de 310 × 216 mm.
+  Conferência visual e extração com Poppler. Verificação da interface no Chromium
+  com ponte simulada e PDFs reais do núcleo nos dois temas. Nenhuma violação
+  automática nos cenários de prova avaliados com axe.
+- O perfil de prévia é `com.enredo.desktop.preview54`. Compilação cruzada para
+  Windows x64. Instalação, WebView2, diálogos nativos e impressão física ainda
+  precisam de verificação no Windows. A próxima etapa é a 5.5, EPUB.

@@ -42,6 +42,7 @@ const APP_COMMANDS: &[&str] = &[
     "publication_edition_get",
     "publication_edition_save",
     "publication_preview",
+    "publication_pdf",
     "publication_export",
     "publication_cancel",
     "publication_reveal",

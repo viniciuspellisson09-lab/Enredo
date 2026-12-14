@@ -182,10 +182,10 @@ Valem até decisão em contrário.
 
 ## Pendências de decisão
 
-| Tema                                                                    | Quando decidir        |
-| ----------------------------------------------------------------------- | --------------------- |
-| Validar o protótipo Typst no Windows e confirmar a distribuição offline | Antes de fechar a 5.3 |
-| Atualização automática e assinatura de código                           | FASE 6                |
+| Tema                                                             | Quando decidir        |
+| ---------------------------------------------------------------- | --------------------- |
+| Validar a prova local de PDF e a distribuição offline no Windows | Antes de fechar a 5.7 |
+| Atualização automática e assinatura de código                    | FASE 6                |
 
 ## Ensaio de PDF da etapa 5.1
 
@@ -247,3 +247,27 @@ rede, verificar componentes transitivos e avisos de redistribuição, medir o au
 do instalador sobre os 8.472.195 bytes da 0.5.1, verificar hifenização, glifos e
 viúvas visualmente e provar que a prévia usa os mesmos bytes da saída. Reabrir a
 escolha se o protótipo embutido perder texto ou exigir acesso externo.
+
+## PDF local na etapa 5.4
+
+Em 13/12/2026 a versão 0.5.4 passou a usar o paginador da 5.3 com métricas de
+glifos e escrita direta em Rust. O ensaio da 5.1 antecedeu a existência desse
+paginador. Introduzir uma segunda composição com Typst exigiria recalcular quebras,
+números do sumário e lombada. Agora a mesma sequência de linhas gera as páginas e
+o PDF. O PDF.js exibe uma cópia dos bytes mantidos pelo núcleo e só carrega ao abrir
+uma prova. A aba de impressão do TXT e o rascunho interativo da capa são aproximados.
+
+- `author-print` recebe os textos e pixels autorizados. Usa `pdf-writer`, `ttf-parser`,
+  `image` e `flate2`. Fontes locais incorporadas com mapa Unicode incluem Literata,
+  IBM Plex Sans e Liberation Mono em quatro variantes. O script `scripts/fontes-pdf.py`
+  reproduz as duas famílias variáveis a partir das dependências locais. Liberation
+  Mono usa os arquivos estáticos do pacote Debian `fonts-liberation2`.
+- A prova do miolo comporta até 5.000 páginas. O editor recorta os pixels antes de
+  codificá-los de novo, descarta metadados e sinaliza resolução inferior a 300 ppp.
+  A capa aberta tem largura de dois cortes, lombada e duas sangrias. A altura soma
+  duas sangrias ao corte. Há caixas de corte e sangria, texto a 8 mm das bordas de
+  corte e lombada lisa. A confirmação acompanha a paginação do livro inteiro.
+- Para o aceite da 5.7, conferir no Windows a instalação sem rede com WebView2 já
+  instalado, impressão física, fidelidade tipográfica, leitura assistiva e uso de
+  memória com livros grandes. Arquivos em RGB, com repertório de glifos limitado
+  às fontes locais. Hifenização automática, PDF/X e conversão CMYK estão fora da 5.4.

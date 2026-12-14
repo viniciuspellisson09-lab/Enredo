@@ -292,7 +292,8 @@ pub async fn used_as_cover(conn: &mut SqliteConnection, id: &str) -> CoreResult<
     let found: Option<i64> = sqlx::query_scalar(concat!(
         "SELECT 1 FROM project_meta WHERE cover_asset_id = ?1 ",
         "UNION SELECT 1 FROM books WHERE cover_asset_id = ?1 ",
-        "UNION SELECT 1 FROM publication_editions WHERE cover_asset_id = ?1 LIMIT 1"
+        "UNION SELECT 1 FROM publication_editions WHERE cover_asset_id = ?1 ",
+        "OR json_extract(payload, '$.cover.back.crop.assetId') = ?1 LIMIT 1"
     ))
     .bind(id)
     .fetch_optional(conn)

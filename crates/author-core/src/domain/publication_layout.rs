@@ -1,9 +1,11 @@
 //! Diagramação e motor determinístico de paginação para prévia de impressão.
+mod compose;
 use super::manuscript::NodeKind;
 use super::publication::{
     EditorialElement, EditorialElementKind, EditorialTexts, PublicationTemplate, Section, TocEntry,
 };
 use crate::error::{CoreError, CoreResult};
+use author_print::{BookFonts, MM};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::collections::HashMap;
@@ -377,6 +379,9 @@ pub enum PrintBlock {
 pub struct PrintPage {
     pub index: u32,
     pub page_number: Option<u32>,
+    #[serde(skip)]
+    #[cfg_attr(feature = "ts-export", ts(skip))]
+    logical_number: Option<u32>,
     pub side: PageSide,
     pub is_blank: bool,
     pub is_chapter_first_page: bool,
@@ -401,6 +406,9 @@ pub struct PrintPreview {
     pub layout: PublicationLayout,
     pub total_pages: u32,
     pub pages: Vec<PrintPage>,
+    #[serde(skip)]
+    #[cfg_attr(feature = "ts-export", ts(skip))]
+    rows: Vec<Vec<compose::Row>>,
 }
 
 pub(crate) struct PrintInput<'a> {
@@ -423,8 +431,9 @@ struct Paginator<'a> {
     text_width_mm: f32,
     text_height_mm: f32,
     line_height_mm: f32,
-    avg_char_width_mm: f32,
-    paragraph_gap_mm: f32,
+    fonts: BookFonts,
+    rows: Vec<Vec<compose::Row>>,
+    current_rows: Vec<compose::Row>,
     pages: Vec<PrintPage>,
     current_blocks: Vec<PrintBlock>,
     current_height_mm: f32,
@@ -437,7 +446,11 @@ struct Paginator<'a> {
 }
 
 impl<'a> Paginator<'a> {
-    fn new(layout: &'a PublicationLayout, book_title: &'a str, author: &'a str) -> Self {
+    fn new(
+        layout: &'a PublicationLayout,
+        book_title: &'a str,
+        author: &'a str,
+    ) -> CoreResult<Self> {
         let (width_mm, height_mm) = layout.dimensions_mm();
         let text_width_mm =
             f32::from(width_mm.saturating_sub(layout.margins.inner_mm + layout.margins.outer_mm))
@@ -458,23 +471,19 @@ impl<'a> Paginator<'a> {
                 - footer_reserve)
                 .max(f32::from(MIN_TEXT_HEIGHT_MM) - 14.0);
         let line_height_mm = (layout.font_size_pt * layout.line_height * PT_TO_MM).max(3.0);
-        let char_factor = match layout.font_family {
-            PublicationFont::Literata => 0.49,
-            PublicationFont::IbmPlexSans => 0.51,
-            PublicationFont::Mono => 0.60,
-        };
-        let avg_char_width_mm = (layout.font_size_pt * PT_TO_MM * char_factor).max(1.2);
-        let paragraph_gap_mm = f32::from(layout.paragraph_spacing_pt) * PT_TO_MM;
-
-        Self {
+        Ok(Self {
+            fonts: layout
+                .font_family
+                .fonts()
+                .map_err(|_| CoreError::PublicationContent)?,
+            rows: Vec::new(),
+            current_rows: Vec::new(),
             layout,
             book_title,
             author,
             text_width_mm,
             text_height_mm,
             line_height_mm,
-            avg_char_width_mm,
-            paragraph_gap_mm,
             pages: Vec::new(),
             current_blocks: Vec::new(),
             current_height_mm: 0.0,
@@ -484,7 +493,7 @@ impl<'a> Paginator<'a> {
             current_is_chapter_first: false,
             body_started: false,
             next_number: 1,
-        }
+        })
     }
 
     fn next_page_index(&self) -> u32 {
@@ -492,9 +501,10 @@ impl<'a> Paginator<'a> {
     }
 
     fn flush_page(&mut self) {
-        if self.current_blocks.is_empty() {
+        if self.current_rows.is_empty() {
             return;
         }
+        self.rows.push(std::mem::take(&mut self.current_rows));
         let blocks = std::mem::take(&mut self.current_blocks);
         let page = self.build_page(
             blocks,
@@ -510,6 +520,7 @@ impl<'a> Paginator<'a> {
     }
 
     fn push_blank_page(&mut self) {
+        self.rows.push(Vec::new());
         let page = self.build_page(
             Vec::new(),
             true,
@@ -524,11 +535,11 @@ impl<'a> Paginator<'a> {
     fn start_new_page(&mut self, section: PrintSectionKind, odd_only: bool) {
         self.flush_page();
         self.current_section = section;
-        if section == PrintSectionKind::Body {
-            self.body_started = true;
-        }
         if odd_only && self.next_page_index().is_multiple_of(2) {
             self.push_blank_page();
+        }
+        if section == PrintSectionKind::Body {
+            self.body_started = true;
         }
     }
 
@@ -631,6 +642,7 @@ impl<'a> Paginator<'a> {
         PrintPage {
             index,
             page_number,
+            logical_number: raw_number,
             side,
             is_blank,
             is_chapter_first_page,
@@ -647,89 +659,82 @@ impl<'a> Paginator<'a> {
         }
     }
 
-    fn estimate_height(&self, block: &PrintBlock) -> f32 {
-        match block {
-            PrintBlock::TitlePage { .. } => self.text_height_mm,
-            PrintBlock::EditorialHeading { .. } => self.line_height_mm * 3.0,
-            PrintBlock::PartHeading { .. } => self.line_height_mm * 4.5,
-            PrintBlock::ChapterHeading { .. } => match self.layout.chapter_style {
-                ChapterStyle::Classic => self.line_height_mm * 5.0,
-                ChapterStyle::LeftAligned => self.line_height_mm * 3.5,
-                ChapterStyle::Minimal => self.line_height_mm * 2.5,
-            },
-            PrintBlock::SceneHeading { .. } => self.line_height_mm * 2.2,
-            PrintBlock::SceneBreak => self.line_height_mm * 2.0,
-            PrintBlock::Paragraph { runs, indent } => {
-                let extra_indent = if *indent {
-                    f32::from(self.layout.first_line_indent_mm)
-                } else {
-                    0.0
-                };
-                self.lines_for_runs(runs, self.text_width_mm, extra_indent) * self.line_height_mm
-                    + self.paragraph_gap_mm
-            }
-            PrintBlock::Blockquote { runs } => {
-                let width = (self.text_width_mm - 12.0).max(20.0);
-                self.lines_for_runs(runs, width, 0.0) * self.line_height_mm
-                    + self.line_height_mm * 0.8
-            }
-            PrintBlock::ListItem { depth, runs, .. } => {
-                let indent = 6.0 + f32::from(*depth) * 5.0;
-                let width = (self.text_width_mm - indent).max(20.0);
-                self.lines_for_runs(runs, width, 0.0) * self.line_height_mm
-                    + self.paragraph_gap_mm * 0.5
-            }
-            PrintBlock::TocLine { .. } => self.line_height_mm * 1.2,
-        }
-    }
-
-    fn lines_for_runs(&self, runs: &[PrintRun], width_mm: f32, first_line_indent_mm: f32) -> f32 {
-        let chars_per_line = (width_mm / self.avg_char_width_mm).floor().max(12.0) as usize;
-        let first_chars = ((width_mm - first_line_indent_mm).max(12.0) / self.avg_char_width_mm)
-            .floor()
-            .max(10.0) as usize;
-        let full_text: String = runs.iter().map(|r| r.text.as_str()).collect();
-        let mut total_lines = 0_usize;
-        for (line_idx, segment) in full_text.split('\n').enumerate() {
-            let len = segment.chars().count();
-            if len == 0 {
-                total_lines += 1;
-                continue;
-            }
-            let cap = if line_idx == 0 {
-                first_chars
-            } else {
-                chars_per_line
-            };
-            if len <= cap {
-                total_lines += 1;
-            } else {
-                let rest = len - cap;
-                total_lines += 1 + rest.div_ceil(chars_per_line);
-            }
-        }
-        (total_lines.max(1)) as f32
-    }
-
+    // O conteúdo é quebrado por largura dos glifos. A altura de um parágrafo
+    // nunca é usada como unidade indivisível se exceder a área de composição.
     fn push_block(&mut self, block: PrintBlock) {
-        let height = self.estimate_height(&block);
-        let keep_with_next = matches!(
+        let rows = compose::rows(&self.fonts, self.layout, &block, self.text_width_mm * MM);
+        let mut room = self.text_height_mm * MM - self.current_height_mm * MM;
+        let total = rows.iter().map(|r| r.height).sum::<f32>();
+        let heading = matches!(
             block,
             PrintBlock::EditorialHeading { .. }
                 | PrintBlock::ChapterHeading { .. }
+                | PrintBlock::PartHeading { .. }
                 | PrintBlock::SceneHeading { .. }
         );
-        let needed = if keep_with_next {
-            height + self.line_height_mm * 2.0
+        let keep = if heading {
+            2. * self.line_height_mm * MM
         } else {
-            height
+            0.
         };
-        if !self.current_blocks.is_empty() && self.current_height_mm + needed > self.text_height_mm
+        if (heading && total + keep > room)
+            || rows.first().is_some_and(|r| r.height > room)
+            || (rows.len() >= 2 && room < rows[0].height + rows[1].height)
         {
             self.flush_page();
+            room = self.text_height_mm * MM;
         }
-        self.current_height_mm += height;
-        self.current_blocks.push(block);
+        if matches!(block, PrintBlock::TitlePage { .. }) {
+            self.current_height_mm = ((room - total).max(0.) / MM) * 0.36;
+        }
+        let n = rows.len();
+        let mut fragment_start = 0;
+        let mut from = self.current_rows.len();
+        for (i, mut row) in rows.into_iter().enumerate() {
+            let rest = (self.text_height_mm - self.current_height_mm) * MM;
+            if !self.current_rows.is_empty()
+                && (row.height > rest + 0.01
+                    || (i > fragment_start + 1
+                        && n - i == 2
+                        && rest < 2. * self.line_height_mm * MM))
+            {
+                self.push_slice(&block, from, false);
+                self.flush_page();
+                fragment_start = i;
+                from = 0;
+            }
+            row.top = self.current_height_mm * MM;
+            self.current_height_mm += row.height / MM;
+            self.current_rows.push(row);
+        }
+        if fragment_start == 0 {
+            self.current_blocks.push(block);
+        } else {
+            self.push_slice(&block, from, true);
+        }
+    }
+
+    // A visualização de texto também precisa receber só o trecho desta página.
+    // Listas e títulos já trazem os marcadores nas linhas compostas.
+    fn push_slice(&mut self, block: &PrintBlock, from: usize, last: bool) {
+        if last && matches!(block, PrintBlock::TocLine { .. }) {
+            self.current_blocks.push(block.clone());
+            return;
+        }
+        let mut runs = Vec::new();
+        for (index, row) in self.current_rows[from..].iter().enumerate() {
+            if index > 0 {
+                runs.push(plain_run("\n"));
+            }
+            runs.extend_from_slice(&row.runs);
+        }
+        self.current_blocks.push(match block {
+            PrintBlock::Blockquote { .. } => PrintBlock::Blockquote { runs },
+            _ => PrintBlock::Paragraph {
+                runs,
+                indent: false,
+            },
+        });
     }
 
     fn push_plain_paragraphs(&mut self, text: &str) {
@@ -749,7 +754,7 @@ impl<'a> Paginator<'a> {
 }
 
 pub(crate) fn paginate(input: PrintInput<'_>) -> CoreResult<PrintPreview> {
-    let mut paginator = Paginator::new(input.layout, input.book_title, input.author);
+    let mut paginator = Paginator::new(input.layout, input.book_title, input.author)?;
     let mut toc_rendered = false;
 
     // 1. Abertura
@@ -825,10 +830,10 @@ pub(crate) fn paginate(input: PrintInput<'_>) -> CoreResult<PrintPreview> {
                 paginator.current_chapter_title = Some(item.title.clone());
                 paginator.current_node_id = Some(item.id.clone());
                 if !item.title.is_empty() {
-                    node_page_index.insert(item.id.clone(), paginator.next_page_index());
                     paginator.push_block(PrintBlock::PartHeading {
                         text: item.title.clone(),
                     });
+                    node_page_index.insert(item.id.clone(), paginator.next_page_index());
                 }
             }
             NodeKind::Chapter => {
@@ -861,11 +866,11 @@ pub(crate) fn paginate(input: PrintInput<'_>) -> CoreResult<PrintPreview> {
                 first_body_item = false;
                 paginator.current_chapter_title = Some(display_title.clone());
                 paginator.current_node_id = Some(item.id.clone());
-                node_page_index.insert(item.id.clone(), paginator.next_page_index());
                 paginator.push_block(PrintBlock::ChapterHeading {
                     number: chapter_number,
                     title: display_title,
                 });
+                node_page_index.insert(item.id.clone(), paginator.next_page_index());
             }
             NodeKind::Scene => {
                 if input.scene_titles && !item.title.is_empty() {
@@ -917,7 +922,7 @@ pub(crate) fn paginate(input: PrintInput<'_>) -> CoreResult<PrintPreview> {
         let num = paginator
             .pages
             .get((page_index.saturating_sub(1)) as usize)
-            .and_then(|p| p.page_number.or(Some(p.index)));
+            .and_then(|p| p.logical_number.or(Some(p.index)));
         resolved_numbers.insert(node_id.clone(), (*page_index, num));
     }
 
@@ -948,6 +953,7 @@ pub(crate) fn paginate(input: PrintInput<'_>) -> CoreResult<PrintPreview> {
         layout: input.layout.clone(),
         total_pages,
         pages: paginator.pages,
+        rows: paginator.rows,
     })
 }
 

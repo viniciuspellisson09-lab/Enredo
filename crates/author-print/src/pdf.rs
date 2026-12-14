@@ -1,5 +1,5 @@
 //! PDF com fonte local incorporada e mapa Unicode. Não aceita código PDF do usuário.
-use crate::{PrintError, Result};
+use crate::{Family, PrintError, Result};
 use flate2::{Compression, write::ZlibEncoder};
 use pdf_writer::{
     Content, Filter, Finish, Name, Pdf, Rect, Ref, Str,
@@ -27,19 +27,71 @@ pub(crate) fn compress(data: &[u8]) -> Result<Vec<u8>> {
 
 impl Font {
     pub fn new(id: Ref, bold: bool) -> Result<Self> {
-        Self::book(id,false,usize::from(bold))
+        Self::book(id, Family::Literata, usize::from(bold))
     }
 
-    pub fn book(id:Ref,sans:bool,style:usize)->Result<Self>{
-        let (bytes,name,key):(&[u8],&[u8],&[u8]) = match (sans,style) {
-            (false,0) => (include_bytes!("../fonts/LiberationSerif-Regular.ttf"),b"LiberationSerif",b"F0"),
-            (false,1) => (include_bytes!("../fonts/LiberationSerif-Bold.ttf"),b"LiberationSerif-Bold",b"F1"),
-            (false,2) => (include_bytes!("../fonts/LiberationSerif-Italic.ttf"),b"LiberationSerif-Italic",b"F2"),
-            (false,3) => (include_bytes!("../fonts/LiberationSerif-BoldItalic.ttf"),b"LiberationSerif-BoldItalic",b"F3"),
-            (true,0) => (include_bytes!("../fonts/LiberationSans-Regular.ttf"),b"LiberationSans",b"F0"),
-            (true,1) => (include_bytes!("../fonts/LiberationSans-Bold.ttf"),b"LiberationSans-Bold",b"F1"),
-            (true,2) => (include_bytes!("../fonts/LiberationSans-Italic.ttf"),b"LiberationSans-Italic",b"F2"),
-            (true,3) => (include_bytes!("../fonts/LiberationSans-BoldItalic.ttf"),b"LiberationSans-BoldItalic",b"F3"),
+    pub fn book(id: Ref, family: Family, style: usize) -> Result<Self> {
+        let (bytes, name, key): (&[u8], &[u8], &[u8]) = match (family, style) {
+            (Family::Literata, 0) => (
+                include_bytes!("../fonts/Literata-Regular.ttf"),
+                b"Literata-Regular",
+                b"F0",
+            ),
+            (Family::Literata, 1) => (
+                include_bytes!("../fonts/Literata-Bold.ttf"),
+                b"Literata-Bold",
+                b"F1",
+            ),
+            (Family::Literata, 2) => (
+                include_bytes!("../fonts/Literata-Italic.ttf"),
+                b"Literata-Italic",
+                b"F2",
+            ),
+            (Family::Literata, 3) => (
+                include_bytes!("../fonts/Literata-BoldItalic.ttf"),
+                b"Literata-BoldItalic",
+                b"F3",
+            ),
+            (Family::IBMPlexSans, 0) => (
+                include_bytes!("../fonts/IBMPlexSans-Regular.ttf"),
+                b"IBMPlexSans-Regular",
+                b"F0",
+            ),
+            (Family::IBMPlexSans, 1) => (
+                include_bytes!("../fonts/IBMPlexSans-Bold.ttf"),
+                b"IBMPlexSans-Bold",
+                b"F1",
+            ),
+            (Family::IBMPlexSans, 2) => (
+                include_bytes!("../fonts/IBMPlexSans-Italic.ttf"),
+                b"IBMPlexSans-Italic",
+                b"F2",
+            ),
+            (Family::IBMPlexSans, 3) => (
+                include_bytes!("../fonts/IBMPlexSans-BoldItalic.ttf"),
+                b"IBMPlexSans-BoldItalic",
+                b"F3",
+            ),
+            (Family::LiberationMono, 0) => (
+                include_bytes!("../fonts/LiberationMono-Regular.ttf"),
+                b"LiberationMono",
+                b"F0",
+            ),
+            (Family::LiberationMono, 1) => (
+                include_bytes!("../fonts/LiberationMono-Bold.ttf"),
+                b"LiberationMono-Bold",
+                b"F1",
+            ),
+            (Family::LiberationMono, 2) => (
+                include_bytes!("../fonts/LiberationMono-Italic.ttf"),
+                b"LiberationMono-Italic",
+                b"F2",
+            ),
+            (Family::LiberationMono, 3) => (
+                include_bytes!("../fonts/LiberationMono-BoldItalic.ttf"),
+                b"LiberationMono-BoldItalic",
+                b"F3",
+            ),
             _ => return Err(PrintError::Style),
         };
         let face = Face::parse(bytes, 0).map_err(|_| PrintError::Glyph)?;
@@ -121,7 +173,9 @@ impl Font {
         Ok(())
     }
 
-    pub fn used(&self)->bool { !self.used.is_empty() }
+    pub fn used(&self) -> bool {
+        !self.used.is_empty()
+    }
 
     pub fn resource(&self) -> (Name<'static>, Ref) {
         (self.key, self.id)
@@ -166,9 +220,19 @@ impl Font {
         let bb = self.face.global_bounding_box();
         pdf.font_descriptor(descriptor)
             .name(self.name)
-            .flags(FontFlags::SYMBOLIC
-                | if self.name.0.starts_with(b"LiberationSerif"){FontFlags::SERIF}else{FontFlags::empty()}
-                | if self.face.is_italic(){FontFlags::ITALIC}else{FontFlags::empty()})
+            .flags(
+                FontFlags::SYMBOLIC
+                    | if self.name.0.starts_with(b"Literata") {
+                        FontFlags::SERIF
+                    } else {
+                        FontFlags::empty()
+                    }
+                    | if self.face.is_italic() {
+                        FontFlags::ITALIC
+                    } else {
+                        FontFlags::empty()
+                    },
+            )
             .bbox(Rect::new(
                 units(bb.x_min),
                 units(bb.y_min),

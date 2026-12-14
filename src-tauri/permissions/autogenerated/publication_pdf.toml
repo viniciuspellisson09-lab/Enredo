@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-publication-pdf"
+description = "Enables the publication_pdf command without any pre-configured scope."
+commands.allow = ["publication_pdf"]
+
+[[permission]]
+identifier = "deny-publication-pdf"
+description = "Denies the publication_pdf command without any pre-configured scope."
+commands.deny = ["publication_pdf"]

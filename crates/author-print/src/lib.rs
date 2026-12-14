@@ -1,6 +1,8 @@
 //! Capas para o Enredo. Medidas físicas em mm, tamanho de letra em pontos.
 //! Sem acesso ao sistema de arquivos. O chamador fornece só imagens autorizadas.
 mod art;
+mod book;
+pub use book::{BookFonts, Family, Fragment, Sheet};
 mod pdf;
 
 use serde::{Deserialize, Serialize};

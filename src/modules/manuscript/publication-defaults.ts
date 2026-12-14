@@ -129,6 +129,7 @@ export function defaultEditionInput(
     author: '',
     sceneTitles: preset.sceneTitles,
     coverAssetId: null,
+    cover: null,
     opening: preset.opening,
     closing: preset.closing,
     texts: {
@@ -157,6 +158,7 @@ export function toEditionInput(edition: PublicationEdition): PublicationEditionI
     author: edition.author,
     sceneTitles: edition.sceneTitles,
     coverAssetId: edition.coverAssetId,
+    cover: edition.cover,
     opening: edition.opening.map((item) => ({ ...item })),
     closing: edition.closing.map((item) => ({ ...item })),
     texts: { ...edition.texts },

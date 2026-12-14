@@ -41,6 +41,7 @@
     "allow-publication-edition-get",
     "allow-publication-edition-save",
     "allow-publication-preview",
+    "allow-publication-pdf",
     "allow-publication-export",
     "allow-publication-cancel",
     "allow-publication-reveal",

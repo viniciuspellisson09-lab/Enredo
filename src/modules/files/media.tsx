@@ -1,5 +1,5 @@
 import { FileAudio, FileText, ImageOff } from 'lucide-react';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, type CSSProperties } from 'react';
 
 import type { AssetGroup } from '@/shared/api';
 import { cn } from '@/shared/lib/utils';
@@ -37,6 +37,7 @@ export function AssetImage({
   alt,
   className,
   fit = 'cover',
+  style,
 }: {
   projectId: string;
   assetId: string | null;
@@ -44,6 +45,7 @@ export function AssetImage({
   alt: string;
   className?: string | undefined;
   fit?: 'cover' | 'contain';
+  style?: CSSProperties;
 }) {
   const bytes = useAssetBytes(projectId, assetId);
   const data = assetId !== null ? bytes.data : undefined;
@@ -54,6 +56,7 @@ export function AssetImage({
       <img
         ref={image}
         alt={alt}
+        style={style}
         className={cn(frame, fit === 'cover' ? 'object-cover' : 'object-contain')}
       />
     );

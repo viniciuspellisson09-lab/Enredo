@@ -10,6 +10,10 @@ import {
   templatePreset,
   toEditionInput,
 } from '@/modules/manuscript/publication-defaults';
+import { PublicationCoverDraft } from '@/modules/manuscript/PublicationCoverDraft';
+import { PublicationCoverPanel } from '@/modules/manuscript/PublicationCoverPanel';
+import { initialCover, trimSize } from '@/modules/manuscript/publication-cover';
+import { PublicationPdfProof } from '@/modules/manuscript/PublicationPdfProof';
 import { PublicationLayoutPanel } from '@/modules/manuscript/PublicationLayoutPanel';
 import { PublicationPrintPreview } from '@/modules/manuscript/PublicationPrintPreview';
 import { flushAllSessions, hasUnsavedSessions } from '@/modules/writing/sessions';
@@ -22,6 +26,7 @@ import {
   type EditorialElementKind,
   type PublicationEditionInput,
   type PublicationOptions,
+  type PdfOutput,
   type PublicationPreview,
   type PublicationTemplate,
 } from '@/shared/api';
@@ -59,7 +64,8 @@ export function PublicationDialog(props: Props) {
 }
 
 type Stage = 'generateBusy' | 'choosing' | 'writing' | 'savingEdition';
-type Tab = 'contents' | 'edition' | 'layout';
+type Tab = 'contents' | 'edition' | 'layout' | 'cover';
+type Format = 'txt' | PdfOutput;
 
 function disableAll(list: EditorialElement[]): EditorialElement[] {
   return list.map((item) => ({ ...item, enabled: false }));
@@ -89,23 +95,30 @@ function PublicationWorkspace({ projectId, outline }: Props) {
   const [partialClosing, setPartialClosing] = useState<EditorialElement[] | null>(null);
   const [focusElement, setFocusElement] = useState<EditorialElementKind | null>(null);
   const [review, setReview] = useState<PublicationPreview | null>(null);
+  const [format, setFormat] = useState<Format>('txt');
+  const [pages, setPages] = useState(0);
+  const [pdf, setPdf] = useState<{ id: string; data: ArrayBuffer } | null>(null);
+  const [ready, setReady] = useState(false);
+  const [low, setLow] = useState(false);
+  const isCover = format === 'front' || format === 'spread';
   const [pageIndex, setPageIndex] = useState(1);
   const [stage, setStage] = useState<Stage | null>(null);
   const [error, setError] = useState<unknown>(null);
   const [message, setMessage] = useState('');
   const [saved, setSaved] = useState<string | null>(null);
   const request = useRef<string | null>(null);
-  const touched = useRef(false);
+  const [loaded, setLoaded] = useState(false);
   const first = chapters.findIndex((c) => c.id === range?.first);
-  const busy = stage !== null;
+  const busy = !loaded || stage !== null;
 
   useEffect(() => {
     let active = true;
     void commands
       .publicationEditionGet(projectId, bookId)
-      .then((loaded) => {
-        if (!active || touched.current) return;
-        setEdition(toEditionInput(loaded));
+      .then((savedEdition) => {
+        if (!active) return;
+        setEdition(toEditionInput(savedEdition));
+        setLoaded(true);
       })
       .catch((reason: unknown) => {
         if (active) setError(toAppError(reason));
@@ -124,7 +137,27 @@ function PublicationWorkspace({ projectId, outline }: Props) {
     [],
   );
 
+  useEffect(
+    () => () => {
+      if (pdf) void commands.publicationCancel(pdf.id).catch(() => undefined);
+    },
+    [pdf],
+  );
+
+  function selectFormat(next: Format) {
+    clearReview();
+    setFormat(next);
+    if (next === 'spread' || next === 'front') {
+      setTab('cover');
+      if (!edition.cover)
+        updateEdition((prev) => ({ ...prev, cover: initialCover(outline.book.title, prev) }));
+    } else if (tab === 'cover') setTab('contents');
+  }
+
   function clearReview() {
+    setPdf(null);
+    setReady(false);
+    setLow(false);
     setReview(null);
     setError(null);
     setMessage('');
@@ -132,8 +165,23 @@ function PublicationWorkspace({ projectId, outline }: Props) {
   }
 
   function updateEdition(updater: (prev: PublicationEditionInput) => PublicationEditionInput) {
-    touched.current = true;
-    setEdition((prev) => updater(prev));
+    setEdition((prev) => {
+      const next = updater(prev);
+      if (!next.cover) return next;
+      const [width, height] = trimSize(next.layout);
+      const measures = next.cover.measures;
+      return {
+        ...next,
+        coverAssetId: next.cover.front.crop?.assetId ?? null,
+        cover: {
+          ...next.cover,
+          width,
+          height,
+          measures:
+            measures && prev.layout !== next.layout ? { ...measures, confirmedPages: 0 } : measures,
+        },
+      };
+    });
     setDirty(true);
     clearReview();
   }
@@ -166,6 +214,7 @@ function PublicationWorkspace({ projectId, outline }: Props) {
       setPartialOpening(disableAll(edition.opening));
       setPartialClosing(disableAll(edition.closing));
     }
+    if (format === 'spread') setFormat('interior');
     setRange(next);
     clearReview();
   }
@@ -211,12 +260,12 @@ function PublicationWorkspace({ projectId, outline }: Props) {
     setSaved(null);
     setMessage('');
     setStage(preview ? 'choosing' : 'generateBusy');
-    if (!preview) setReview(null);
+    if (!preview) clearReview();
     try {
       await flushAllSessions();
       if (request.current !== id) return;
       if (hasUnsavedSessions()) {
-        setReview(null);
+        clearReview();
         setMessage(t('publication.unsaved'));
         return;
       }
@@ -232,9 +281,40 @@ function PublicationWorkspace({ projectId, outline }: Props) {
         if (request.current === id) {
           setReview(result);
           setPageIndex(1);
+          const count = result.print.totalPages;
+          if (!range) setPages(count);
+          if (!result.canExport) {
+            setTab('contents');
+            return;
+          }
+          if (format === 'txt') return;
+          const m = edition.cover?.measures;
+          if (
+            format === 'spread' &&
+            (!m ||
+              m.spine < 0.1 ||
+              m.spine > 100 ||
+              m.bleed < 0 ||
+              m.bleed > 25 ||
+              m.confirmedPages !== count)
+          ) {
+            setTab('cover');
+            return;
+          }
+          const data = await commands.publicationPdf(
+            projectId,
+            options,
+            result.reviewId,
+            id,
+            format,
+            setLow,
+          );
+          if (request.current === id) setPdf({ id, data });
+          else void commands.publicationCancel(id).catch(() => undefined);
         }
         return;
       }
+      if (format !== 'txt' && (!pdf || !ready)) return;
       const file = await commands.publicationExport(
         projectId,
         options,
@@ -243,13 +323,15 @@ function PublicationWorkspace({ projectId, outline }: Props) {
         () => {
           if (request.current === id) setStage('writing');
         },
+        ...(pdf ? [pdf.id] : []),
       );
       if (request.current !== id) return;
       setMessage(file ? t('publication.saved', { file }) : t('publication.cancelled'));
       if (file) setSaved(id);
     } catch (reason) {
+      if (request.current !== id) return;
       const problem = toAppError(reason);
-      if (problem.code !== 'PUBLICATION_DESTINATION' && problem.code !== 'IO') setReview(null);
+      if (problem.code !== 'PUBLICATION_DESTINATION' && problem.code !== 'IO') clearReview();
       setError(problem);
     } finally {
       if (request.current === id) {
@@ -309,24 +391,47 @@ function PublicationWorkspace({ projectId, outline }: Props) {
     <>
       <div className="grid shrink-0 gap-5 md:grid-cols-[19rem_minmax(0,1fr)]">
         <div className="flex max-h-[clamp(18rem,56vh,40rem)] min-w-0 flex-col gap-3 overflow-y-auto pr-1">
+          <Field
+            label={t('publication.pdf.format')}
+            hint={range ? t('publication.pdf.partial') : ''}
+          >
+            {(control) => (
+              <Select
+                {...control}
+                value={format}
+                disabled={busy}
+                onChange={(e) => {
+                  selectFormat(e.target.value as Format);
+                }}
+              >
+                {(['txt', 'interior', 'front', 'spread'] as const).map((key) => (
+                  <option key={key} value={key} disabled={key === 'spread' && !!range}>
+                    {t(`publication.pdf.${key}`)}
+                  </option>
+                ))}
+              </Select>
+            )}
+          </Field>
           <div
             role="tablist"
             aria-label={t('publication.title')}
-            className="grid grid-cols-3 gap-1 rounded-md border border-border bg-muted/40 p-1"
+            className="grid grid-cols-[1fr_0.85fr_1.1fr_0.7fr] gap-1 rounded-md border border-border bg-muted/40 p-1"
           >
-            {(['contents', 'edition', 'layout'] as const).map((item) => (
+            {(['contents', 'edition', 'layout', 'cover'] as const).map((item) => (
               <button
                 key={item}
                 type="button"
                 role="tab"
+                disabled={busy}
                 aria-selected={tab === item}
                 onClick={() => {
-                  setTab(item);
+                  if (item === 'cover' && !isCover) selectFormat('front');
+                  else setTab(item);
                 }}
                 className={
                   tab === item
-                    ? 'rounded bg-background px-2 py-1.5 text-xs font-medium text-foreground shadow-xs'
-                    : 'rounded px-2 py-1.5 text-xs text-muted-foreground hover:text-foreground'
+                    ? 'rounded bg-background px-0.5 py-1.5 text-xs font-medium text-foreground shadow-xs'
+                    : 'rounded px-0.5 py-1.5 text-xs text-muted-foreground hover:text-foreground'
                 }
               >
                 {t(`publication.tabs.${item}`)}
@@ -414,7 +519,7 @@ function PublicationWorkspace({ projectId, outline }: Props) {
               <p className="border-t border-border pt-3 text-[0.8125rem] text-muted-foreground">
                 {t('publication.privacy')}
               </p>
-              {review ? (
+              {review && (!isCover || !review.canExport) ? (
                 <Contents
                   outline={outline}
                   projectId={projectId}
@@ -450,6 +555,26 @@ function PublicationWorkspace({ projectId, outline }: Props) {
               }}
               onSave={() => void saveEditionOnly()}
             />
+          ) : tab === 'cover' && edition.cover ? (
+            <>
+              <PublicationCoverPanel
+                projectId={projectId}
+                cover={edition.cover}
+                pages={pages}
+                busy={busy}
+                spread={format === 'spread'}
+                onChange={(cover) => {
+                  updateEdition((prev) => ({ ...prev, cover }));
+                }}
+              />
+              <Button
+                variant="outline"
+                disabled={busy || !dirty}
+                onClick={() => void saveEditionOnly()}
+              >
+                {t('publication.edition.save')}
+              </Button>
+            </>
           ) : (
             <PublicationLayoutPanel
               layout={edition.layout}
@@ -463,7 +588,42 @@ function PublicationWorkspace({ projectId, outline }: Props) {
             />
           )}
         </div>
-        <Proof review={review} pageIndex={pageIndex} onPageIndexChange={setPageIndex} />
+        {format === 'txt' ? (
+          <Proof review={review} pageIndex={pageIndex} onPageIndexChange={setPageIndex} />
+        ) : pdf && review ? (
+          <PublicationPdfProof
+            key={pdf.id}
+            data={pdf.data}
+            pageIndex={pageIndex}
+            onPageIndexChange={setPageIndex}
+            onReady={setReady}
+            low={low}
+            text={
+              isCover
+                ? [
+                    ...(format === 'spread' ? (edition.cover?.back?.labels ?? []) : []),
+                    ...(edition.cover?.front.labels ?? []),
+                  ]
+                    .map((l) => l.text)
+                    .join('\n\n')
+                : review.text
+            }
+          />
+        ) : isCover && edition.cover && review?.canExport !== false ? (
+          <PublicationCoverDraft
+            projectId={projectId}
+            cover={edition.cover}
+            spread={format === 'spread'}
+            pending={review && format === 'spread' && !busy ? pages : 0}
+          />
+        ) : (
+          <div className="flex h-[clamp(20rem,56vh,40rem)] flex-col items-center justify-center gap-4 rounded-md border border-border p-6 text-center text-muted-foreground">
+            <BookOpen aria-hidden="true" className="size-8" strokeWidth={1.5} />
+            <p className="max-w-xs" role="status">
+              {review && !review.canExport ? t('publication.blocked') : t('publication.pdf.prompt')}
+            </p>
+          </div>
+        )}
       </div>
       {error ? <ErrorState error={error} /> : null}
       <DialogFooter className="flex-wrap items-center border-t border-border pt-4">
@@ -501,9 +661,12 @@ function PublicationWorkspace({ projectId, outline }: Props) {
             >
               {review ? t('publication.refresh') : t('publication.generate')}
             </Button>
-            <Button disabled={busy || !review?.canExport} onClick={() => void run(review)}>
+            <Button
+              disabled={busy || !review?.canExport || (format !== 'txt' && (!pdf || !ready))}
+              onClick={() => void run(review)}
+            >
               <FileDown aria-hidden="true" />
-              {t('publication.export')}
+              {t(format === 'txt' ? 'publication.export' : 'publication.pdf.export')}
             </Button>
           </>
         )}

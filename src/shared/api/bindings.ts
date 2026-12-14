@@ -14,7 +14,7 @@ export type AiPreferences = { settings: AiSettings, hasKey: boolean, savedKeys: 
 
 export type AppearanceSettings = { theme: Theme, };
 
-export type ErrorCode = "PUBLICATION_CHANGED" | "PUBLICATION_DESTINATION" | "PUBLICATION_CONTENT" | "AI_AUTHENTICATION" | "AI_CREDENTIAL" | "AI_UNAVAILABLE" | "AI_TIMEOUT" | "AI_QUOTA" | "AI_RESPONSE" | "AI_MODEL" | "AI_CANCELLED" | "AI_BUSY" | "AI_REVIEW_CHANGED" | "CANON_CHANGED" | "AI_BUDGET" | "AI_DISABLED" | "VALIDATION" | "NOT_FOUND" | "CONFLICT" | "DATABASE_CORRUPTED" | "DATABASE_NEWER_THAN_APP" | "MIGRATION_FAILED" | "DATABASE" | "IO" | "STORED_DATA_INVALID" | "INVALID_BACKUP" | "INTERNAL";
+export type ErrorCode = "PRINT_SIZE" | "PRINT_PAGES" | "PRINT_IMAGE" | "PRINT_OVERFLOW" | "PRINT_GLYPH" | "PRINT_STYLE" | "PRINT_LIMIT" | "PUBLICATION_CHANGED" | "PUBLICATION_DESTINATION" | "PUBLICATION_CONTENT" | "AI_AUTHENTICATION" | "AI_CREDENTIAL" | "AI_UNAVAILABLE" | "AI_TIMEOUT" | "AI_QUOTA" | "AI_RESPONSE" | "AI_MODEL" | "AI_CANCELLED" | "AI_BUSY" | "AI_REVIEW_CHANGED" | "CANON_CHANGED" | "AI_BUDGET" | "AI_DISABLED" | "VALIDATION" | "NOT_FOUND" | "CONFLICT" | "DATABASE_CORRUPTED" | "DATABASE_NEWER_THAN_APP" | "MIGRATION_FAILED" | "DATABASE" | "IO" | "STORED_DATA_INVALID" | "INVALID_BACKUP" | "INTERNAL";
 
 export type CommandError = { code: ErrorCode, message: string, };
 
@@ -169,11 +169,23 @@ export type EditorialElement = { kind: EditorialElementKind, enabled: boolean, }
 
 export type EditorialTexts = { credits: string, dedication: string, epigraph: string, preface: string, acknowledgments: string, biography: string, };
 
-export type PublicationEdition = { bookId: string, schemaVersion: number, template: PublicationTemplate, author: string, sceneTitles: boolean, coverAssetId: string | null, opening: Array<EditorialElement>, closing: Array<EditorialElement>, texts: EditorialTexts, layout: PublicationLayout, };
+export type PublicationEdition = { bookId: string, schemaVersion: number, template: PublicationTemplate, author: string, sceneTitles: boolean, coverAssetId: string | null, cover: CoverSpec | null, opening: Array<EditorialElement>, closing: Array<EditorialElement>, texts: EditorialTexts, layout: PublicationLayout, };
 
-export type PublicationEditionInput = { template: PublicationTemplate, author: string, sceneTitles: boolean, coverAssetId: string | null, opening: Array<EditorialElement>, closing: Array<EditorialElement>, texts: EditorialTexts, layout: PublicationLayout, };
+export type PublicationEditionInput = { template: PublicationTemplate, author: string, sceneTitles: boolean, coverAssetId: string | null, cover: CoverSpec | null, opening: Array<EditorialElement>, closing: Array<EditorialElement>, texts: EditorialTexts, layout: PublicationLayout, };
 
 export type ChapterRange = { first: string, last: string, };
+
+export type CoverCrop = { assetId: string, zoom: number, x: number, y: number, dim: number, };
+
+export type CoverLabel = { text: string, points: number, top: number, centered: boolean, bold: boolean, };
+
+export type CoverPanel = { background: string, ink: string, crop: CoverCrop | null, labels: Array<CoverLabel>, };
+
+export type PrintMeasures = { bleed: number, spine: number, confirmedPages: number, };
+
+export type CoverSpec = { width: number, height: number, front: CoverPanel, back: CoverPanel | null, measures: PrintMeasures | null, };
+
+export type PdfOutput = "interior" | "front" | "spread";
 
 export type PublicationOptions = { bookId: string, chapters: ChapterRange | null, sceneTitles: boolean, opening: Array<EditorialElement> | null, closing: Array<EditorialElement> | null, };
 

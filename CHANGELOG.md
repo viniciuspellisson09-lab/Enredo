@@ -8,6 +8,14 @@ Mudanças visíveis de cada versão. O formato segue o
 
 ### Adicionado
 
+- Prévia 0.5.4 para Windows x64. **Publicar** ganhou PDFs de miolo, frente e capa
+  aberta. A edição guarda recortes de imagens do acervo sem modificar os originais.
+  A prova usa o arquivo gerado no computador e verifica alterações antes de salvar.
+  A capa aberta exige medidas da gráfica e confirmação da paginação. O sumário
+  conserva o número lógico de capítulos mesmo quando a abertura omite o fólio.
+- Etapas 5.2 e 5.3. Modelos editoriais e textos por livro, sumário, diagramação
+  e conferência de páginas pares e ímpares.
+
 - Prévia 0.5.1 para Windows x64. **Publicar** permite conferir um livro inteiro
   ou capítulos consecutivos e exportar em TXT. A prévia avisa sobre itens vazios.
   Mudanças no livro, nas opções ou no destino exigem nova conferência.

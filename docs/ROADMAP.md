@@ -11,7 +11,7 @@ da nova fase é aprovado.
 | 2    | Mundo: entidades, fichas, relações, notas e pesquisa, acervo de arquivos               | Concluída e aceita em 2026-12-11 |
 | 3    | Planejamento narrativo: linhas de enredo, Storyboard, quadros, arcos, mapa, cronologia | Concluída                        |
 | 4    | IA: adaptadores de provedores, contexto do projeto, cânone                             | Em andamento                     |
-| 5    | Publicação, revisão, diagramação e exportação                                          | 5.1 disponível em prévia         |
+| 5    | Publicação, revisão, diagramação e exportação                                          | 5.4 disponível em prévia         |
 | 6    | Acabamento: desempenho, acessibilidade, atualização e distribuição                     | Não iniciada                     |
 
 ## FASE 0: Fundação
@@ -418,7 +418,7 @@ permanecem registradas. O [plano de publicação](PLANO_FASE_5.md) tem sete etap
 | 5.1   | Conferência, prévia e TXT                           | Implementados. Ensaio de PDF realizado em Linux. Aceite no Windows pendente |
 | 5.2   | Modelos por livro, sumário, abertura e encerramento | Implementada (migração 24, modelos Romance e Leitura crítica, sumário)      |
 | 5.3   | Diagramação e prévia de impressão                   | Concluída                                                                   |
-| 5.4   | Capa, contracapa e PDF                              | Planejada                                                                   |
+| 5.4   | Capa, contracapa e PDF                              | Implementada em prévia. Aceite no Windows pendente                          |
 | 5.5   | EPUB adaptável                                      | Planejada                                                                   |
 | 5.6   | DOCX para revisão                                   | Planejada                                                                   |
 | 5.7   | Validação, guia e instalador                        | Planejada                                                                   |

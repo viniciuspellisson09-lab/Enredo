@@ -16,6 +16,8 @@ struct EditionPayload {
     texts: EditorialTexts,
     #[serde(default)]
     layout: Option<PublicationLayout>,
+    #[serde(default)]
+    cover: Option<crate::domain::publication::CoverSpec>,
 }
 
 pub async fn find_edition(
@@ -67,6 +69,7 @@ pub async fn find_edition(
         author,
         scene_titles: scene_titles != 0,
         cover_asset_id,
+        cover: payload.cover,
         opening: payload.opening,
         closing: payload.closing,
         texts: payload.texts,
@@ -83,7 +86,13 @@ pub async fn save_edition(
     input.validate()?;
     let input = input.normalized();
 
-    if let Some(asset_id) = input.cover_asset_id.as_deref() {
+    let back = input
+        .cover
+        .as_ref()
+        .and_then(|c| c.back.as_ref())
+        .and_then(|p| p.crop.as_ref())
+        .map(|c| c.asset_id.as_str());
+    for asset_id in input.cover_asset_id.as_deref().into_iter().chain(back) {
         let exists = sqlx::query(
             "SELECT 1 FROM assets WHERE id = ? AND kind = 'file' AND deleted_at IS NULL
             AND mime IN ('image/png', 'image/jpeg', 'image/webp')",
@@ -93,7 +102,7 @@ pub async fn save_edition(
         .await?
         .is_some();
         if !exists {
-            return Err(CoreError::not_found("asset", asset_id));
+            return Err(author_print::PrintError::Image.into());
         }
     }
 
@@ -102,6 +111,7 @@ pub async fn save_edition(
         closing: input.closing.clone(),
         texts: input.texts.clone(),
         layout: Some(input.layout.clone()),
+        cover: input.cover.clone(),
     };
     let payload_json =
         serde_json::to_string(&payload).map_err(|_| CoreError::PublicationContent)?;
@@ -137,6 +147,7 @@ pub async fn save_edition(
         author: input.author,
         scene_titles: input.scene_titles,
         cover_asset_id: input.cover_asset_id,
+        cover: input.cover,
         opening: input.opening,
         closing: input.closing,
         texts: input.texts,

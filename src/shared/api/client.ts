@@ -37,6 +37,7 @@ import type {
   BookOutline,
   PublicationEdition,
   PublicationEditionInput,
+  PdfOutput,
   PublicationOptions,
   PublicationPreview,
   BootstrapInfo,
@@ -251,14 +252,32 @@ export const commands = {
     call<PublicationEdition>('publication_edition_save', { projectId, bookId, edition }),
   publicationPreview: (projectId: string, options: PublicationOptions) =>
     call<PublicationPreview>('publication_preview', { projectId, options }),
+  publicationPdf: (
+    projectId: string,
+    options: PublicationOptions,
+    reviewId: string,
+    requestId: string,
+    output: PdfOutput,
+    resolution: (low: boolean) => void,
+  ) =>
+    call<ArrayBuffer>('publication_pdf', {
+      projectId,
+      options,
+      reviewId,
+      requestId,
+      output,
+      onResolution: new Channel<boolean>(resolution),
+    }),
   publicationExport: (
     projectId: string,
     options: PublicationOptions,
     reviewId: string,
     requestId: string,
     writing: () => void,
+    pdfId?: string,
   ) =>
     call<string | null>('publication_export', {
+      pdfId: pdfId ?? null,
       projectId,
       options,
       reviewId,

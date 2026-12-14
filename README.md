@@ -3,9 +3,9 @@
 Ambiente desktop para criar, organizar, desenvolver, revisar e publicar obras literárias.
 "Author Studio" é o nome de desenvolvimento do projeto; o produto se chama **Enredo**.
 
-**Prévia 0.5.1.** Na estrutura do livro, **Publicar** gera uma prévia do manuscrito
-inteiro ou de um intervalo de capítulos e salva em TXT. A publicação é local e
-funciona com a IA desligada.
+**Prévia 0.5.4.** Na estrutura do livro, **Publicar** permite salvar uma edição,
+diagramar o miolo, montar a capa e exportar em TXT ou PDF. A publicação funciona
+localmente com a IA desligada.
 
 Consulte o [relatório da fase 4](docs/RELATORIO_FASE_4.md) e o
 [roteiro de avaliação](docs/AVALIACAO_4_7.md).
@@ -13,22 +13,48 @@ As [fontes](#revisar-fontes-no-projeto) e conversas ficam no projeto.
 Use o Ollama local ou selecione um serviço externo em **Configurações → Inteligência artificial**.
 Só o teste concluído troca a conexão ativa. O Enredo não procura outro provedor se houver falha.
 O [plano](docs/PLANO_FASE_4.md) define os critérios de aceite da fase.
-O [plano da fase 5](docs/PLANO_FASE_5.md) detalha o TXT e as próximas saídas em PDF, EPUB e DOCX.
+O [plano da fase 5](docs/PLANO_FASE_5.md) detalha as saídas em TXT e PDF e os próximos formatos, EPUB e DOCX.
 O [relatório da fase 3](docs/RELATORIO_FASE_3.md) cobre o planejamento narrativo.
 
-### Abrir a prévia 0.5.1 no Windows
+### Abrir a prévia 0.5.4 no Windows
 
 Use o instalador ou extraia o ZIP inteiro em uma pasta nova e abra `enredo.exe`. No ZIP,
 mantenha `WebView2Loader.dll` ao lado do executável. Para experimentar sem usar sua obra,
-importe `O-oitavo-nome.enredo` em **Biblioteca → Importar backup → Restaurar**.
+importe `O-sino-da-ilha.enredo` em **Biblioteca → Importar backup → Restaurar**.
 
-As duas opções usam o perfil `com.enredo.desktop.preview51`. Na 4.7, faça um backup
-da sua obra e feche o aplicativo. Na 5.1, importe o arquivo `.enredo` e configure a IA
+As duas opções usam o perfil `com.enredo.desktop.preview54`. Na versão anterior, faça um backup
+da sua obra e feche o aplicativo. Na 5.4, importe o arquivo `.enredo` e configure a IA
 novamente. Guarde a cópia original. A pasta padrão de backups continua compartilhada.
 Se você configurou `ENREDO_DATA_DIR`, confira esse destino antes de abrir.
 
-Para compilar com esse perfil, use `pnpm tauri build --bundles nsis --config ./scripts/preview51.json`.
+Para compilar com esse perfil, use `pnpm tauri build --bundles nsis --config ./scripts/preview54.json`.
 O script de validação e o comando `pnpm tauri dev` mantêm o perfil padrão do repositório.
+
+### Publicar em PDF
+
+1. Abra o livro, clique em **Publicar** e selecione **PDF · Miolo**.
+   Em **Edição**, escolha o modelo, a autoria, os textos de abertura e o sumário.
+   Em **Aparência**, defina o formato de corte, as margens e a tipografia.
+2. Clique em **Gerar prévia**. As alterações da edição ficam salvas no livro.
+   Confira os números do sumário e as quebras. Com foco na prova, use ←, →,
+   Home e End. **Ver texto** mostra a alternativa textual. **Exportar PDF** grava
+   exatamente a prova exibida. Páginas em branco podem manter capítulos à direita.
+3. Para a capa, mude a saída para **PDF · Frente da capa** ou **PDF · Capa aberta**.
+   Na aba **Capa**, escolha uma imagem já importada no **Acervo** ou uma cor de fundo.
+   Ajuste o recorte, o escurecimento, o título e a autoria. O rascunho é aproximado.
+   Confira a posição final na prova antes de exportar.
+4. Para a **capa aberta**, selecione **Livro inteiro** em **Conteúdo**. Informe
+   sangria e lombada fornecidas pela gráfica. Use **Contracapa** para editar o verso.
+   Gere a prévia do livro, confirme as medidas para a contagem atual e atualize
+   a prévia. Se a contagem mudar, confira as medidas novamente.
+5. Salve cada saída em um arquivo diferente. O PDF usa RGB e fontes incorporadas.
+   Confirme com a gráfica se ela aceita esse formato. A prévia ainda não produz
+   PDF/X, CMYK, marcas de corte, texto sobre a lombada ou hifenização automática.
+
+**Exemplo no ZIP.** Em “O sino da ilha”, confira o miolo A5 em sete páginas,
+com sumário nas páginas iniciais e capítulos nas páginas físicas 3, 5 e 7.
+As medidas de demonstração de 3 mm de sangria e 8 mm de lombada servem apenas
+para testar a montagem da capa aberta de 310 × 216 mm.
 
 ### Publicar em TXT
 
@@ -45,7 +71,7 @@ O script de validação e o comando `pnpm tauri dev` mantêm o perfil padrão do
 O TXT usa UTF-8, quebras LF, títulos e separadores. Os estilos e as imagens não são
 exportados. A prosa comentada permanece, os comentários ficam de fora. Para voltar
 ao editor, clique no título de um item vazio. Depois de alterar o livro, gere outra
-prévia. As opções valem só enquanto o diálogo estiver aberto.
+prévia. O intervalo de capítulos é temporário. A edição fica salva no livro.
 
 **Exemplo no ZIP.** Importe o projeto de demonstração, abra “O sino da ilha” e compare
 a saída com `O-sino-da-ilha.txt`. Selecione “A carta do farol” nos dois campos e

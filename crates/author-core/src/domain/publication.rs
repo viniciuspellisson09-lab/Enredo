@@ -12,6 +12,17 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::collections::HashSet;
 
+pub use author_print::{CoverCrop, CoverLabel, CoverPanel, CoverSpec, PrintMeasures};
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase")]
+#[cfg_attr(feature = "ts-export", derive(ts_rs::TS))]
+pub enum PdfOutput {
+    Interior,
+    Front,
+    Spread,
+}
+
 pub const EDITION_SCHEMA_VERSION: u32 = 1;
 const MAX_AUTHOR_CHARS: usize = 200;
 const MAX_EDITORIAL_TEXT_CHARS: usize = 20_000;
@@ -200,6 +211,8 @@ pub struct PublicationEdition {
     pub author: String,
     pub scene_titles: bool,
     pub cover_asset_id: Option<String>,
+    #[serde(default)]
+    pub cover: Option<CoverSpec>,
     pub opening: Vec<EditorialElement>,
     pub closing: Vec<EditorialElement>,
     pub texts: EditorialTexts,
@@ -216,6 +229,7 @@ impl PublicationEdition {
             author: String::new(),
             scene_titles: template.default_scene_titles(),
             cover_asset_id: None,
+            cover: None,
             opening: template.default_opening(),
             closing: template.default_closing(),
             texts: EditorialTexts::default(),
@@ -241,6 +255,8 @@ pub struct PublicationEditionInput {
     pub author: String,
     pub scene_titles: bool,
     pub cover_asset_id: Option<String>,
+    #[serde(default)]
+    pub cover: Option<CoverSpec>,
     pub opening: Vec<EditorialElement>,
     pub closing: Vec<EditorialElement>,
     pub texts: EditorialTexts,
@@ -260,6 +276,23 @@ impl PublicationEditionInput {
         validate_element_list(&self.closing, false)?;
         self.texts.validate()?;
         self.layout.validate()?;
+        if let Some(cover) = &self.cover {
+            let (w, h) = self.layout.dimensions_mm();
+            if cover.width != f32::from(w)
+                || cover.height != f32::from(h)
+                || cover.front.crop.as_ref().map(|c| &c.asset_id) != self.cover_asset_id.as_ref()
+                || std::iter::once(&cover.front)
+                    .chain(cover.back.iter())
+                    .any(|p| {
+                        p.labels.len() > 4
+                            || p.labels.iter().any(|l| l.text.len() > 16384)
+                            || p.ink.len() != 7
+                            || p.background.len() != 7
+                    })
+            {
+                return Err(CoreError::Print(author_print::PrintError::Style));
+            }
+        }
         Ok(())
     }
 

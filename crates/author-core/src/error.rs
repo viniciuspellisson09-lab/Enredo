@@ -10,6 +10,13 @@ use serde::{Deserialize, Serialize};
 #[serde(rename_all = "SCREAMING_SNAKE_CASE")]
 #[cfg_attr(feature = "ts-export", derive(ts_rs::TS))]
 pub enum ErrorCode {
+    PrintSize,
+    PrintPages,
+    PrintImage,
+    PrintOverflow,
+    PrintGlyph,
+    PrintStyle,
+    PrintLimit,
     PublicationChanged,
     PublicationDestination,
     PublicationContent,
@@ -42,6 +49,8 @@ pub enum ErrorCode {
 
 #[derive(Debug, thiserror::Error)]
 pub enum CoreError {
+    #[error(transparent)]
+    Print(#[from] author_print::PrintError),
     #[error("publication preview no longer matches this project")]
     PublicationChanged,
     #[error("publication destination is invalid, protected or changed")]
@@ -118,6 +127,18 @@ pub enum CoreError {
 impl CoreError {
     pub fn code(&self) -> ErrorCode {
         match self {
+            Self::Print(problem) => {
+                use author_print::PrintError::*;
+                match problem {
+                    Size => ErrorCode::PrintSize,
+                    Pages => ErrorCode::PrintPages,
+                    Image => ErrorCode::PrintImage,
+                    Overflow => ErrorCode::PrintOverflow,
+                    Glyph => ErrorCode::PrintGlyph,
+                    Style => ErrorCode::PrintStyle,
+                    Limit => ErrorCode::PrintLimit,
+                }
+            }
             Self::PublicationChanged => ErrorCode::PublicationChanged,
             Self::PublicationDestination => ErrorCode::PublicationDestination,
             Self::PublicationContent => ErrorCode::PublicationContent,
