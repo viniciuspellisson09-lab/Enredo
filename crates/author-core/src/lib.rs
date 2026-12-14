@@ -15,5 +15,5 @@ pub mod infrastructure;
 
 mod core;
 
-pub use crate::core::AppCore;
+pub use crate::core::{AppCore, CoreConfig, DEFAULT_BACKUP_DIR, LIBRARY_DIR};
 pub use crate::error::{CoreError, ErrorCode};

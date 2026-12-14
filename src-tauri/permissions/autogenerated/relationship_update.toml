@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-relationship-update"
+description = "Enables the relationship_update command without any pre-configured scope."
+commands.allow = ["relationship_update"]
+
+[[permission]]
+identifier = "deny-relationship-update"
+description = "Denies the relationship_update command without any pre-configured scope."
+commands.deny = ["relationship_update"]

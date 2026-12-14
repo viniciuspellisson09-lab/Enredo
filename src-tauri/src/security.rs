@@ -122,5 +122,9 @@ fn content_security_policy_is_strict() {
         "the UI must not load or call remote origins"
     );
     assert!(!csp.contains('*'));
+    // Capas chegam como bytes e viram endereços `blob:`; o protocolo de
+    // arquivos do Tauri (`asset:`) continua fora.
+    assert!(csp.contains("img-src 'self' data: blob:;"));
+    assert!(!csp.contains("asset:"));
     assert_ne!(config["app"]["withGlobalTauri"], serde_json::json!(true));
 }

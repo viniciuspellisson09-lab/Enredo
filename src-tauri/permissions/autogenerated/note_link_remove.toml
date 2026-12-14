@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-note-link-remove"
+description = "Enables the note_link_remove command without any pre-configured scope."
+commands.allow = ["note_link_remove"]
+
+[[permission]]
+identifier = "deny-note-link-remove"
+description = "Denies the note_link_remove command without any pre-configured scope."
+commands.deny = ["note_link_remove"]

@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-timeline-views-list"
+description = "Enables the timeline_views_list command without any pre-configured scope."
+commands.allow = ["timeline_views_list"]
+
+[[permission]]
+identifier = "deny-timeline-views-list"
+description = "Denies the timeline_views_list command without any pre-configured scope."
+commands.deny = ["timeline_views_list"]

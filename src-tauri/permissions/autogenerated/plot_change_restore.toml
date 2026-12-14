@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-plot-change-restore"
+description = "Enables the plot_change_restore command without any pre-configured scope."
+commands.allow = ["plot_change_restore"]
+
+[[permission]]
+identifier = "deny-plot-change-restore"
+description = "Denies the plot_change_restore command without any pre-configured scope."
+commands.deny = ["plot_change_restore"]

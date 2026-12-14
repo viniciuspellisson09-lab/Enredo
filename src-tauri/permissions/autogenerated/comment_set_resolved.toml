@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-comment-set-resolved"
+description = "Enables the comment_set_resolved command without any pre-configured scope."
+commands.allow = ["comment_set_resolved"]
+
+[[permission]]
+identifier = "deny-comment-set-resolved"
+description = "Denies the comment_set_resolved command without any pre-configured scope."
+commands.deny = ["comment_set_resolved"]

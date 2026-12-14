@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-entity-delete"
+description = "Enables the entity_delete command without any pre-configured scope."
+commands.allow = ["entity_delete"]
+
+[[permission]]
+identifier = "deny-entity-delete"
+description = "Denies the entity_delete command without any pre-configured scope."
+commands.deny = ["entity_delete"]

@@ -19,9 +19,9 @@ async function openSettings(): Promise<void> {
 }
 
 describe('fundação do aplicativo', () => {
-  it('abre na tela inicial, com a versão real e a navegação da fase', async () => {
-    await expect($('h1')).toHaveText('Enredo');
-    await expect($('main')).toHaveText(expect.stringContaining('Versão 0.1.0'));
+  it('abre na Biblioteca, com a navegação da fase', async () => {
+    await expect($('h1')).toHaveText('Biblioteca');
+    await expect($('main')).toHaveText(expect.stringContaining('Nenhum projeto ainda'));
     await capture('inicio-escuro');
 
     // textContent em vez de getText: o WebDriver do WebKit devolve texto vazio
@@ -29,7 +29,7 @@ describe('fundação do aplicativo', () => {
     const labels = await browser.execute(() =>
       Array.from(document.querySelectorAll('nav a'), (link) => link.textContent),
     );
-    expect(labels).toEqual(['Início', 'Configurações']);
+    expect(labels).toEqual(['Biblioteca', 'Configurações']);
     await expect($('nav a[href$="/settings"]')).toBeDisplayed();
   });
 
@@ -42,12 +42,13 @@ describe('fundação do aplicativo', () => {
     const diagnostics = $('#diagnostico');
 
     await expect(diagnostics).toHaveText(expect.stringContaining('Íntegro'));
-    await expect(diagnostics).toHaveText(expect.stringContaining('1 de 1'));
+    await expect(diagnostics).toHaveText(expect.stringContaining('3 de 3'));
     await expect(diagnostics).toHaveText(expect.stringContaining('WAL'));
 
     const dataDir = process.env.ENREDO_DATA_DIR ?? '';
     expect(dataDir).not.toBe('');
     await expect(diagnostics).toHaveText(expect.stringContaining(path.join(dataDir, 'app.db')));
+    await expect(diagnostics).toHaveText(expect.stringContaining(path.join(dataDir, 'library')));
     await capture('configuracoes-escuro');
   });
 
@@ -87,7 +88,7 @@ describe('fundação do aplicativo', () => {
   it('depois de fechar e reabrir o aplicativo, o tema escolhido permanece', async () => {
     await browser.reloadSession();
 
-    await expect($('h1')).toHaveText('Enredo');
+    await expect($('h1')).toHaveText('Biblioteca');
     expect(await isDark()).toBe(false);
     await capture('inicio-claro');
 

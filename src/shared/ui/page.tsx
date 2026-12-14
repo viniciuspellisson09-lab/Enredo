@@ -6,18 +6,36 @@ import { cn } from '@/shared/lib/utils';
 export function Page({ children, className }: { children: ReactNode; className?: string }) {
   return (
     <div className="h-full overflow-y-auto">
-      <div className={cn('mx-auto flex w-full max-w-3xl flex-col gap-10 px-10 py-12', className)}>
+      <div
+        className={cn(
+          'mx-auto flex w-full max-w-3xl flex-col gap-12 px-6 pt-8 pb-16 sm:px-10 sm:pt-10',
+          className,
+        )}
+      >
         {children}
       </div>
     </div>
   );
 }
 
-export function PageHeader({ title, description }: { title: string; description?: string }) {
+export function PageHeader({
+  title,
+  description,
+  actions,
+}: {
+  title: string;
+  description?: string | undefined;
+  actions?: ReactNode | undefined;
+}) {
   return (
-    <header className="flex flex-col gap-2">
-      <h1 className="text-2xl font-semibold tracking-tight text-foreground">{title}</h1>
-      {description ? <p className="text-muted-foreground">{description}</p> : null}
+    <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+      <div className="flex min-w-0 flex-col gap-2">
+        <h1 className="font-serif text-[1.75rem] leading-tight font-semibold tracking-[-0.015em] text-foreground">
+          {title}
+        </h1>
+        {description ? <p className="max-w-prose text-muted-foreground">{description}</p> : null}
+      </div>
+      {actions ? <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div> : null}
     </header>
   );
 }
@@ -31,21 +49,29 @@ export function PageSection({
 }: {
   id: string;
   title: string;
-  description?: string;
-  actions?: ReactNode;
-  children: ReactNode;
+  description?: string | undefined;
+  actions?: ReactNode | undefined;
+  children?: ReactNode;
 }) {
   const headingId = `${id}-heading`;
   return (
-    <section id={id} aria-labelledby={headingId} className="flex scroll-mt-12 flex-col gap-5">
-      <div className="flex items-start justify-between gap-4">
-        <div className="flex flex-col gap-1">
-          <h2 id={headingId} className="text-base font-semibold text-foreground">
+    <section id={id} aria-labelledby={headingId} className="flex scroll-mt-12 flex-col gap-4">
+      {/* Cabeça de seção como num livro: versaletes sobre um fio, ações à direita. */}
+      <div className="flex flex-col gap-1.5">
+        <div className="flex min-h-8 flex-wrap items-end justify-between gap-x-4 gap-y-2 border-b border-foreground/70 pb-1.5">
+          <h2
+            id={headingId}
+            className="text-[0.6875rem] font-semibold tracking-[0.14em] text-foreground uppercase"
+          >
             {title}
           </h2>
-          {description ? <p className="text-muted-foreground">{description}</p> : null}
+          {actions ? (
+            <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div>
+          ) : null}
         </div>
-        {actions ? <div className="flex shrink-0 items-center gap-2">{actions}</div> : null}
+        {description ? (
+          <p className="max-w-prose text-[0.8125rem] text-muted-foreground">{description}</p>
+        ) : null}
       </div>
       {children}
     </section>

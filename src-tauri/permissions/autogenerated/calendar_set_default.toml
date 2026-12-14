@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-calendar-set-default"
+description = "Enables the calendar_set_default command without any pre-configured scope."
+commands.allow = ["calendar_set_default"]
+
+[[permission]]
+identifier = "deny-calendar-set-default"
+description = "Denies the calendar_set_default command without any pre-configured scope."
+commands.deny = ["calendar_set_default"]

@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-arc-move"
+description = "Enables the arc_move command without any pre-configured scope."
+commands.allow = ["arc_move"]
+
+[[permission]]
+identifier = "deny-arc-move"
+description = "Denies the arc_move command without any pre-configured scope."
+commands.deny = ["arc_move"]

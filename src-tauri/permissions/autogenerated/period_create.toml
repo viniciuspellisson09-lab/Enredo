@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-period-create"
+description = "Enables the period_create command without any pre-configured scope."
+commands.allow = ["period_create"]
+
+[[permission]]
+identifier = "deny-period-create"
+description = "Denies the period_create command without any pre-configured scope."
+commands.deny = ["period_create"]

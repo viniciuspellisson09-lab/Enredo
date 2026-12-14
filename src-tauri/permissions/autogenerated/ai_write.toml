@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-ai-write"
+description = "Enables the ai_write command without any pre-configured scope."
+commands.allow = ["ai_write"]
+
+[[permission]]
+identifier = "deny-ai-write"
+description = "Denies the ai_write command without any pre-configured scope."
+commands.deny = ["ai_write"]

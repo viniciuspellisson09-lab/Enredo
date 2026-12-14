@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-project-cover-remove"
+description = "Enables the project_cover_remove command without any pre-configured scope."
+commands.allow = ["project_cover_remove"]
+
+[[permission]]
+identifier = "deny-project-cover-remove"
+description = "Denies the project_cover_remove command without any pre-configured scope."
+commands.deny = ["project_cover_remove"]

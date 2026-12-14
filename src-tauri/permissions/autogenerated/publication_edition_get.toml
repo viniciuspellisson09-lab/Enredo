@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-publication-edition-get"
+description = "Enables the publication_edition_get command without any pre-configured scope."
+commands.allow = ["publication_edition_get"]
+
+[[permission]]
+identifier = "deny-publication-edition-get"
+description = "Denies the publication_edition_get command without any pre-configured scope."
+commands.deny = ["publication_edition_get"]

@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-entity-set-value"
+description = "Enables the entity_set_value command without any pre-configured scope."
+commands.allow = ["entity_set_value"]
+
+[[permission]]
+identifier = "deny-entity-set-value"
+description = "Denies the entity_set_value command without any pre-configured scope."
+commands.deny = ["entity_set_value"]

@@ -23,6 +23,38 @@ export default defineConfig({
   build: {
     target: 'es2022',
     sourcemap: false,
+    rolldownOptions: {
+      output: {
+        codeSplitting: {
+          groups: [
+            {
+              name: 'vendor-react',
+              test: /[\\/]node_modules[\\/](react|react-dom|scheduler)[\\/]/,
+            },
+            {
+              name: 'vendor-tanstack',
+              test: /[\\/]node_modules[\\/]@tanstack[\\/]/,
+            },
+            {
+              name: 'vendor-editor',
+              test: /[\\/]node_modules[\\/](@tiptap|prosemirror-[^\\/]+)[\\/]/,
+            },
+            {
+              name: 'vendor-ui',
+              test: /[\\/]node_modules[\\/](radix-ui|@radix-ui|lucide-react)[\\/]/,
+            },
+            {
+              name: 'vendor-dnd',
+              test: /[\\/]node_modules[\\/]@dnd-kit[\\/]/,
+            },
+            {
+              name: 'vendor-d3',
+              test: /[\\/]node_modules[\\/]d3-[^\\/]+[\\/]/,
+            },
+          ],
+        },
+      },
+    },
   },
   test: {
     environment: 'jsdom',

@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-relationship-map-delete"
+description = "Enables the relationship_map_delete command without any pre-configured scope."
+commands.allow = ["relationship_map_delete"]
+
+[[permission]]
+identifier = "deny-relationship-map-delete"
+description = "Denies the relationship_map_delete command without any pre-configured scope."
+commands.deny = ["relationship_map_delete"]

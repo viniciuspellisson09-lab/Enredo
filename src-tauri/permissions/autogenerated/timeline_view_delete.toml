@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-timeline-view-delete"
+description = "Enables the timeline_view_delete command without any pre-configured scope."
+commands.allow = ["timeline_view_delete"]
+
+[[permission]]
+identifier = "deny-timeline-view-delete"
+description = "Denies the timeline_view_delete command without any pre-configured scope."
+commands.deny = ["timeline_view_delete"]

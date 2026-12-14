@@ -17,6 +17,8 @@ pub struct DiagnosticsReport {
     pub os: String,
     pub arch: String,
     pub data_dir: String,
+    /// Pasta que guarda os projetos.
+    pub library_dir: String,
     pub log_dir: String,
     pub database: DatabaseDiagnostics,
 }
@@ -32,6 +34,7 @@ pub async fn diagnostics_get(state: State<'_, AppState>) -> CommandResult<Diagno
         os: std::env::consts::OS.to_owned(),
         arch: std::env::consts::ARCH.to_owned(),
         data_dir: paths.data_dir.display().to_string(),
+        library_dir: paths.library_dir.display().to_string(),
         log_dir: paths.log_dir.display().to_string(),
         database,
     })

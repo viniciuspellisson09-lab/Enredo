@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-timeline-view-create"
+description = "Enables the timeline_view_create command without any pre-configured scope."
+commands.allow = ["timeline_view_create"]
+
+[[permission]]
+identifier = "deny-timeline-view-create"
+description = "Denies the timeline_view_create command without any pre-configured scope."
+commands.deny = ["timeline_view_create"]

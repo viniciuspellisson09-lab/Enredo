@@ -19,7 +19,21 @@ class ResizeObserverStub {
 }
 globalThis.ResizeObserver = ResizeObserverStub;
 Element.prototype.scrollIntoView = vi.fn();
+// O editor (ProseMirror) mede posições do texto para rolar até o cursor.
+const emptyRects = () => Object.assign([], { item: () => null }) as unknown as DOMRectList;
+const emptyRect = () => new DOMRect(0, 0, 0, 0);
+Range.prototype.getClientRects = emptyRects;
+Range.prototype.getBoundingClientRect = emptyRect;
 window.scrollTo = vi.fn();
+// Sem canvas no jsdom: a régua estima a largura dos nomes.
+HTMLCanvasElement.prototype.getContext = vi.fn(() => null) as never;
+// Capas viram endereços `blob:`, que o jsdom não cria.
+let blobUrls = 0;
+URL.createObjectURL = vi.fn(() => {
+  blobUrls += 1;
+  return `blob:enredo/${String(blobUrls)}`;
+});
+URL.revokeObjectURL = vi.fn();
 
 beforeEach(() => {
   // Estado inicial igual ao de index.html: tema escuro.

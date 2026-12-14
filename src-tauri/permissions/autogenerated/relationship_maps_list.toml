@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-relationship-maps-list"
+description = "Enables the relationship_maps_list command without any pre-configured scope."
+commands.allow = ["relationship_maps_list"]
+
+[[permission]]
+identifier = "deny-relationship-maps-list"
+description = "Denies the relationship_maps_list command without any pre-configured scope."
+commands.deny = ["relationship_maps_list"]

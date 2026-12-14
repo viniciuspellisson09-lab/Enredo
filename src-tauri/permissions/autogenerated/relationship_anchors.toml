@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-relationship-anchors"
+description = "Enables the relationship_anchors command without any pre-configured scope."
+commands.allow = ["relationship_anchors"]
+
+[[permission]]
+identifier = "deny-relationship-anchors"
+description = "Denies the relationship_anchors command without any pre-configured scope."
+commands.deny = ["relationship_anchors"]

@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-scene-plan-set-threads"
+description = "Enables the scene_plan_set_threads command without any pre-configured scope."
+commands.allow = ["scene_plan_set_threads"]
+
+[[permission]]
+identifier = "deny-scene-plan-set-threads"
+description = "Denies the scene_plan_set_threads command without any pre-configured scope."
+commands.deny = ["scene_plan_set_threads"]

@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-arc-get"
+description = "Enables the arc_get command without any pre-configured scope."
+commands.allow = ["arc_get"]
+
+[[permission]]
+identifier = "deny-arc-get"
+description = "Denies the arc_get command without any pre-configured scope."
+commands.deny = ["arc_get"]

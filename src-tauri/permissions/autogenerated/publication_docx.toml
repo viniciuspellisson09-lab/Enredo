@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-publication-docx"
+description = "Enables the publication_docx command without any pre-configured scope."
+commands.allow = ["publication_docx"]
+
+[[permission]]
+identifier = "deny-publication-docx"
+description = "Denies the publication_docx command without any pre-configured scope."
+commands.deny = ["publication_docx"]

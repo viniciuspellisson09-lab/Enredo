@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-entity-set-summary"
+description = "Enables the entity_set_summary command without any pre-configured scope."
+commands.allow = ["entity_set_summary"]
+
+[[permission]]
+identifier = "deny-entity-set-summary"
+description = "Denies the entity_set_summary command without any pre-configured scope."
+commands.deny = ["entity_set_summary"]

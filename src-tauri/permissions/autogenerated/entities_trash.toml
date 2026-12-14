@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-entities-trash"
+description = "Enables the entities_trash command without any pre-configured scope."
+commands.allow = ["entities_trash"]
+
+[[permission]]
+identifier = "deny-entities-trash"
+description = "Denies the entities_trash command without any pre-configured scope."
+commands.deny = ["entities_trash"]

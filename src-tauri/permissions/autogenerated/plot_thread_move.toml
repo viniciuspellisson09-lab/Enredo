@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-plot-thread-move"
+description = "Enables the plot_thread_move command without any pre-configured scope."
+commands.allow = ["plot_thread_move"]
+
+[[permission]]
+identifier = "deny-plot-thread-move"
+description = "Denies the plot_thread_move command without any pre-configured scope."
+commands.deny = ["plot_thread_move"]

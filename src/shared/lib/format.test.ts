@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { formatBytes, formatSystem } from './format';
+import { dayRelativeTo, formatBytes, formatNumber, formatSystem, formatTime } from './format';
 
 /** O Intl usa espaço inseparável entre número e unidade. */
 const normalize = (text: string) => text.replace(/\s/g, ' ');
@@ -29,5 +29,42 @@ describe('formatSystem', () => {
 
   it('mantém nomes desconhecidos como vieram', () => {
     expect(formatSystem('freebsd', 'x86_64')).toBe('freebsd (x86_64)');
+  });
+});
+
+describe('formatTime', () => {
+  it('mostra hora e minuto no horário local', () => {
+    expect(formatTime(new Date(2026, 11, 10, 14, 5).toISOString())).toBe('14:05');
+  });
+
+  it('devolve vazio para datas inválidas', () => {
+    expect(formatTime('ontem')).toBe('');
+  });
+});
+
+describe('formatNumber', () => {
+  it('usa o ponto como separador de milhar', () => {
+    expect(formatNumber(12345)).toBe('12.345');
+  });
+});
+
+describe('dayRelativeTo', () => {
+  // Datas montadas no relógio local, como o autor as vê.
+  const now = new Date(2026, 11, 10, 9, 30);
+
+  it('reconhece hoje e ontem pelo calendário, não por 24 horas', () => {
+    expect(dayRelativeTo(new Date(2026, 11, 10, 0, 5).toISOString(), now)).toBe('today');
+    expect(dayRelativeTo(new Date(2026, 11, 9, 23, 59).toISOString(), now)).toBe('yesterday');
+    expect(dayRelativeTo(new Date(2026, 11, 9, 0, 1).toISOString(), now)).toBe('yesterday');
+    expect(dayRelativeTo(new Date(2026, 11, 8, 23, 59).toISOString(), now)).toBe('other');
+  });
+
+  it('vira o mês e o ano', () => {
+    const newYear = new Date(2027, 0, 1, 8, 0);
+    expect(dayRelativeTo(new Date(2026, 11, 31, 22, 0).toISOString(), newYear)).toBe('yesterday');
+  });
+
+  it('data inválida conta como outro dia', () => {
+    expect(dayRelativeTo('ontem', now)).toBe('other');
   });
 });

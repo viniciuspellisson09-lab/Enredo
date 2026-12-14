@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-section-update"
+description = "Enables the section_update command without any pre-configured scope."
+commands.allow = ["section_update"]
+
+[[permission]]
+identifier = "deny-section-update"
+description = "Denies the section_update command without any pre-configured scope."
+commands.deny = ["section_update"]

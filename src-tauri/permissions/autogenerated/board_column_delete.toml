@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-board-column-delete"
+description = "Enables the board_column_delete command without any pre-configured scope."
+commands.allow = ["board_column_delete"]
+
+[[permission]]
+identifier = "deny-board-column-delete"
+description = "Denies the board_column_delete command without any pre-configured scope."
+commands.deny = ["board_column_delete"]

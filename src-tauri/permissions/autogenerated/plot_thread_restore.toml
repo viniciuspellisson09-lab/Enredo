@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-plot-thread-restore"
+description = "Enables the plot_thread_restore command without any pre-configured scope."
+commands.allow = ["plot_thread_restore"]
+
+[[permission]]
+identifier = "deny-plot-thread-restore"
+description = "Denies the plot_thread_restore command without any pre-configured scope."
+commands.deny = ["plot_thread_restore"]

@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-entity-attachments"
+description = "Enables the entity_attachments command without any pre-configured scope."
+commands.allow = ["entity_attachments"]
+
+[[permission]]
+identifier = "deny-entity-attachments"
+description = "Denies the entity_attachments command without any pre-configured scope."
+commands.deny = ["entity_attachments"]

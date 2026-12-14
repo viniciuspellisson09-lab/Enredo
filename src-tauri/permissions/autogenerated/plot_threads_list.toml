@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-plot-threads-list"
+description = "Enables the plot_threads_list command without any pre-configured scope."
+commands.allow = ["plot_threads_list"]
+
+[[permission]]
+identifier = "deny-plot-threads-list"
+description = "Denies the plot_threads_list command without any pre-configured scope."
+commands.deny = ["plot_threads_list"]

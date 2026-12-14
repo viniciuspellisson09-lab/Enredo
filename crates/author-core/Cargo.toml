@@ -8,19 +8,31 @@ publish.workspace = true
 
 [features]
 # Deriva os tipos TypeScript dos contratos. Usado apenas pela casca para gerar os bindings.
-ts-export = ["dep:ts-rs"]
+ts-export = ["dep:ts-rs", "author-print/ts-export"]
 
 [dependencies]
+base64 = "0.22"
+author-print = { path = "../author-print" }
+tempfile = "3"
+reqwest = { version = "0.13", default-features = false, features = ["json", "stream", "native-tls-no-alpn"] }
 serde.workspace = true
 serde_json.workspace = true
+sha2 = "0.10"
 sqlx = { version = "0.9", default-features = false, features = ["runtime-tokio", "sqlite", "migrate", "macros"] }
 thiserror.workspace = true
 time.workspace = true
+tokio = { version = "1", features = ["sync", "rt", "time", "macros"] }
 tracing.workspace = true
 ts-rs = { workspace = true, optional = true }
+unicode-segmentation = "1"
+unicode-normalization = "0.1"
+# Só lê o cabeçalho das imagens de capa (formato e dimensões), sem decodificar.
+imagesize = { version = "0.15", default-features = false, features = ["png", "jpeg", "webp"] }
+uuid = { version = "1", features = ["v7"] }
+# Só o formato zip comum (deflate): sem criptografia nem outros algoritmos.
+zip = { version = "9", default-features = false, features = ["deflate-flate2-zlib-rs"] }
 
 [dev-dependencies]
-tempfile = "3"
 tokio.workspace = true
 
 [lints]

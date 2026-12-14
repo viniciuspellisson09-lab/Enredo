@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-entity-duplicate"
+description = "Enables the entity_duplicate command without any pre-configured scope."
+commands.allow = ["entity_duplicate"]
+
+[[permission]]
+identifier = "deny-entity-duplicate"
+description = "Denies the entity_duplicate command without any pre-configured scope."
+commands.deny = ["entity_duplicate"]

@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-relationship-map-unpin"
+description = "Enables the relationship_map_unpin command without any pre-configured scope."
+commands.allow = ["relationship_map_unpin"]
+
+[[permission]]
+identifier = "deny-relationship-map-unpin"
+description = "Denies the relationship_map_unpin command without any pre-configured scope."
+commands.deny = ["relationship_map_unpin"]

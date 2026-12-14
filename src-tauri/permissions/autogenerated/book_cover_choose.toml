@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-book-cover-choose"
+description = "Enables the book_cover_choose command without any pre-configured scope."
+commands.allow = ["book_cover_choose"]
+
+[[permission]]
+identifier = "deny-book-cover-choose"
+description = "Denies the book_cover_choose command without any pre-configured scope."
+commands.deny = ["book_cover_choose"]

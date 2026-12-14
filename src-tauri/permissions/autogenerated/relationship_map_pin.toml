@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-relationship-map-pin"
+description = "Enables the relationship_map_pin command without any pre-configured scope."
+commands.allow = ["relationship_map_pin"]
+
+[[permission]]
+identifier = "deny-relationship-map-pin"
+description = "Denies the relationship_map_pin command without any pre-configured scope."
+commands.deny = ["relationship_map_pin"]

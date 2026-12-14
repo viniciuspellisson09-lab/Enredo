@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-note-url-update"
+description = "Enables the note_url_update command without any pre-configured scope."
+commands.allow = ["note_url_update"]
+
+[[permission]]
+identifier = "deny-note-url-update"
+description = "Denies the note_url_update command without any pre-configured scope."
+commands.deny = ["note_url_update"]

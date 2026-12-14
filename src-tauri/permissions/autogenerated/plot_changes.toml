@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-plot-changes"
+description = "Enables the plot_changes command without any pre-configured scope."
+commands.allow = ["plot_changes"]
+
+[[permission]]
+identifier = "deny-plot-changes"
+description = "Denies the plot_changes command without any pre-configured scope."
+commands.deny = ["plot_changes"]

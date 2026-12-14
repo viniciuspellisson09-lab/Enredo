@@ -1,9 +1,8 @@
 name: CI
 
 on:
-  push:
-    branches: [main, 'fase-*/**']
-  pull_request:
+  # A validação padrão é local, em validar-e-compilar.ps1.
+  workflow_dispatch:
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -63,6 +62,10 @@ jobs:
       - name: Testes Rust
         run: cargo test --workspace
 
+      # Metas de desempenho das fases 1 a 3, com manuscritos sintéticos.
+      - name: Medições de desempenho (núcleo)
+        run: cargo test --release -p author-core --test performance -- --ignored --nocapture --test-threads=1
+
       - name: Auditoria de dependências (npm)
         run: pnpm audit --prod
 
@@ -104,11 +107,39 @@ jobs:
       - name: Instalador
         run: pnpm tauri build
 
+      # Metas de desempenho das fases 1 a 3, com manuscritos sintéticos.
+      - name: Medições de desempenho (núcleo)
+        run: cargo test --release -p author-core --test performance -- --ignored --nocapture --test-threads=1
+
       - uses: actions/upload-artifact@v4
         with:
           name: enredo-instalador-windows
           path: target/release/bundle/nsis/*.exe
           if-no-files-found: error
+
+      # Instala de verdade, sem janelas, e confere que o programa instalado abre e
+      # continua aberto. Também registra tamanho e hash para comparar com o que
+      # chega ao computador de quem instala.
+      - name: Instalação e abertura do aplicativo instalado
+        shell: pwsh
+        run: |
+          $setup = Get-ChildItem target/release/bundle/nsis/*.exe | Select-Object -First 1
+          Get-FileHash $setup.FullName | Format-List
+          $install = Start-Process -FilePath $setup.FullName -ArgumentList '/S' -Wait -PassThru
+          if ($install.ExitCode -ne 0) { throw "o instalador terminou com código $($install.ExitCode)" }
+          $exe = Join-Path $env:LOCALAPPDATA 'Enredo\enredo.exe'
+          if (-not (Test-Path $exe)) { throw "o instalador não deixou $exe" }
+          Get-Item $exe | Format-List FullName, Length
+          Get-FileHash $exe | Format-List
+          Get-FileHash target/release/enredo.exe | Format-List
+          $app = Start-Process -FilePath $exe -PassThru
+          Start-Sleep -Seconds 10
+          if ($app.HasExited) { throw "o aplicativo instalado fechou sozinho, código $($app.ExitCode)" }
+          Write-Host "aplicativo instalado aberto há 10 s (processo $($app.Id))"
+          Stop-Process -Id $app.Id -Force
+          Start-Sleep -Seconds 2
+          $uninstaller = Join-Path $env:LOCALAPPDATA 'Enredo\uninstall.exe'
+          if (Test-Path $uninstaller) { Start-Process -FilePath $uninstaller -ArgumentList '/S' -Wait }
 
       - name: Driver do WebView2 para os testes
         shell: pwsh

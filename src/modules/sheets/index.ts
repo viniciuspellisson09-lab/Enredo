@@ -1,0 +1,1 @@
+export { EntityTrashSection } from './EntityTrashSection';

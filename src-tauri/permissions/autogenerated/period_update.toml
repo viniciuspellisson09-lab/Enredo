@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-period-update"
+description = "Enables the period_update command without any pre-configured scope."
+commands.allow = ["period_update"]
+
+[[permission]]
+identifier = "deny-period-update"
+description = "Denies the period_update command without any pre-configured scope."
+commands.deny = ["period_update"]

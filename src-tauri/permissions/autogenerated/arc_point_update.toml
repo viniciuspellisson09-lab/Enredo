@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-arc-point-update"
+description = "Enables the arc_point_update command without any pre-configured scope."
+commands.allow = ["arc_point_update"]
+
+[[permission]]
+identifier = "deny-arc-point-update"
+description = "Denies the arc_point_update command without any pre-configured scope."
+commands.deny = ["arc_point_update"]

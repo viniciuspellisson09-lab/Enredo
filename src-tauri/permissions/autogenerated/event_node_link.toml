@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-event-node-link"
+description = "Enables the event_node_link command without any pre-configured scope."
+commands.allow = ["event_node_link"]
+
+[[permission]]
+identifier = "deny-event-node-link"
+description = "Denies the event_node_link command without any pre-configured scope."
+commands.deny = ["event_node_link"]

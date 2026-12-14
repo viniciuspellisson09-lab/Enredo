@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-entity-change-restore"
+description = "Enables the entity_change_restore command without any pre-configured scope."
+commands.allow = ["entity_change_restore"]
+
+[[permission]]
+identifier = "deny-entity-change-restore"
+description = "Denies the entity_change_restore command without any pre-configured scope."
+commands.deny = ["entity_change_restore"]

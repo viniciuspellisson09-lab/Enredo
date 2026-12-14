@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-books-set-archived"
+description = "Enables the books_set_archived command without any pre-configured scope."
+commands.allow = ["books_set_archived"]
+
+[[permission]]
+identifier = "deny-books-set-archived"
+description = "Denies the books_set_archived command without any pre-configured scope."
+commands.deny = ["books_set_archived"]

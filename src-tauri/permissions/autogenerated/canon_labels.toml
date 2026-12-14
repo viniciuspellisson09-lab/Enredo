@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-canon-labels"
+description = "Enables the canon_labels command without any pre-configured scope."
+commands.allow = ["canon_labels"]
+
+[[permission]]
+identifier = "deny-canon-labels"
+description = "Denies the canon_labels command without any pre-configured scope."
+commands.deny = ["canon_labels"]

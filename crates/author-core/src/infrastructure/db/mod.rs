@@ -45,6 +45,11 @@ impl DatabaseKind {
             Self::Project => &PROJECT_MIGRATOR,
         }
     }
+
+    /// Última versão de estrutura que esta versão do aplicativo conhece.
+    pub fn latest_schema_version(self) -> i64 {
+        latest_version(self.migrator())
+    }
 }
 
 /// Resultado de `PRAGMA integrity_check` e `PRAGMA foreign_key_check`.
@@ -73,7 +78,7 @@ impl Database {
         Self::open_with_migrator(path, kind.migrator()).await
     }
 
-    async fn open_with_migrator(path: &Path, migrator: &Migrator) -> CoreResult<Self> {
+    pub(crate) async fn open_with_migrator(path: &Path, migrator: &Migrator) -> CoreResult<Self> {
         if let Some(parent) = path.parent() {
             std::fs::create_dir_all(parent).map_err(|source| CoreError::io(parent, source))?;
         }

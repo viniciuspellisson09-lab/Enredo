@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-boards-list"
+description = "Enables the boards_list command without any pre-configured scope."
+commands.allow = ["boards_list"]
+
+[[permission]]
+identifier = "deny-boards-list"
+description = "Denies the boards_list command without any pre-configured scope."
+commands.deny = ["boards_list"]

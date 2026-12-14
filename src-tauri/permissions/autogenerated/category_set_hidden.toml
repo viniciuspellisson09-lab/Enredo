@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-category-set-hidden"
+description = "Enables the category_set_hidden command without any pre-configured scope."
+commands.allow = ["category_set_hidden"]
+
+[[permission]]
+identifier = "deny-category-set-hidden"
+description = "Denies the category_set_hidden command without any pre-configured scope."
+commands.deny = ["category_set_hidden"]

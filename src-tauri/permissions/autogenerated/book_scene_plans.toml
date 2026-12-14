@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-book-scene-plans"
+description = "Enables the book_scene_plans command without any pre-configured scope."
+commands.allow = ["book_scene_plans"]
+
+[[permission]]
+identifier = "deny-book-scene-plans"
+description = "Denies the book_scene_plans command without any pre-configured scope."
+commands.deny = ["book_scene_plans"]
