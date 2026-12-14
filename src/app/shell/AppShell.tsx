@@ -1,6 +1,6 @@
 import { Outlet } from '@tanstack/react-router';
 
-import { useSaveOnExit } from '@/modules/writing';
+import { useSaveOnExit } from '@/modules/writing/sessions';
 import { useFocusMode } from '@/shared/focus-mode';
 
 import { ShellLayout } from './ShellLayout';

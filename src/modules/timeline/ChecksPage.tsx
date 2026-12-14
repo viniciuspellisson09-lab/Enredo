@@ -19,108 +19,11 @@ import { PageSection } from '@/shared/ui/page';
 import { ErrorState, LoadingState } from '@/shared/ui/states';
 
 import { EntityLink } from './EventSection';
+import { useCheckText } from './check-text';
 import { useCheckMutation, useTimelineChecks } from './queries';
 import { TimelineNav } from './TimelineNav';
 
 const REASON_MAX = 500;
-
-export function GuardianTimeline({
-  projectId,
-  onClose,
-}: {
-  projectId: string;
-  onClose: () => void;
-}) {
-  const { t } = useTranslation();
-  const checks = useTimelineChecks(projectId);
-  const text = useCheckText();
-  const open = checks.data?.checks.filter((check) => !check.ignored) ?? [];
-  return (
-    <section
-      className="space-y-2 border-l-2 border-primary pl-3 text-sm"
-      aria-label={t('canon.local')}
-    >
-      <h4 className="font-semibold">{t('canon.local')}</h4>
-      <p className="text-xs text-muted-foreground">{t('canon.localHint')}</p>
-      {checks.error ? (
-        <ErrorState error={checks.error} onRetry={() => void checks.refetch()} />
-      ) : !checks.data ? (
-        <LoadingState />
-      ) : open.length ? (
-        <ul className="max-h-40 space-y-2 overflow-y-auto">
-          {open.map((check) => (
-            <li key={check.warning.key}>
-              <span className="font-medium">
-                {check.severity === 'conflict' ? t('canon.conflict') : t('canon.notice')} ·{' '}
-              </span>
-              {text(check.warning)}
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <p>{t('canon.clear')}</p>
-      )}
-      <Link
-        to="/projects/$projectId/timeline/checks"
-        params={{ projectId }}
-        onClick={onClose}
-        className="inline-block text-primary underline underline-offset-4"
-      >
-        {t('canon.inspect')}
-      </Link>
-    </section>
-  );
-}
-
-/** O porquê de cada aviso, numa frase. */
-function useCheckText() {
-  const { t } = useTranslation();
-  const scene = (anchor: RelationshipAnchor | undefined) => {
-    const label = anchor ? anchor.label : '';
-    return label === '' ? t('timeline.checks.untitled') : label;
-  };
-  return (warning: TimelineWarning): string => {
-    const event = warning.event?.name ?? '';
-    const period = warning.periodName ?? '';
-    const entity = warning.entity?.name ?? '';
-    const other = warning.otherEvent?.name ?? '';
-    switch (warning.kind) {
-      case 'endBeforeStart':
-        return warning.periodId
-          ? t('timeline.warning.periodEndBeforeStart', { period })
-          : t('timeline.warning.endBeforeStart', { event });
-      case 'outsideCalendar':
-        return warning.periodId
-          ? t('timeline.warning.periodOutsideCalendar', { period })
-          : t('timeline.warning.outsideCalendar', { event });
-      case 'twoPlacesAtOnce':
-        return t('timeline.warning.twoPlacesAtOnce', { entity, event, other });
-      case 'beforeBirth':
-        return t('timeline.warning.beforeBirth', { entity, event });
-      case 'afterDeath':
-        return t('timeline.warning.afterDeath', { entity, event });
-      case 'sceneOutOfOrder':
-        return t('timeline.warning.sceneOutOfOrder', {
-          scene: scene(warning.scenes[0]),
-          other: scene(warning.scenes[1]),
-        });
-      case 'relationshipOutOfOrder': {
-        const pair = { entity, other: warning.otherEntity?.name ?? '' };
-        return warning.event
-          ? t('timeline.warning.relationshipEventOutOfOrder', {
-              ...pair,
-              event,
-              previous: other,
-            })
-          : t('timeline.warning.relationshipSceneOutOfOrder', {
-              ...pair,
-              scene: scene(warning.scenes[0]),
-              previous: scene(warning.scenes[1]),
-            });
-      }
-    }
-  };
-}
 
 const linkClass =
   'rounded-sm text-foreground underline decoration-border underline-offset-4 outline-none hover:decoration-primary focus-visible:ring-2 focus-visible:ring-ring';

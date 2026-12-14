@@ -904,3 +904,243 @@ async fn publication_preserves_a_book_of_100000_words() {
     }
     core.close().await;
 }
+
+/// Perfil da Etapa 6.2: 1 execução fria + 5 aquecidas, mediana, pior tempo e
+/// bytes para inicialização, abertura, salvamento, busca, troca de projeto,
+/// prévia, exportações (TXT, PDF, EPUB, DOCX) e backup.
+#[tokio::test]
+#[ignore = "medição de desempenho: rodar com --release"]
+#[allow(clippy::unwrap_used)]
+async fn stage_6_2_cold_and_warm_profile() {
+    use author_core::application::library::PublicationTarget;
+    use author_core::domain::publication::{
+        PdfOutput, PublicationOptions, ReadingFormat, ReadingOptions,
+    };
+
+    async fn profile<F, Fut>(label: &str, mut op: F) -> (Duration, Duration, Duration, u64)
+    where
+        F: FnMut() -> Fut,
+        Fut: std::future::Future<Output = u64>,
+    {
+        let cold_start = Instant::now();
+        let mut last_bytes = op().await;
+        let cold = cold_start.elapsed();
+
+        let mut warm = Vec::with_capacity(5);
+        for _ in 0..5 {
+            let start = Instant::now();
+            last_bytes = op().await;
+            warm.push(start.elapsed());
+        }
+        warm.sort();
+        let med = warm[2];
+        let worst = warm[4];
+        println!(
+            "FASE 6.2 | {label} | fria {:.2} ms | mediana(5) {:.2} ms | pior {:.2} ms | {last_bytes} bytes",
+            cold.as_secs_f64() * 1000.0,
+            med.as_secs_f64() * 1000.0,
+            worst.as_secs_f64() * 1000.0,
+        );
+        (cold, med, worst, last_bytes)
+    }
+
+    // 1. Inicialização do núcleo (AppCore::open).
+    let boot_dir = TempDir::new().unwrap();
+    profile("inicialização (AppCore::open)", || async {
+        let core = AppCore::open(boot_dir.path()).await.unwrap();
+        let list = core.library().list().await.unwrap();
+        core.close().await;
+        serde_json::to_vec(&list).unwrap().len() as u64
+    })
+    .await;
+
+    // Preparar obra A (100.000 palavras: 50 capítulos de 2.000 palavras + 1 cena de 5.000 palavras)
+    // e obra B (para medir troca de projeto).
+    let data = TempDir::new().unwrap();
+    let core = AppCore::open(data.path()).await.unwrap();
+    let lib = core.library();
+    let proj_a = lib.create(details("Obra 6.2 A")).await.unwrap().id;
+    let proj_b = lib.create(details("Obra 6.2 B")).await.unwrap().id;
+    let ms_a = lib.manuscript(&proj_a).await.unwrap();
+    let book_a = ms_a.create_book(book("Litoral")).await.unwrap();
+    let mut synthetic = Synthetic(62);
+    let mut first_chapter_id = String::new();
+    for n in 1..=50 {
+        let ch = ms_a
+            .create_node(
+                &book_a.id,
+                node(NodeKind::Chapter, None, format!("Capítulo {n}")),
+            )
+            .await
+            .unwrap();
+        let doc = synthetic.document(2_000);
+        ms_a.save_document(&ch.id, 0, &doc).await.unwrap();
+        if n == 1 {
+            first_chapter_id = ch.id;
+        }
+    }
+    let ch_5k = ms_a
+        .create_node(
+            &book_a.id,
+            node(NodeKind::Chapter, None, String::from("Cena longa")),
+        )
+        .await
+        .unwrap();
+    let doc_5k_a = synthetic.document(5_000);
+    let doc_5k_b = synthetic.document(5_000);
+    let rev = std::cell::Cell::new(
+        ms_a.save_document(&ch_5k.id, 0, &doc_5k_a)
+            .await
+            .unwrap()
+            .revision,
+    );
+
+    // 2. Abertura de texto de 5.000 palavras.
+    let (_, open_med, _, _) = profile("abrir texto (5.000 palavras)", || async {
+        let doc = ms_a.document(&ch_5k.id).await.unwrap();
+        assert_eq!(doc.word_count, 5_000);
+        serde_json::to_vec(&doc.content).unwrap().len() as u64
+    })
+    .await;
+    assert!(open_med < Duration::from_millis(300));
+
+    // 3. Salvamento de texto de 5.000 palavras (alternando para sempre gravar).
+    let mut toggle = false;
+    let ms_ref = &ms_a;
+    let rev_ref = &rev;
+    let ch_5k_id = &ch_5k.id;
+    let (_, save_med, _, _) = profile("salvar texto (5.000 palavras)", || {
+        toggle = !toggle;
+        let payload = if toggle { &doc_5k_b } else { &doc_5k_a };
+        async move {
+            let saved = ms_ref
+                .save_document(ch_5k_id, rev_ref.get(), payload)
+                .await
+                .unwrap();
+            rev_ref.set(saved.revision);
+            serde_json::to_vec(payload).unwrap().len() as u64
+        }
+    })
+    .await;
+    assert!(save_med < Duration::from_millis(100));
+
+    // 4. Busca no projeto (105.000 palavras indexadas).
+    let search_svc = lib.search(&proj_a).await.unwrap();
+    profile("busca no projeto (105.000 palavras)", || async {
+        let hits = search_svc.search("mare").await.unwrap();
+        assert!(!hits.is_empty());
+        serde_json::to_vec(&hits).unwrap().len() as u64
+    })
+    .await;
+
+    // 5. Troca de projeto (A -> B -> A).
+    profile("troca de projeto (A → B → A)", || async {
+        lib.open(&proj_b).await.unwrap();
+        lib.open(&proj_a).await.unwrap();
+        let ms = lib.manuscript(&proj_a).await.unwrap();
+        let doc = ms.document(&first_chapter_id).await.unwrap();
+        serde_json::to_vec(&doc.content).unwrap().len() as u64
+    })
+    .await;
+
+    // 6. Prévia de publicação (105.000 palavras).
+    let options = PublicationOptions {
+        book_id: book_a.id.clone(),
+        chapters: None,
+        scene_titles: false,
+        opening: None,
+        closing: None,
+    };
+    let proof = lib.publication_preview(&proj_a, &options).await.unwrap();
+    profile("prévia de publicação (105.000 palavras)", || async {
+        let p = lib.publication_preview(&proj_a, &options).await.unwrap();
+        assert_eq!(p.review_id, proof.review_id);
+        p.text.len() as u64
+    })
+    .await;
+
+    // 7. Exportação TXT.
+    let txt_path = data.path().join("etapa62.txt");
+    profile("exportação TXT (105.000 palavras)", || async {
+        let target = PublicationTarget::selected(&txt_path).unwrap();
+        assert!(
+            lib.export_txt(&proj_a, &options, &proof.review_id, target, true, || false)
+                .await
+                .unwrap()
+        );
+        std::fs::metadata(&txt_path).unwrap().len()
+    })
+    .await;
+    assert_eq!(std::fs::read(&txt_path).unwrap(), proof.text.as_bytes());
+
+    // 8. Exportação PDF (composição + gravação).
+    let pdf_path = data.path().join("etapa62.pdf");
+    profile("exportação PDF (105.000 palavras)", || async {
+        let prepared = lib
+            .prepare_pdf(&proj_a, &options, &proof.review_id, PdfOutput::Interior)
+            .await
+            .unwrap();
+        let target = PublicationTarget::selected_pdf(&pdf_path).unwrap();
+        assert!(
+            lib.export_proof(&proj_a, &options, &prepared, target, true, || false)
+                .await
+                .unwrap()
+        );
+        prepared.bytes().len() as u64
+    })
+    .await;
+    assert!(std::fs::read(&pdf_path).unwrap().starts_with(b"%PDF-"));
+
+    // 9 e 10. Exportação EPUB e DOCX (composição + gravação).
+    for (label, format, ext) in [
+        (
+            "exportação EPUB (105.000 palavras)",
+            ReadingFormat::Epub,
+            "epub",
+        ),
+        (
+            "exportação DOCX (105.000 palavras)",
+            ReadingFormat::Docx,
+            "docx",
+        ),
+    ] {
+        let dest = data.path().join(format!("etapa62.{ext}"));
+        profile(label, || async {
+            let (_digital, prepared) = lib
+                .prepare_reading(
+                    &proj_a,
+                    &options,
+                    ReadingOptions {
+                        language: "pt-BR".into(),
+                        cover_description: None,
+                    },
+                    format,
+                )
+                .await
+                .unwrap();
+            let prepared = prepared.unwrap();
+            let target = match format {
+                ReadingFormat::Epub => PublicationTarget::selected_epub(&dest),
+                ReadingFormat::Docx => PublicationTarget::selected_docx(&dest),
+            }
+            .unwrap();
+            assert!(
+                lib.export_proof(&proj_a, &options, &prepared, target, true, || false)
+                    .await
+                    .unwrap()
+            );
+            prepared.bytes().len() as u64
+        })
+        .await;
+        assert!(std::fs::read(&dest).unwrap().starts_with(b"PK\x03\x04"));
+    }
+
+    // 11. Backup .enredo (105.000 palavras).
+    profile("backup .enredo (105.000 palavras)", || async {
+        let entry = lib.create_backup(&proj_a).await.unwrap();
+        entry.size_bytes
+    })
+    .await;
+
+    core.close().await;
+}

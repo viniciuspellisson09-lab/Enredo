@@ -12,7 +12,7 @@ import {
   type ContextReview,
   type WritingMode,
 } from '@/shared/api';
-import { GuardianTimeline } from '@/modules/timeline/ChecksPage';
+import { GuardianTimeline } from '@/modules/timeline/GuardianTimeline';
 import { useWhen } from '@/shared/i18n/use-when';
 import { Button } from '@/shared/ui/button';
 import { ConfirmDialog } from '@/shared/ui/confirm-dialog';

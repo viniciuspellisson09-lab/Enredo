@@ -3,25 +3,66 @@ import {
   createRootRoute,
   createRoute,
   createRouter,
+  lazyRouteComponent,
   Navigate,
   type RouterHistory,
 } from '@tanstack/react-router';
 
 import { LibraryPage } from '@/modules/library';
-import { BookStructurePage, TrashPage } from '@/modules/manuscript';
-import { ProjectPage } from '@/modules/project';
-import { SettingsPage } from '@/modules/settings';
-import { CharactersPage, ProjectSetupPage, TemplateEditorPage, WorldPage } from '@/modules/sheets';
-import { FilesPage } from '@/modules/files';
-import { NotesPage } from '@/modules/notes';
-import { RelationshipMapPage } from '@/modules/relationship-map';
-import { ArcsPage, BoardsPage, StoryboardPage, ThreadsPage } from '@/modules/plot';
-import { ChecksPage, RulerPage, TimelinePage } from '@/modules/timeline';
-import { WritingPage } from '@/modules/writing';
 import { closeProject } from '@/shared/api';
 import { isSettingsSection, type SettingsSection } from '@/shared/navigation';
 
 import { AppShell } from './shell/AppShell';
+
+const ProjectPage = lazyRouteComponent(
+  () => import('@/modules/project/ProjectPage'),
+  'ProjectPage',
+);
+const BookStructurePage = lazyRouteComponent(
+  () => import('@/modules/manuscript/BookStructurePage'),
+  'BookStructurePage',
+);
+const TrashPage = lazyRouteComponent(() => import('@/modules/manuscript/TrashPage'), 'TrashPage');
+const WritingPage = lazyRouteComponent(
+  () => import('@/modules/writing/WritingPage'),
+  'WritingPage',
+);
+const CharactersPage = lazyRouteComponent(
+  () => import('@/modules/sheets/CharactersPage'),
+  'CharactersPage',
+);
+const WorldPage = lazyRouteComponent(() => import('@/modules/sheets/WorldPage'), 'WorldPage');
+const ProjectSetupPage = lazyRouteComponent(
+  () => import('@/modules/sheets/ProjectSetupPage'),
+  'ProjectSetupPage',
+);
+const TemplateEditorPage = lazyRouteComponent(
+  () => import('@/modules/sheets/TemplateEditorPage'),
+  'TemplateEditorPage',
+);
+const RelationshipMapPage = lazyRouteComponent(
+  () => import('@/modules/relationship-map/RelationshipMapPage'),
+  'RelationshipMapPage',
+);
+const TimelinePage = lazyRouteComponent(
+  () => import('@/modules/timeline/TimelinePage'),
+  'TimelinePage',
+);
+const RulerPage = lazyRouteComponent(() => import('@/modules/timeline/RulerPage'), 'RulerPage');
+const ChecksPage = lazyRouteComponent(() => import('@/modules/timeline/ChecksPage'), 'ChecksPage');
+const ThreadsPage = lazyRouteComponent(() => import('@/modules/plot/ThreadsPage'), 'ThreadsPage');
+const StoryboardPage = lazyRouteComponent(
+  () => import('@/modules/plot/StoryboardPage'),
+  'StoryboardPage',
+);
+const BoardsPage = lazyRouteComponent(() => import('@/modules/plot/BoardsPage'), 'BoardsPage');
+const ArcsPage = lazyRouteComponent(() => import('@/modules/plot/ArcsPage'), 'ArcsPage');
+const NotesPage = lazyRouteComponent(() => import('@/modules/notes/NotesPage'), 'NotesPage');
+const FilesPage = lazyRouteComponent(() => import('@/modules/files/FilesPage'), 'FilesPage');
+const SettingsPage = lazyRouteComponent(
+  () => import('@/modules/settings/SettingsPage'),
+  'SettingsPage',
+);
 
 const rootRoute = createRootRoute({
   component: AppShell,

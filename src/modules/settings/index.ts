@@ -1,7 +1,6 @@
 import type { ModuleDefinition } from '@/shared/navigation';
 
 export { applyTheme, useAppearance, useSetTheme } from './appearance';
-export { SettingsPage } from './SettingsPage';
 
 export const settingsModule: ModuleDefinition = {
   id: 'settings',

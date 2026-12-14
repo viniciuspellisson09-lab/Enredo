@@ -434,8 +434,9 @@ Enredo para Android, com escrita offline, consulta de fichas e transferência
 manual de obras por backup `.enredo`. O aceite de cada plataforma é independente.
 A preparação do plano não encerra as pendências da fase 5.
 
-| Etapa | Foco                  | Estado                                                                           |
-| ----- | --------------------- | -------------------------------------------------------------------------------- |
-| 6.1   | Integridade das obras | Suíte repetível implementada e aprovada. Teste interativo com obra real pendente |
+| Etapa | Foco                  | Estado                                                                                                                                             |
+| ----- | --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 6.1   | Integridade das obras | Suíte repetível implementada e aprovada. Teste interativo com obra real pendente                                                                   |
+| 6.2   | Desempenho            | Perfil frio/aquecido em `--release` e divisão de pacotes Vite aprovados (-55,8% JS inicial). Conferência interativa no WebView2 instalada pendente |
 
-[Relatório da etapa 6.1](RELATORIO_FASE_6_1.md)
+[Relatório da etapa 6.1](RELATORIO_FASE_6_1.md) · [Relatório da etapa 6.2](RELATORIO_FASE_6_2.md)
