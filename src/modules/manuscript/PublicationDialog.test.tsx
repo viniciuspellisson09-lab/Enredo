@@ -1,6 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
+import { defaultLayout } from '@/modules/manuscript/publication-defaults';
 import * as sessions from '@/modules/writing/sessions';
 import { AppError, commands, type PublicationPreview } from '@/shared/api';
 import { projectFixture, renderApp } from '@/test/app';
@@ -16,11 +17,86 @@ const review: PublicationPreview = {
     { id: 'sotao', title: 'O sótão', kind: 'chapter', empty: false },
     { id: 'carta', title: 'A carta', kind: 'scene', empty: false },
   ],
-  toc: [{ id: 'sotao', kind: 'chapter', title: 'O sótão', number: 1, level: 0 }],
+  toc: [
+    {
+      id: 'sotao',
+      kind: 'chapter',
+      title: 'O sótão',
+      number: 1,
+      level: 0,
+      pageNumber: 1,
+      pageIndex: 1,
+    },
+  ],
   emptyElements: [],
   omittedChapters: 3,
   words: 2,
   canExport: true,
+  print: {
+    pageWidthMm: 148,
+    pageHeightMm: 210,
+    layout: defaultLayout('novel'),
+    totalPages: 2,
+    pages: [
+      {
+        index: 1,
+        pageNumber: null,
+        side: 'odd',
+        isBlank: false,
+        isChapterFirstPage: true,
+        sectionKind: 'body',
+        chapterTitle: 'O sótão',
+        nodeId: 'sotao',
+        marginLeftMm: 22,
+        marginRightMm: 16,
+        headerText: null,
+        footerLeft: null,
+        footerCenter: null,
+        footerRight: null,
+        blocks: [
+          { kind: 'chapterHeading', number: 1, title: 'O sótão' },
+          {
+            kind: 'paragraph',
+            indent: false,
+            runs: [
+              { text: '— Um gato.', bold: false, italic: false, underline: false, strike: false },
+            ],
+          },
+        ],
+      },
+      {
+        index: 2,
+        pageNumber: 2,
+        side: 'even',
+        isBlank: false,
+        isChapterFirstPage: false,
+        sectionKind: 'body',
+        chapterTitle: 'O sótão',
+        nodeId: 'sotao',
+        marginLeftMm: 16,
+        marginRightMm: 22,
+        headerText: 'Livro dos Mares',
+        footerLeft: '2',
+        footerCenter: null,
+        footerRight: null,
+        blocks: [
+          {
+            kind: 'paragraph',
+            indent: true,
+            runs: [
+              {
+                text: 'Continuação no verso.',
+                bold: false,
+                italic: false,
+                underline: false,
+                strike: false,
+              },
+            ],
+          },
+        ],
+      },
+    ],
+  },
 };
 
 async function start() {
@@ -54,6 +130,7 @@ describe('Publicar em TXT', () => {
     expect(firstCall?.[1].chapters).toEqual({ first: 'sotao', last: 'sotao' });
     expect(firstCall?.[1].opening?.every((item) => !item.enabled)).toBe(true);
     expect(firstCall?.[1].closing?.every((item) => !item.enabled)).toBe(true);
+    await user.click(await dialog.findByRole('tab', { name: 'Texto simples (TXT)' }));
     const proof = await dialog.findByLabelText('Prévia do TXT');
     expect(proof.textContent).toBe(review.text);
     expect(dialog.getByText('Capítulos de fora (3)')).toBeInTheDocument();
@@ -183,8 +260,24 @@ describe('Publicar em TXT', () => {
       ...review,
       emptyElements: ['dedication'],
       toc: [
-        { id: 'c1', kind: 'chapter', title: 'O retorno', number: 1, level: 0 },
-        { id: 'c2', kind: 'chapter', title: 'O retorno', number: 2, level: 0 },
+        {
+          id: 'c1',
+          kind: 'chapter',
+          title: 'O retorno',
+          number: 1,
+          level: 0,
+          pageNumber: 1,
+          pageIndex: 1,
+        },
+        {
+          id: 'c2',
+          kind: 'chapter',
+          title: 'O retorno',
+          number: 2,
+          level: 0,
+          pageNumber: 2,
+          pageIndex: 2,
+        },
       ],
     });
     await generate();
@@ -195,5 +288,44 @@ describe('Publicar em TXT', () => {
 
     await user.click(dialog.getByRole('button', { name: 'Preencher Dedicatória' }));
     expect(dialog.getByRole('tab', { name: 'Edição' })).toHaveAttribute('aria-selected', 'true');
+  });
+
+  it('ajusta a diagramação na aba Aparência e navega por páginas ímpares, pares e primeira de capítulo', async () => {
+    const saveEdition = vi.spyOn(commands, 'publicationEditionSave');
+    const { user, dialog, generate } = await start();
+
+    await user.click(dialog.getByRole('tab', { name: 'Aparência' }));
+    await user.selectOptions(dialog.getByLabelText('Formato da página'), 'trade16x23');
+    await user.selectOptions(dialog.getByLabelText('Fonte'), 'ibmPlexSans');
+    await user.selectOptions(dialog.getByLabelText('Alinhamento'), 'left');
+    await user.selectOptions(dialog.getByLabelText('Quebra de capítulo'), 'newPage');
+    await user.selectOptions(dialog.getByLabelText('Cabeçalho'), 'authorAndBook');
+    await user.selectOptions(dialog.getByLabelText('Rodapé'), 'bookTitleAndPage');
+
+    await generate();
+    expect(saveEdition).toHaveBeenCalled();
+    const savedLayout = saveEdition.mock.calls[0]?.[2].layout;
+    expect(savedLayout?.pageSize).toBe('trade16x23');
+    expect(savedLayout?.fontFamily).toBe('ibmPlexSans');
+    expect(savedLayout?.alignment).toBe('left');
+    expect(savedLayout?.chapterBreak).toBe('newPage');
+    expect(savedLayout?.runningHeader).toBe('authorAndBook');
+    expect(savedLayout?.runningFooter).toBe('bookTitleAndPage');
+
+    // Página 1 (ímpar, 1ª página do capítulo)
+    expect(await dialog.findByText('Página 1 de 2')).toBeInTheDocument();
+    expect(dialog.getByText('1ª página do capítulo')).toBeInTheDocument();
+    expect(dialog.getByText(/esq\. 22 mm · dir\. 16 mm/)).toBeInTheDocument();
+
+    // Avança para página 2 (par / verso)
+    await user.click(dialog.getByRole('button', { name: 'Próxima página' }));
+    expect(dialog.getByText('Página 2 de 2')).toBeInTheDocument();
+    expect(dialog.getByText(/Par \(verso\)/)).toBeInTheDocument();
+    expect(dialog.getByText(/esq\. 16 mm · dir\. 22 mm/)).toBeInTheDocument();
+    expect(dialog.getByText('Livro dos Mares')).toBeInTheDocument();
+
+    // Alterna zoom na prévia de impressão
+    await user.click(dialog.getByRole('button', { name: 'Aumentar zoom' }));
+    expect(dialog.getByText('115%')).toBeInTheDocument();
   });
 });

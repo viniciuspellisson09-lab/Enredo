@@ -4,6 +4,7 @@ import type {
   EditorialTexts,
   PublicationEdition,
   PublicationEditionInput,
+  PublicationLayout,
   PublicationTemplate,
 } from '@/shared/api';
 
@@ -22,10 +23,68 @@ export function isTextElement(kind: EditorialElementKind): kind is TextElementKi
   return TEXT_ELEMENT_KINDS.has(kind);
 }
 
+export function defaultLayout(template: PublicationTemplate): PublicationLayout {
+  if (template === 'critique') {
+    return {
+      pageSize: 'a4',
+      customWidthMm: 210,
+      customHeightMm: 297,
+      margins: {
+        innerMm: 25,
+        outerMm: 25,
+        topMm: 25,
+        bottomMm: 25,
+      },
+      fontFamily: 'ibmPlexSans',
+      fontSizePt: 12,
+      lineHeight: 1.8,
+      firstLineIndentMm: 0,
+      paragraphSpacingPt: 8,
+      alignment: 'left',
+      chapterStyle: 'minimal',
+      chapterBreak: 'newPage',
+      runningHeader: 'authorAndBook',
+      runningFooter: 'pageNumberCenter',
+      pageNumbering: {
+        enabled: true,
+        startAt: 'firstPage',
+        suppressOnChapterFirstPage: false,
+      },
+    };
+  }
+  return {
+    pageSize: 'a5',
+    customWidthMm: 148,
+    customHeightMm: 210,
+    margins: {
+      innerMm: 22,
+      outerMm: 16,
+      topMm: 18,
+      bottomMm: 20,
+    },
+    fontFamily: 'literata',
+    fontSizePt: 11,
+    lineHeight: 1.45,
+    firstLineIndentMm: 6,
+    paragraphSpacingPt: 0,
+    alignment: 'justify',
+    chapterStyle: 'classic',
+    chapterBreak: 'oddPage',
+    runningHeader: 'bookAndChapter',
+    runningFooter: 'pageNumberOuter',
+    pageNumbering: {
+      enabled: true,
+      startAt: 'content',
+      suppressOnChapterFirstPage: true,
+    },
+  };
+}
+
 export function templatePreset(template: PublicationTemplate): {
   sceneTitles: boolean;
   opening: EditorialElement[];
   closing: EditorialElement[];
+  layout: PublicationLayout;
 } {
   const closing: EditorialElement[] = [
     { kind: 'acknowledgments', enabled: false },
@@ -43,6 +102,7 @@ export function templatePreset(template: PublicationTemplate): {
         { kind: 'preface', enabled: false },
       ],
       closing,
+      layout: defaultLayout('critique'),
     };
   }
   return {
@@ -56,6 +116,7 @@ export function templatePreset(template: PublicationTemplate): {
       { kind: 'toc', enabled: false },
     ],
     closing,
+    layout: defaultLayout('novel'),
   };
 }
 
@@ -78,6 +139,7 @@ export function defaultEditionInput(
       acknowledgments: '',
       biography: '',
     },
+    layout: preset.layout,
   };
 }
 
@@ -98,5 +160,10 @@ export function toEditionInput(edition: PublicationEdition): PublicationEditionI
     opening: edition.opening.map((item) => ({ ...item })),
     closing: edition.closing.map((item) => ({ ...item })),
     texts: { ...edition.texts },
+    layout: {
+      ...edition.layout,
+      margins: { ...edition.layout.margins },
+      pageNumbering: { ...edition.layout.pageNumbering },
+    },
   };
 }

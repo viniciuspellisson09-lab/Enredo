@@ -1,8 +1,8 @@
 //! Persistência de edições de publicação por livro no banco do projeto.
 use crate::domain::publication::{
     EDITION_SCHEMA_VERSION, EditorialElement, EditorialElementKind, EditorialTexts,
-    PublicationEdition, PublicationEditionInput, PublicationTemplate, normalize_elements,
-    validate_element_list,
+    PublicationEdition, PublicationEditionInput, PublicationLayout, PublicationTemplate,
+    normalize_elements, validate_element_list,
 };
 use crate::error::{CoreError, CoreResult};
 use serde::{Deserialize, Serialize};
@@ -14,6 +14,8 @@ struct EditionPayload {
     opening: Vec<EditorialElement>,
     closing: Vec<EditorialElement>,
     texts: EditorialTexts,
+    #[serde(default)]
+    layout: Option<PublicationLayout>,
 }
 
 pub async fn find_edition(
@@ -48,6 +50,13 @@ pub async fn find_edition(
     normalize_elements(&mut payload.opening, &EditorialElementKind::OPENING);
     normalize_elements(&mut payload.closing, &EditorialElementKind::CLOSING);
 
+    let layout = payload
+        .layout
+        .unwrap_or_else(|| PublicationLayout::for_template(template));
+    layout
+        .validate()
+        .map_err(|_| CoreError::PublicationContent)?;
+
     Ok(Some(PublicationEdition {
         book_id: book_id.to_owned(),
         schema_version: u32::try_from(schema_version).unwrap_or(EDITION_SCHEMA_VERSION),
@@ -58,6 +67,7 @@ pub async fn find_edition(
         opening: payload.opening,
         closing: payload.closing,
         texts: payload.texts,
+        layout,
     }))
 }
 
@@ -85,6 +95,7 @@ pub async fn save_edition(
         opening: input.opening.clone(),
         closing: input.closing.clone(),
         texts: input.texts.clone(),
+        layout: Some(input.layout.clone()),
     };
     let payload_json =
         serde_json::to_string(&payload).map_err(|_| CoreError::PublicationContent)?;
@@ -123,5 +134,6 @@ pub async fn save_edition(
         opening: input.opening,
         closing: input.closing,
         texts: input.texts,
+        layout: input.layout,
     })
 }

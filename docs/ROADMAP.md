@@ -417,7 +417,7 @@ permanecem registradas. O [plano de publicação](PLANO_FASE_5.md) tem sete etap
 | ----- | --------------------------------------------------- | --------------------------------------------------------------------------- |
 | 5.1   | Conferência, prévia e TXT                           | Implementados. Ensaio de PDF realizado em Linux. Aceite no Windows pendente |
 | 5.2   | Modelos por livro, sumário, abertura e encerramento | Implementada (migração 24, modelos Romance e Leitura crítica, sumário)      |
-| 5.3   | Diagramação e prévia de impressão                   | Próxima                                                                     |
+| 5.3   | Diagramação e prévia de impressão                   | Concluída                                                                   |
 | 5.4   | Capa, contracapa e PDF                              | Planejada                                                                   |
 | 5.5   | EPUB adaptável                                      | Planejada                                                                   |
 | 5.6   | DOCX para revisão                                   | Planejada                                                                   |

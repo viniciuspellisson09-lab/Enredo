@@ -19,6 +19,7 @@ pub mod plot;
 pub mod project;
 pub mod project_search;
 pub mod publication;
+pub mod publication_layout;
 pub mod relationship;
 pub mod relationship_map;
 pub mod search;

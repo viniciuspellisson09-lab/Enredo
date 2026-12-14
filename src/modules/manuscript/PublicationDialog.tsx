@@ -5,10 +5,13 @@ import { useTranslation } from 'react-i18next';
 
 import {
   defaultEditionInput,
+  defaultLayout,
   isTextElement,
   templatePreset,
   toEditionInput,
 } from '@/modules/manuscript/publication-defaults';
+import { PublicationLayoutPanel } from '@/modules/manuscript/PublicationLayoutPanel';
+import { PublicationPrintPreview } from '@/modules/manuscript/PublicationPrintPreview';
 import { flushAllSessions, hasUnsavedSessions } from '@/modules/writing/sessions';
 import {
   commands,
@@ -56,7 +59,7 @@ export function PublicationDialog(props: Props) {
 }
 
 type Stage = 'generateBusy' | 'choosing' | 'writing' | 'savingEdition';
-type Tab = 'contents' | 'edition';
+type Tab = 'contents' | 'edition' | 'layout';
 
 function disableAll(list: EditorialElement[]): EditorialElement[] {
   return list.map((item) => ({ ...item, enabled: false }));
@@ -86,6 +89,7 @@ function PublicationWorkspace({ projectId, outline }: Props) {
   const [partialClosing, setPartialClosing] = useState<EditorialElement[] | null>(null);
   const [focusElement, setFocusElement] = useState<EditorialElementKind | null>(null);
   const [review, setReview] = useState<PublicationPreview | null>(null);
+  const [pageIndex, setPageIndex] = useState(1);
   const [stage, setStage] = useState<Stage | null>(null);
   const [error, setError] = useState<unknown>(null);
   const [message, setMessage] = useState('');
@@ -142,6 +146,7 @@ function PublicationWorkspace({ projectId, outline }: Props) {
       sceneTitles: preset.sceneTitles,
       opening: preset.opening,
       closing: preset.closing,
+      layout: preset.layout,
     }));
     if (range) {
       setPartialOpening(disableAll(preset.opening));
@@ -224,7 +229,10 @@ function PublicationWorkspace({ projectId, outline }: Props) {
       const options = currentOptions();
       if (!preview) {
         const result = await commands.publicationPreview(projectId, options);
-        if (request.current === id) setReview(result);
+        if (request.current === id) {
+          setReview(result);
+          setPageIndex(1);
+        }
         return;
       }
       const file = await commands.publicationExport(
@@ -304,9 +312,9 @@ function PublicationWorkspace({ projectId, outline }: Props) {
           <div
             role="tablist"
             aria-label={t('publication.title')}
-            className="grid grid-cols-2 gap-1 rounded-md border border-border bg-muted/40 p-1"
+            className="grid grid-cols-3 gap-1 rounded-md border border-border bg-muted/40 p-1"
           >
-            {(['contents', 'edition'] as const).map((item) => (
+            {(['contents', 'edition', 'layout'] as const).map((item) => (
               <button
                 key={item}
                 type="button"
@@ -317,8 +325,8 @@ function PublicationWorkspace({ projectId, outline }: Props) {
                 }}
                 className={
                   tab === item
-                    ? 'rounded bg-background px-2.5 py-1.5 text-sm font-medium text-foreground shadow-xs'
-                    : 'rounded px-2.5 py-1.5 text-sm text-muted-foreground hover:text-foreground'
+                    ? 'rounded bg-background px-2 py-1.5 text-xs font-medium text-foreground shadow-xs'
+                    : 'rounded px-2 py-1.5 text-xs text-muted-foreground hover:text-foreground'
                 }
               >
                 {t(`publication.tabs.${item}`)}
@@ -412,10 +420,11 @@ function PublicationWorkspace({ projectId, outline }: Props) {
                   projectId={projectId}
                   review={review}
                   onEditElement={jumpToElement}
+                  onSelectPage={setPageIndex}
                 />
               ) : null}
             </>
-          ) : (
+          ) : tab === 'edition' ? (
             <EditionPanel
               busy={busy}
               dirty={dirty}
@@ -441,9 +450,20 @@ function PublicationWorkspace({ projectId, outline }: Props) {
               }}
               onSave={() => void saveEditionOnly()}
             />
+          ) : (
+            <PublicationLayoutPanel
+              layout={edition.layout}
+              busy={busy}
+              onChange={(layout) => {
+                updateEdition((prev) => ({ ...prev, layout }));
+              }}
+              onResetPreset={() => {
+                updateEdition((prev) => ({ ...prev, layout: defaultLayout(prev.template) }));
+              }}
+            />
           )}
         </div>
-        <Proof review={review} />
+        <Proof review={review} pageIndex={pageIndex} onPageIndexChange={setPageIndex} />
       </div>
       {error ? <ErrorState error={error} /> : null}
       <DialogFooter className="flex-wrap items-center border-t border-border pt-4">
@@ -659,9 +679,11 @@ function Contents({
   projectId,
   outline,
   onEditElement,
+  onSelectPage,
 }: Props & {
   review: PublicationPreview;
   onEditElement: (kind: EditorialElementKind) => void;
+  onSelectPage: (pageIndex: number) => void;
 }) {
   const { t } = useTranslation();
   const included = new Set(review.sections.map((s) => s.id));
@@ -719,8 +741,30 @@ function Contents({
           <ol className="max-h-36 overflow-auto">
             {review.toc.map((entry) => (
               <li key={entry.id} className={entry.level > 0 ? 'pl-3' : undefined}>
-                {entry.number !== null ? `${String(entry.number)}. ` : ''}
-                {entry.title}
+                {entry.pageIndex !== null ? (
+                  <button
+                    type="button"
+                    className="flex w-full items-baseline justify-between gap-2 text-left hover:underline"
+                    onClick={() => {
+                      if (entry.pageIndex !== null) onSelectPage(entry.pageIndex);
+                    }}
+                  >
+                    <span>
+                      {entry.number !== null ? `${String(entry.number)}. ` : ''}
+                      {entry.title}
+                    </span>
+                    {entry.pageNumber !== null ? (
+                      <span className="tabular-nums text-muted-foreground">
+                        {t('publication.print.pageShort', { page: entry.pageNumber })}
+                      </span>
+                    ) : null}
+                  </button>
+                ) : (
+                  <>
+                    {entry.number !== null ? `${String(entry.number)}. ` : ''}
+                    {entry.title}
+                  </>
+                )}
               </li>
             ))}
           </ol>
@@ -757,39 +801,28 @@ function Contents({
   );
 }
 
-function Proof({ review }: { review: PublicationPreview | null }) {
+function Proof({
+  review,
+  pageIndex,
+  onPageIndexChange,
+}: {
+  review: PublicationPreview | null;
+  pageIndex: number;
+  onPageIndexChange: (index: number) => void;
+}) {
   const { t } = useTranslation();
-  const [zoom, setZoom] = useState('100');
   return (
     <section className="flex min-w-0 flex-col gap-2">
-      <div className="flex items-center justify-between gap-2">
-        <h3 className="font-medium">{t('publication.preview')}</h3>
-        <Select
-          aria-label={t('publication.zoom')}
-          className="h-8 w-24"
-          value={zoom}
-          onChange={(event) => {
-            setZoom(event.target.value);
-          }}
-        >
-          {[80, 100, 125, 150, 200].map((n) => (
-            <option key={n} value={n}>
-              {n}%
-            </option>
-          ))}
-        </Select>
-      </div>
-      <div className="h-[clamp(16rem,45vh,36rem)] rounded-md border border-border bg-background">
+      <div className="flex h-[clamp(20rem,56vh,40rem)] flex-col rounded-md border border-border bg-background p-3">
         {review ? (
-          <pre
+          <PublicationPrintPreview
             key={review.reviewId}
-            tabIndex={0}
-            aria-label={t('publication.preview')}
-            className="h-full overflow-auto rounded-md p-6 font-serif leading-relaxed break-words whitespace-pre-wrap text-foreground select-text focus-visible:ring-2 focus-visible:ring-ring"
-            style={{ fontSize: zoom + '%' }}
-          >
-            {review.text}
-          </pre>
+            print={review.print}
+            text={review.text}
+            toc={review.toc}
+            pageIndex={pageIndex}
+            onPageIndexChange={onPageIndexChange}
+          />
         ) : (
           <div className="flex h-full flex-col items-center justify-center gap-4 p-6 text-center text-muted-foreground">
             <BookOpen aria-hidden="true" className="size-8" strokeWidth={1.5} />

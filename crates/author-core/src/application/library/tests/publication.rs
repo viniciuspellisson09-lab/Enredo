@@ -310,6 +310,7 @@ async fn edition_persists_across_reopen_and_backup_restore() {
                 opening: edition.opening.clone(),
                 closing: edition.closing.clone(),
                 texts: edition.texts.clone(),
+                layout: edition.layout.clone(),
             },
         )
         .await
@@ -362,6 +363,7 @@ async fn switching_template_keeps_dedication_and_credits_and_invalidates_review(
             opening: edition.opening.clone(),
             closing: edition.closing.clone(),
             texts: edition.texts.clone(),
+            layout: edition.layout.clone(),
         },
     )
     .await
@@ -383,6 +385,7 @@ async fn switching_template_keeps_dedication_and_credits_and_invalidates_review(
                 opening: edition.opening,
                 closing: edition.closing,
                 texts: edition.texts,
+                layout: edition.layout,
             },
         )
         .await
@@ -452,6 +455,7 @@ async fn toc_renders_once_with_duplicate_titles_and_partial_range_starts_without
             opening: edition.opening,
             closing: edition.closing,
             texts: edition.texts,
+            layout: edition.layout,
         },
     )
     .await
@@ -486,4 +490,206 @@ async fn toc_renders_once_with_duplicate_titles_and_partial_range_starts_without
     let with_dedication = lib.publication_preview(&id, &opts).await.unwrap();
     assert!(with_dedication.text.contains("Dedicatória\nAo leitor."));
     assert!(!with_dedication.text.contains("Sumário"));
+}
+
+#[tokio::test]
+async fn print_preview_distinguishes_even_odd_and_chapter_first_pages_and_persists_layout() {
+    use crate::domain::publication::{
+        ChapterBreak, ChapterStyle, PageMargins, PageNumberStart, PageNumbering, PageSide,
+        PageSizePreset, PublicationFont, PublicationLayout, RunningFooter, RunningHeader,
+        TextAlignment,
+    };
+
+    let (f, id, first_chapter, opts) = setup().await;
+    let lib = &f.library;
+    let ms = lib.manuscript(&id).await.unwrap();
+
+    // Preenche o primeiro capítulo com vários parágrafos para ocupar mais de uma página.
+    let long_blocks: Vec<_> = (1..=35)
+        .map(|i| {
+            serde_json::json!({
+                "type": "paragraph",
+                "content": [{
+                    "type": "text",
+                    "text": format!("Parágrafo {i} com prosa longa para avançar da primeira página ímpar para o verso par seguinte e conferir cabeçalhos, rodapés e margens espelhadas na prévia de impressão.")
+                }]
+            })
+        })
+        .collect();
+    let long_doc = serde_json::json!({ "type": "doc", "content": long_blocks });
+    ms.save_document(&first_chapter, 1, &long_doc)
+        .await
+        .unwrap();
+
+    let second = ms
+        .create_node(
+            &opts.book_id,
+            NewNode {
+                kind: NodeKind::Chapter,
+                parent_id: None,
+                title: "A travessia".into(),
+            },
+        )
+        .await
+        .unwrap();
+    ms.save_document(&second.id, 0, &paragraph("Chegada ao porto."))
+        .await
+        .unwrap();
+
+    let mut edition = lib.publication_edition(&id, &opts.book_id).await.unwrap();
+    edition.author = "Marina Campos".into();
+    for item in &mut edition.opening {
+        if item.kind == EditorialElementKind::Toc {
+            item.enabled = true;
+        }
+    }
+    edition.layout = PublicationLayout {
+        page_size: PageSizePreset::A5,
+        custom_width_mm: 148,
+        custom_height_mm: 210,
+        margins: PageMargins {
+            inner_mm: 24,
+            outer_mm: 14,
+            top_mm: 18,
+            bottom_mm: 20,
+        },
+        font_family: PublicationFont::Literata,
+        font_size_pt: 11.5,
+        line_height: 1.5,
+        first_line_indent_mm: 7,
+        paragraph_spacing_pt: 0,
+        alignment: TextAlignment::Justify,
+        chapter_style: ChapterStyle::Classic,
+        chapter_break: ChapterBreak::OddPage,
+        running_header: RunningHeader::BookAndChapter,
+        running_footer: RunningFooter::PageNumberOuter,
+        page_numbering: PageNumbering {
+            enabled: true,
+            start_at: PageNumberStart::Content,
+            suppress_on_chapter_first_page: true,
+        },
+    };
+
+    let saved = lib
+        .save_publication_edition(
+            &id,
+            &opts.book_id,
+            PublicationEditionInput {
+                template: edition.template,
+                author: edition.author.clone(),
+                scene_titles: edition.scene_titles,
+                cover_asset_id: None,
+                opening: edition.opening.clone(),
+                closing: edition.closing.clone(),
+                texts: edition.texts.clone(),
+                layout: edition.layout.clone(),
+            },
+        )
+        .await
+        .unwrap();
+
+    let preview = lib.publication_preview(&id, &opts).await.unwrap();
+    assert_eq!(preview.print.page_width_mm, 148);
+    assert_eq!(preview.print.page_height_mm, 210);
+    assert!(preview.print.total_pages >= 4);
+
+    // Conferir primeira página do capítulo 1 (ímpar, cabeçalho e número suprimidos).
+    let ch1_first = preview
+        .print
+        .pages
+        .iter()
+        .find(|p| p.is_chapter_first_page && p.node_id.as_deref() == Some(first_chapter.as_str()))
+        .expect("chapter 1 first page");
+    assert_eq!(ch1_first.side, PageSide::Odd);
+    assert_eq!(ch1_first.margin_left_mm, 24);
+    assert_eq!(ch1_first.margin_right_mm, 14);
+    assert_eq!(ch1_first.header_text, None);
+    assert_eq!(ch1_first.page_number, None);
+
+    // Conferir página par seguinte do capítulo 1 (margem externa à esquerda, cabeçalho do livro, rodapé externo à esquerda).
+    let ch1_even = preview
+        .print
+        .pages
+        .iter()
+        .find(|p| p.index == ch1_first.index + 1)
+        .expect("chapter 1 even page");
+    assert_eq!(ch1_even.side, PageSide::Even);
+    assert_eq!(ch1_even.margin_left_mm, 14);
+    assert_eq!(ch1_even.margin_right_mm, 24);
+    assert_eq!(ch1_even.header_text.as_deref(), Some("Livro"));
+    assert_eq!(ch1_even.footer_left.as_deref(), Some("2"));
+    assert_eq!(ch1_even.footer_right, None);
+
+    // Conferir que o capítulo 2 também inicia em página ímpar e o sumário aponta para ela.
+    let ch2_first = preview
+        .print
+        .pages
+        .iter()
+        .find(|p| p.is_chapter_first_page && p.node_id.as_deref() == Some(second.id.as_str()))
+        .expect("chapter 2 first page");
+    assert_eq!(ch2_first.side, PageSide::Odd);
+    let toc_ch2 = preview
+        .toc
+        .iter()
+        .find(|entry| entry.id == second.id)
+        .expect("toc entry for chapter 2");
+    assert_eq!(toc_ch2.page_index, Some(ch2_first.index));
+    assert!(toc_ch2.page_number.is_some());
+
+    // Alterar a diagramação invalida a revisão anterior.
+    let mut updated_layout = saved.layout.clone();
+    updated_layout.margins.inner_mm = 20;
+    lib.save_publication_edition(
+        &id,
+        &opts.book_id,
+        PublicationEditionInput {
+            template: saved.template,
+            author: saved.author.clone(),
+            scene_titles: saved.scene_titles,
+            cover_asset_id: None,
+            opening: saved.opening.clone(),
+            closing: saved.closing.clone(),
+            texts: saved.texts.clone(),
+            layout: updated_layout.clone(),
+        },
+    )
+    .await
+    .unwrap();
+    let after = lib.publication_preview(&id, &opts).await.unwrap();
+    assert_ne!(after.review_id, preview.review_id);
+
+    // Reabrir preserva a diagramação salva.
+    lib.close_project().await;
+    lib.open(&id).await.unwrap();
+    let reopened = lib.publication_edition(&id, &opts.book_id).await.unwrap();
+    assert_eq!(reopened.layout, updated_layout);
+}
+
+#[tokio::test]
+async fn layout_validation_rejects_impossible_margins_and_invalid_typography() {
+    let (f, id, _, opts) = setup().await;
+    let lib = &f.library;
+    let mut edition = lib.publication_edition(&id, &opts.book_id).await.unwrap();
+    edition.layout.page_size = crate::domain::publication::PageSizePreset::Custom;
+    edition.layout.custom_width_mm = 100;
+    edition.layout.margins.inner_mm = 40;
+    edition.layout.margins.outer_mm = 40;
+
+    let bad = lib
+        .save_publication_edition(
+            &id,
+            &opts.book_id,
+            PublicationEditionInput {
+                template: edition.template,
+                author: edition.author,
+                scene_titles: edition.scene_titles,
+                cover_asset_id: None,
+                opening: edition.opening,
+                closing: edition.closing,
+                texts: edition.texts,
+                layout: edition.layout,
+            },
+        )
+        .await;
+    assert!(bad.is_err());
 }

@@ -129,15 +129,49 @@ export type BookOutline = { book: Book, nodes: Array<ManuscriptNode>, };
 
 export type PublicationTemplate = "novel" | "critique";
 
+export type PageSizePreset = "a5" | "trade14x21" | "trade16x23" | "a4" | "custom";
+
+export type PageMargins = { innerMm: number, outerMm: number, topMm: number, bottomMm: number, };
+
+export type PublicationFont = "literata" | "ibmPlexSans" | "mono";
+
+export type TextAlignment = "justify" | "left";
+
+export type ChapterStyle = "classic" | "leftAligned" | "minimal";
+
+export type ChapterBreak = "newPage" | "oddPage" | "continuous";
+
+export type RunningHeader = "none" | "bookAndChapter" | "authorAndBook";
+
+export type RunningFooter = "none" | "pageNumberCenter" | "pageNumberOuter" | "bookTitleAndPage";
+
+export type PageNumberStart = "content" | "firstPage";
+
+export type PageNumbering = { enabled: boolean, startAt: PageNumberStart, suppressOnChapterFirstPage: boolean, };
+
+export type PublicationLayout = { pageSize: PageSizePreset, customWidthMm: number, customHeightMm: number, margins: PageMargins, fontFamily: PublicationFont, fontSizePt: number, lineHeight: number, firstLineIndentMm: number, paragraphSpacingPt: number, alignment: TextAlignment, chapterStyle: ChapterStyle, chapterBreak: ChapterBreak, runningHeader: RunningHeader, runningFooter: RunningFooter, pageNumbering: PageNumbering, };
+
+export type PageSide = "odd" | "even";
+
+export type PrintSectionKind = "opening" | "body" | "closing" | "blank";
+
+export type PrintRun = { text: string, bold: boolean, italic: boolean, underline: boolean, strike: boolean, };
+
+export type PrintBlock = { "kind": "titlePage", title: string, subtitle: string, author: string, } | { "kind": "editorialHeading", text: string, } | { "kind": "partHeading", text: string, } | { "kind": "chapterHeading", number: number, title: string, } | { "kind": "sceneHeading", text: string, } | { "kind": "sceneBreak" } | { "kind": "paragraph", runs: Array<PrintRun>, indent: boolean, } | { "kind": "blockquote", runs: Array<PrintRun>, } | { "kind": "listItem", marker: string, depth: number, runs: Array<PrintRun>, } | { "kind": "tocLine", id: string, title: string, number: number | null, level: number, pageNumber: number | null, };
+
+export type PrintPage = { index: number, pageNumber: number | null, side: PageSide, isBlank: boolean, isChapterFirstPage: boolean, sectionKind: PrintSectionKind, chapterTitle: string | null, nodeId: string | null, marginLeftMm: number, marginRightMm: number, headerText: string | null, footerLeft: string | null, footerCenter: string | null, footerRight: string | null, blocks: Array<PrintBlock>, };
+
+export type PrintPreview = { pageWidthMm: number, pageHeightMm: number, layout: PublicationLayout, totalPages: number, pages: Array<PrintPage>, };
+
 export type EditorialElementKind = "titlePage" | "credits" | "dedication" | "epigraph" | "preface" | "toc" | "acknowledgments" | "biography";
 
 export type EditorialElement = { kind: EditorialElementKind, enabled: boolean, };
 
 export type EditorialTexts = { credits: string, dedication: string, epigraph: string, preface: string, acknowledgments: string, biography: string, };
 
-export type PublicationEdition = { bookId: string, schemaVersion: number, template: PublicationTemplate, author: string, sceneTitles: boolean, coverAssetId: string | null, opening: Array<EditorialElement>, closing: Array<EditorialElement>, texts: EditorialTexts, };
+export type PublicationEdition = { bookId: string, schemaVersion: number, template: PublicationTemplate, author: string, sceneTitles: boolean, coverAssetId: string | null, opening: Array<EditorialElement>, closing: Array<EditorialElement>, texts: EditorialTexts, layout: PublicationLayout, };
 
-export type PublicationEditionInput = { template: PublicationTemplate, author: string, sceneTitles: boolean, coverAssetId: string | null, opening: Array<EditorialElement>, closing: Array<EditorialElement>, texts: EditorialTexts, };
+export type PublicationEditionInput = { template: PublicationTemplate, author: string, sceneTitles: boolean, coverAssetId: string | null, opening: Array<EditorialElement>, closing: Array<EditorialElement>, texts: EditorialTexts, layout: PublicationLayout, };
 
 export type ChapterRange = { first: string, last: string, };
 
@@ -145,9 +179,9 @@ export type PublicationOptions = { bookId: string, chapters: ChapterRange | null
 
 export type PublicationSection = { id: string, kind: NodeKind, title: string, empty: boolean, };
 
-export type TocEntry = { id: string, kind: NodeKind, title: string, number: number | null, level: number, };
+export type TocEntry = { id: string, kind: NodeKind, title: string, number: number | null, level: number, pageNumber: number | null, pageIndex: number | null, };
 
-export type PublicationPreview = { reviewId: string, text: string, sections: Array<PublicationSection>, toc: Array<TocEntry>, emptyElements: Array<EditorialElementKind>, omittedChapters: number, words: number, canExport: boolean, };
+export type PublicationPreview = { reviewId: string, text: string, sections: Array<PublicationSection>, toc: Array<TocEntry>, emptyElements: Array<EditorialElementKind>, omittedChapters: number, words: number, canExport: boolean, print: PrintPreview, };
 
 export type TrashKind = "book" | "part" | "chapter" | "scene";
 

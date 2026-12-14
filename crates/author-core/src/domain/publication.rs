@@ -1,6 +1,12 @@
 //! Edição de publicação. Apenas os campos públicos do livro e os elementos
 //! editoriais ativados chegam aos formatos de saída.
 use super::manuscript::NodeKind;
+pub use super::publication_layout::{
+    ChapterBreak, ChapterStyle, PageMargins, PageNumberStart, PageNumbering, PageSide,
+    PageSizePreset, PrintBlock, PrintPage, PrintPreview, PrintRun, PrintSectionKind,
+    PublicationFont, PublicationLayout, RunningFooter, RunningHeader, TextAlignment,
+};
+use super::publication_layout::{PrintInput, paginate};
 use crate::error::{CoreError, CoreResult};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -105,7 +111,7 @@ impl EditorialElementKind {
         Self::CLOSING.contains(&self)
     }
 
-    fn heading(self) -> Option<&'static str> {
+    pub(crate) fn heading_label(self) -> Option<&'static str> {
         match self {
             Self::TitlePage => None,
             Self::Credits => Some("Créditos"),
@@ -152,7 +158,7 @@ pub struct EditorialTexts {
 }
 
 impl EditorialTexts {
-    fn get(&self, kind: EditorialElementKind) -> Option<&str> {
+    pub(crate) fn get_text(&self, kind: EditorialElementKind) -> Option<&str> {
         match kind {
             EditorialElementKind::Credits => Some(&self.credits),
             EditorialElementKind::Dedication => Some(&self.dedication),
@@ -184,7 +190,7 @@ impl EditorialTexts {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
+#[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 #[cfg_attr(feature = "ts-export", derive(ts_rs::TS))]
 pub struct PublicationEdition {
@@ -197,6 +203,7 @@ pub struct PublicationEdition {
     pub opening: Vec<EditorialElement>,
     pub closing: Vec<EditorialElement>,
     pub texts: EditorialTexts,
+    pub layout: PublicationLayout,
 }
 
 impl PublicationEdition {
@@ -212,6 +219,7 @@ impl PublicationEdition {
             opening: template.default_opening(),
             closing: template.default_closing(),
             texts: EditorialTexts::default(),
+            layout: PublicationLayout::for_template(template),
         }
     }
 
@@ -221,10 +229,11 @@ impl PublicationEdition {
         self.scene_titles = template.default_scene_titles();
         self.opening = template.default_opening();
         self.closing = template.default_closing();
+        self.layout = PublicationLayout::for_template(template);
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
+#[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 #[cfg_attr(feature = "ts-export", derive(ts_rs::TS))]
 pub struct PublicationEditionInput {
@@ -235,6 +244,8 @@ pub struct PublicationEditionInput {
     pub opening: Vec<EditorialElement>,
     pub closing: Vec<EditorialElement>,
     pub texts: EditorialTexts,
+    #[serde(default)]
+    pub layout: PublicationLayout,
 }
 
 impl PublicationEditionInput {
@@ -248,6 +259,7 @@ impl PublicationEditionInput {
         validate_element_list(&self.opening, true)?;
         validate_element_list(&self.closing, false)?;
         self.texts.validate()?;
+        self.layout.validate()?;
         Ok(())
     }
 
@@ -329,6 +341,8 @@ pub struct TocEntry {
     pub title: String,
     pub number: Option<u32>,
     pub level: u8,
+    pub page_number: Option<u32>,
+    pub page_index: Option<u32>,
 }
 
 #[derive(Debug, Serialize)]
@@ -343,6 +357,7 @@ pub struct PublicationPreview {
     pub omitted_chapters: u32,
     pub words: u32,
     pub can_export: bool,
+    pub print: PrintPreview,
 }
 
 /// Texto validado do editor, com sua estrutura. O contexto de pesquisa, os
@@ -359,6 +374,7 @@ pub(crate) struct Edition {
     pub texts: EditorialTexts,
     pub opening: Vec<EditorialElement>,
     pub closing: Vec<EditorialElement>,
+    pub layout: PublicationLayout,
     pub sections: Vec<Section>,
     pub omitted: u32,
     pub words: u32,
@@ -376,8 +392,13 @@ impl Edition {
         let mut can_export = false;
         let mut chapter_number = 0_u32;
 
-        for section in self.sections {
-            let mut item = section.item;
+        for section in &self.sections {
+            let mut item = PublicationSection {
+                id: section.item.id.clone(),
+                kind: section.item.kind,
+                title: section.item.title.clone(),
+                empty: section.item.empty,
+            };
             match item.kind {
                 NodeKind::Part => {
                     chapter = None;
@@ -389,6 +410,8 @@ impl Edition {
                             title: item.title.clone(),
                             number: None,
                             level: 0,
+                            page_number: None,
+                            page_index: None,
                         });
                         body_blocks.push(item.title.clone());
                     }
@@ -408,6 +431,8 @@ impl Edition {
                         title: display_title.clone(),
                         number: Some(chapter_number),
                         level: u8::from(in_part),
+                        page_number: None,
+                        page_index: None,
                     });
                     body_blocks.push(display_title);
                 }
@@ -425,9 +450,9 @@ impl Edition {
                     has_scene |= !item.empty;
                 }
             }
-            if let Some(doc) = section.document {
+            if let Some(doc) = &section.document {
                 can_export |= !item.empty;
-                let body = render(&doc)?;
+                let body = render(doc)?;
                 if !body.is_empty() {
                     body_blocks.push(body);
                 }
@@ -438,6 +463,19 @@ impl Edition {
             }
             sections.push(item);
         }
+
+        let print = paginate(PrintInput {
+            book_title: &self.book_title,
+            book_subtitle: &self.book_subtitle,
+            author: &self.author,
+            texts: &self.texts,
+            opening: &self.opening,
+            closing: &self.closing,
+            sections: &self.sections,
+            toc: &mut toc,
+            layout: &self.layout,
+            scene_titles,
+        })?;
 
         let mut blocks = Vec::new();
         let mut empty_elements = Vec::new();
@@ -498,6 +536,7 @@ impl Edition {
             omitted_chapters: self.omitted,
             words: self.words,
             can_export,
+            print,
         })
     }
 }
@@ -508,10 +547,10 @@ fn push_text_element(
     kind: EditorialElementKind,
     texts: &EditorialTexts,
 ) {
-    let content = texts.get(kind).map(str::trim).unwrap_or("");
+    let content = texts.get_text(kind).map(str::trim).unwrap_or("");
     if content.is_empty() {
         empty_elements.push(kind);
-    } else if let Some(heading) = kind.heading() {
+    } else if let Some(heading) = kind.heading_label() {
         blocks.push(format!("{heading}\n{content}"));
     } else {
         blocks.push(content.to_owned());
@@ -666,6 +705,7 @@ mod tests {
                 EditorialElement::new(EditorialElementKind::Dedication, true),
             ],
             closing: vec![EditorialElement::new(EditorialElementKind::Biography, true)],
+            layout: PublicationLayout::default(),
             sections: vec![
                 Section {
                     item: PublicationSection {
