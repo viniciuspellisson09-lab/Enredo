@@ -36,6 +36,9 @@ pub async fn find_edition(
     };
 
     let schema_version: i64 = row.try_get("schema_version")?;
+    if schema_version != i64::from(EDITION_SCHEMA_VERSION) {
+        return Err(CoreError::PublicationContent);
+    }
     let template_raw: String = row.try_get("template")?;
     let author: String = row.try_get("author")?;
     let scene_titles: i64 = row.try_get("scene_titles")?;
@@ -59,7 +62,7 @@ pub async fn find_edition(
 
     Ok(Some(PublicationEdition {
         book_id: book_id.to_owned(),
-        schema_version: u32::try_from(schema_version).unwrap_or(EDITION_SCHEMA_VERSION),
+        schema_version: EDITION_SCHEMA_VERSION,
         template,
         author,
         scene_titles: scene_titles != 0,
@@ -81,11 +84,14 @@ pub async fn save_edition(
     let input = input.normalized();
 
     if let Some(asset_id) = input.cover_asset_id.as_deref() {
-        let exists = sqlx::query("SELECT 1 FROM assets WHERE id = ? AND deleted_at IS NULL")
-            .bind(asset_id)
-            .fetch_optional(&mut *conn)
-            .await?
-            .is_some();
+        let exists = sqlx::query(
+            "SELECT 1 FROM assets WHERE id = ? AND kind = 'file' AND deleted_at IS NULL
+            AND mime IN ('image/png', 'image/jpeg', 'image/webp')",
+        )
+        .bind(asset_id)
+        .fetch_optional(&mut *conn)
+        .await?
+        .is_some();
         if !exists {
             return Err(CoreError::not_found("asset", asset_id));
         }

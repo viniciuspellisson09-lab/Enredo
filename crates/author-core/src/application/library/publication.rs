@@ -92,6 +92,8 @@ async fn snapshot(
             saved.schema_version,
             saved.template,
             &saved.author,
+            &saved.cover_asset_id,
+            saved.scene_titles,
             &saved.texts,
             &saved.layout,
             &opening,
@@ -155,6 +157,7 @@ async fn snapshot(
             document = Some(doc);
         }
         sections.push(Section {
+            in_part: range.is_none() && parent == Some(NodeKind::Part),
             item: PublicationSection {
                 id: node.id.clone(),
                 kind: node.kind,

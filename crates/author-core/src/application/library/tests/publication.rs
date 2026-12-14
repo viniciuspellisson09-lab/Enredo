@@ -434,6 +434,16 @@ async fn toc_renders_once_with_duplicate_titles_and_partial_range_starts_without
         .await
         .unwrap();
 
+    ms.create_node(
+        &opts.book_id,
+        NewNode {
+            kind: NodeKind::Chapter,
+            parent_id: None,
+            title: "Epílogo".into(),
+        },
+    )
+    .await
+    .unwrap();
     let mut edition = lib.publication_edition(&id, &opts.book_id).await.unwrap();
     edition.texts.dedication = "Ao leitor.".into();
     for item in &mut edition.opening {
@@ -467,7 +477,9 @@ async fn toc_renders_once_with_duplicate_titles_and_partial_range_starts_without
         full.text
             .contains("Sumário\n1. Capítulo\nParte I\n  2. Capítulo")
     );
-    assert_eq!(full.toc.len(), 3);
+    assert_eq!(full.toc.len(), 4);
+    assert_eq!(full.toc[3].level, 0);
+    assert!(full.text.contains("\n3. Epílogo"));
     assert_eq!(full.toc[0].id, first_chapter);
     assert_eq!(full.toc[2].id, dup.id);
     assert_eq!(full.empty_elements, vec![EditorialElementKind::Epigraph]);

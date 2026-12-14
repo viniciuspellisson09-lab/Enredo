@@ -363,6 +363,7 @@ pub struct PublicationPreview {
 /// Texto validado do editor, com sua estrutura. O contexto de pesquisa, os
 /// comentários e as informações de planejamento não fazem parte da edição.
 pub(crate) struct Section {
+    pub in_part: bool,
     pub item: PublicationSection,
     pub document: Option<Value>,
 }
@@ -387,7 +388,6 @@ impl Edition {
         let mut sections: Vec<PublicationSection> = Vec::new();
         let mut toc: Vec<TocEntry> = Vec::new();
         let mut chapter = None;
-        let mut in_part = false;
         let mut has_scene = false;
         let mut can_export = false;
         let mut chapter_number = 0_u32;
@@ -402,7 +402,6 @@ impl Edition {
             match item.kind {
                 NodeKind::Part => {
                     chapter = None;
-                    in_part = true;
                     if !item.title.is_empty() {
                         toc.push(TocEntry {
                             id: item.id.clone(),
@@ -430,7 +429,7 @@ impl Edition {
                         kind: NodeKind::Chapter,
                         title: display_title.clone(),
                         number: Some(chapter_number),
-                        level: u8::from(in_part),
+                        level: u8::from(section.in_part),
                         page_number: None,
                         page_index: None,
                     });
@@ -708,6 +707,7 @@ mod tests {
             layout: PublicationLayout::default(),
             sections: vec![
                 Section {
+                    in_part: false,
                     item: PublicationSection {
                         id: "c1".into(),
                         kind: NodeKind::Chapter,
@@ -717,6 +717,7 @@ mod tests {
                     document: Some(doc.clone()),
                 },
                 Section {
+                    in_part: false,
                     item: PublicationSection {
                         id: "c2".into(),
                         kind: NodeKind::Chapter,
