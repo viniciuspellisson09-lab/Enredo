@@ -37,6 +37,7 @@
     "diff": "8.0.4",
     "i18next": "^27.2.11",
     "lucide-react": "^1.89.0",
+    "pdfjs-dist": "5.4.624",
     "radix-ui": "^1.8.4",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
