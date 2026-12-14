@@ -20,6 +20,7 @@ pub fn create_main(app: &AppHandle, theme: Theme) -> tauri::Result<()> {
         .inner_size(1280.0, 800.0)
         .min_inner_size(960.0, 600.0)
         .center()
+        .zoom_hotkeys_enabled(true)
         .initialization_script(theme_script(theme));
 
     #[cfg(all(windows, debug_assertions))]

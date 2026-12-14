@@ -66,6 +66,12 @@ sem semântica (`<div onClick>` / `<span onClick>` / `<li onClick>` = **0**).
      (`focus-visible:ring-2 focus-visible:ring-ring`).
    - Adicionado anel de foco visível no botão de descrição da capa (Publicar) e
      no `<summary>` de turnos anteriores da IA (`WritingPanel`).
+6. **Atalhos nativos de zoom habilitados na janela principal**
+   ([`src-tauri/src/window.rs`](../src-tauri/src/window.rs)):
+   - Adicionado `.zoom_hotkeys_enabled(true)` no `WebviewWindowBuilder` (no
+     Tauri 2 os atalhos `Ctrl` + `+` / `-` / `0` e `Ctrl` + rolagem vêm
+     desligados por padrão no WebView2), permitindo aumentar e diminuir a escala
+     da interface diretamente no aplicativo instalado no Windows.
 
 ## 3. Verificações executadas
 
