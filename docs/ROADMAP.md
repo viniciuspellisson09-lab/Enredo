@@ -12,7 +12,7 @@ da nova fase é aprovado.
 | 3    | Planejamento narrativo: linhas de enredo, Storyboard, quadros, arcos, mapa, cronologia | Concluída                        |
 | 4    | IA: adaptadores de provedores, contexto do projeto, cânone                             | Em andamento                     |
 | 5    | Publicação, revisão, diagramação e exportação                                          | 5.7 em prévia, aceite pendente   |
-| 6    | Acabamento: desempenho, acessibilidade, atualização e distribuição                     | Plano proposto, sem início       |
+| 6    | Preparação da versão pública para Windows e prévia para Android                        | Plano proposto, sem início       |
 
 ## FASE 0: Fundação
 
@@ -428,5 +428,8 @@ permanecem registradas. O [plano de publicação](PLANO_FASE_5.md) tem sete etap
 ## FASE 6 · Preparação da versão pública
 
 O [plano proposto](PLANO_FASE_6.md) descreve a validação em Windows, desempenho,
-acessibilidade, segurança, distribuição, documentação e a decisão de lançamento.
+acessibilidade, segurança, distribuição, documentação e a decisão de lançamento
+da versão 1.0 para Windows na etapa 6.7. A etapa 6.8 prevê a primeira prévia do
+Enredo para Android, com escrita offline, consulta de fichas e transferência
+manual de obras por backup `.enredo`. O aceite de cada plataforma é independente.
 A preparação do plano não encerra as pendências da fase 5.
