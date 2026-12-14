@@ -1,11 +1,45 @@
 //! O XHTML é produzido diretamente da árvore validada. A prévia usa os mesmos
 //! fragmentos do livro. Nunca interpretamos HTML fornecido pelo manuscrito.
-mod package;
+mod docx;
+mod epub;
+
 use super::{Edition, EditorialElementKind as Kind, NodeKind, PublicationSection, children};
 use crate::error::{CoreError, CoreResult};
 use base64::{Engine, engine::general_purpose::STANDARD};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
+
+#[derive(Debug, Clone, Copy)]
+pub enum ReadingFormat {
+    Epub,
+    Docx,
+}
+
+impl ReadingFormat {
+    pub fn extension(self) -> &'static str {
+        match self {
+            Self::Epub => "epub",
+            Self::Docx => "docx",
+        }
+    }
+}
+
+// A origem fica no núcleo. O DOCX lê os próprios blocos do editor, sem
+// interpretar o fragmento XHTML usado para a conferência visual.
+#[derive(Debug, Clone, Copy)]
+enum Origin {
+    Cover,
+    Element(Kind),
+    Manuscript(usize),
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+#[cfg_attr(feature = "ts-export", derive(ts_rs::TS))]
+pub struct DocxStyle {
+    pub name: String,
+    pub page_break: bool,
+}
 
 const LIMIT: usize = 32 * 1024 * 1024;
 const SEPARATOR: &str = r#"<div class="break" role="separator">* * *</div>"#;
@@ -13,7 +47,7 @@ const SEPARATOR: &str = r#"<div class="break" role="separator">* * *</div>"#;
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 #[cfg_attr(feature = "ts-export", derive(ts_rs::TS))]
-pub struct EpubOptions {
+pub struct ReadingOptions {
     pub language: String,
     // Nulo exclui a frente. A descrição complementa o texto impresso na capa.
     pub cover_description: Option<String>,
@@ -22,7 +56,13 @@ pub struct EpubOptions {
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 #[cfg_attr(feature = "ts-export", derive(ts_rs::TS))]
-pub struct EpubSection {
+pub struct ReadingSection {
+    #[serde(skip)]
+    #[cfg_attr(feature = "ts-export", ts(skip))]
+    origin: Origin,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts-export", ts(optional))]
+    pub word: Option<DocxStyle>,
     pub file: String,
     pub title: String,
     pub level: u8,
@@ -32,7 +72,7 @@ pub struct EpubSection {
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 #[cfg_attr(feature = "ts-export", derive(ts_rs::TS))]
-pub struct EpubPreview {
+pub struct ReadingPreview {
     pub review_id: String,
     pub sections: Vec<PublicationSection>,
     pub empty_elements: Vec<Kind>,
@@ -40,7 +80,7 @@ pub struct EpubPreview {
     pub words: u32,
     pub can_export: bool,
     pub language: String,
-    pub spine: Vec<EpubSection>,
+    pub spine: Vec<ReadingSection>,
     pub cover_png: Option<String>,
 }
 
@@ -142,8 +182,10 @@ fn node(v: &Value, out: &mut String, base: u64) -> CoreResult<()> {
     Ok(())
 }
 
-fn section(index: usize, title: String, level: u8, body: String) -> EpubSection {
-    EpubSection {
+fn section(origin: Origin, index: usize, title: String, level: u8, body: String) -> ReadingSection {
+    ReadingSection {
+        origin,
+        word: None,
         file: format!("s{index}.xhtml"),
         title,
         level,
@@ -152,9 +194,11 @@ fn section(index: usize, title: String, level: u8, body: String) -> EpubSection 
 }
 
 impl Edition {
-    fn editorial(&self, kind: Kind, index: usize) -> CoreResult<Option<EpubSection>> {
+    fn editorial(&self, kind: Kind, index: usize) -> CoreResult<Option<ReadingSection>> {
         if kind == Kind::Toc {
-            return Ok(Some(EpubSection {
+            return Ok(Some(ReadingSection {
+                origin: Origin::Element(kind),
+                word: None,
                 file: "nav.xhtml".into(),
                 title: "Sumário".into(),
                 level: 0,
@@ -168,7 +212,13 @@ impl Edition {
                     body.push_str(&format!("<p>{}</p>", lines(line.trim())?));
                 }
             }
-            return Ok(Some(section(index, "Folha de rosto".into(), 0, body)));
+            return Ok(Some(section(
+                Origin::Element(kind),
+                index,
+                "Folha de rosto".into(),
+                0,
+                body,
+            )));
         }
         let text = self.texts.get_text(kind).unwrap_or("").trim();
         if text.is_empty() {
@@ -176,6 +226,7 @@ impl Edition {
         }
         let label = kind.heading_label().ok_or(CoreError::PublicationContent)?;
         Ok(Some(section(
+            Origin::Element(kind),
             index,
             label.into(),
             0,
@@ -183,12 +234,13 @@ impl Edition {
         )))
     }
 
-    pub(crate) fn epub(
+    pub(crate) fn reading(
         self,
+        format: ReadingFormat,
         scene_titles: bool,
-        options: EpubOptions,
+        options: ReadingOptions,
         cover: Option<(Vec<u8>, String)>,
-    ) -> CoreResult<(EpubPreview, Vec<u8>)> {
+    ) -> CoreResult<(ReadingPreview, Vec<u8>)> {
         if !matches!(
             options.language.as_str(),
             "pt-BR" | "pt-PT" | "en" | "es" | "fr" | "it" | "de"
@@ -200,7 +252,9 @@ impl Edition {
         let mut empty_elements = Vec::new();
         let mut sections: Vec<PublicationSection> = Vec::new();
         if let Some((_, alt)) = &cover {
-            spine.push(EpubSection {
+            spine.push(ReadingSection {
+                origin: Origin::Cover,
+                word: None,
                 file: "cover.xhtml".into(),
                 title: "Capa".into(),
                 level: 0,
@@ -223,7 +277,7 @@ impl Edition {
         let mut has_part = false;
         let mut body_bytes = 0;
         let mut can_export = false;
-        for s in &self.sections {
+        for (index, s) in self.sections.iter().enumerate() {
             let mut item = s.item.clone();
             can_export |= !item.empty;
             let mut base = 1;
@@ -255,7 +309,13 @@ impl Edition {
                     };
                     let level = u8::from(s.in_part && has_part);
                     prefix = format!("<h1>{}</h1>", xml(&title)?);
-                    spine.push(section(spine.len(), title, level, String::new()));
+                    spine.push(section(
+                        Origin::Manuscript(index),
+                        spine.len(),
+                        title,
+                        level,
+                        String::new(),
+                    ));
                 }
                 NodeKind::Scene => {
                     let idx: usize = chapter.ok_or(CoreError::PublicationContent)?;
@@ -292,12 +352,21 @@ impl Edition {
         }
         let png = cover.as_ref().map(|(bytes, _)| bytes.as_slice());
         let bytes = if can_export {
-            package::build(&self, &mut spine, &options.language, png)?
+            match format {
+                ReadingFormat::Epub => epub::build(&self, &mut spine, &options.language, png)?,
+                ReadingFormat::Docx => docx::build(
+                    &self,
+                    &mut spine,
+                    &options.language,
+                    scene_titles,
+                    cover.as_ref(),
+                )?,
+            }
         } else {
             Vec::new()
         };
         Ok((
-            EpubPreview {
+            ReadingPreview {
                 review_id: self.review_id,
                 sections,
                 empty_elements,

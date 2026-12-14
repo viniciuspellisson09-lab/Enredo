@@ -483,3 +483,55 @@ describe('Publicar EPUB', () => {
     expect(prepare.mock.calls[1]?.[1].chapters).not.toBeNull();
   });
 });
+
+describe('Publicar DOCX', () => {
+  it('confere estilo, abertura e idioma e usa a prova enquanto a edição permanece igual', async () => {
+    const { user, dialog, generate, publish, preview } = await start();
+    const cancel = vi.spyOn(commands, 'publicationCancel').mockResolvedValue(null);
+    const prepare = vi.spyOn(commands, 'publicationDocx').mockResolvedValue({
+      ...review,
+      language: 'pt-BR',
+      coverPng: null,
+      spine: [
+        {
+          file: 's1.xhtml',
+          title: 'A ilha',
+          level: 0,
+          body: '<h1>A ilha</h1><blockquote><p>O mar.</p></blockquote>',
+          word: { name: 'Título 1', pageBreak: false },
+        },
+      ],
+    });
+    await user.selectOptions(dialog.getByLabelText('Arquivo para exportar'), 'docx');
+    const save = dialog.getByRole('button', { name: 'Exportar DOCX' });
+    expect(save).toBeDisabled();
+    await generate();
+    const reader = await dialog.findByLabelText('Prévia do DOCX');
+    expect(reader).toHaveTextContent('O mar.');
+    expect(dialog.getByText('Título 1')).toBeInTheDocument();
+    expect(prepare).toHaveBeenCalledWith(
+      project.id,
+      options,
+      { language: 'pt-BR', coverDescription: null },
+      expect.any(String),
+    );
+    expect(preview).not.toHaveBeenCalled();
+    await user.selectOptions(dialog.getByLabelText('Visualização do DOCX'), 'page');
+    expect(dialog.getByText(/Exemplo de abertura/)).toBeInTheDocument();
+    expect(reader.firstElementChild?.getAttribute('style')).toContain('padding:');
+    const proof = prepare.mock.calls[0]?.[3];
+    await user.click(save);
+    expect(publish).toHaveBeenCalledWith(
+      project.id,
+      options,
+      review.reviewId,
+      expect.any(String),
+      expect.any(Function),
+      proof,
+    );
+    await user.selectOptions(dialog.getByLabelText('Arquivo para exportar'), 'epub');
+    expect(cancel).toHaveBeenCalledWith(proof);
+    expect(reader).not.toBeInTheDocument();
+    expect(dialog.getByRole('button', { name: 'Exportar EPUB' })).toBeDisabled();
+  });
+});

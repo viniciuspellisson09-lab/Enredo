@@ -1,7 +1,7 @@
 use super::*;
 use crate::domain::{
     asset::{ASSET_MAX_BYTES, AssetGroup},
-    publication::{EpubOptions, EpubPreview, PdfOutput},
+    publication::{PdfOutput, ReadingFormat, ReadingOptions, ReadingPreview},
 };
 use crate::infrastructure::file_store;
 use author_print::PrintError;
@@ -142,9 +142,20 @@ impl Library {
         &self,
         id: &str,
         options: &PublicationOptions,
-        epub: EpubOptions,
-    ) -> CoreResult<(EpubPreview, Option<PublicationProof>)> {
-        let output = if epub.cover_description.is_some() {
+        epub: ReadingOptions,
+    ) -> CoreResult<(ReadingPreview, Option<PublicationProof>)> {
+        self.prepare_reading(id, options, epub, ReadingFormat::Epub)
+            .await
+    }
+
+    pub async fn prepare_reading(
+        &self,
+        id: &str,
+        options: &PublicationOptions,
+        settings: ReadingOptions,
+        format: ReadingFormat,
+    ) -> CoreResult<(ReadingPreview, Option<PublicationProof>)> {
+        let output = if settings.cover_description.is_some() {
             PdfOutput::Front
         } else {
             PdfOutput::Interior
@@ -154,7 +165,7 @@ impl Library {
         let scene_titles = options.scene_titles;
         let result = tokio::task::spawn_blocking(move || -> CoreResult<_> {
             let front = if let Some(spec) = cover {
-                let description = epub.cover_description.as_deref().unwrap_or("").trim();
+                let description = settings.cover_description.as_deref().unwrap_or("").trim();
                 if description.chars().count() > 1000
                     || (spec.front.crop.is_some() && description.is_empty())
                 {
@@ -184,12 +195,12 @@ impl Library {
             } else {
                 None
             };
-            let (preview, data) = edition.epub(scene_titles, epub, front)?;
+            let (preview, data) = edition.reading(format, scene_titles, settings, front)?;
             let proof = preview.can_export.then(|| PublicationProof {
                 data,
                 images,
                 review_id: preview.review_id.clone(),
-                extension: "epub",
+                extension: format.extension(),
                 low_resolution: false,
             });
             Ok((preview, proof))

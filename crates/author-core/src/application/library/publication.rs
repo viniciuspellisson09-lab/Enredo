@@ -244,6 +244,9 @@ impl PublicationTarget {
     pub fn selected_epub(path: &Path) -> CoreResult<Self> {
         Self::with_extension(path, "epub")
     }
+    pub fn selected_docx(path: &Path) -> CoreResult<Self> {
+        Self::with_extension(path, "docx")
+    }
     fn with_extension(path: &Path, extension: &str) -> CoreResult<Self> {
         let invalid = CoreError::PublicationDestination;
         let name = path.file_name().and_then(|v| v.to_str()).ok_or(invalid)?;

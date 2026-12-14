@@ -2,16 +2,16 @@ use super::publication::{paragraph, setup};
 use super::*;
 use crate::domain::manuscript::{NewNode, NodeDetails, NodeKind};
 use crate::domain::publication::{
-    ChapterRange, CoverSpec, EditorialElement, EditorialElementKind, EpubOptions,
-    PublicationEditionInput,
+    ChapterRange, CoverSpec, EditorialElement, EditorialElementKind, PublicationEditionInput,
+    ReadingFormat, ReadingOptions,
 };
 use serde_json::json;
 use std::fs;
 use std::io::{Cursor, Read};
 use zip::{CompressionMethod, ZipArchive};
 
-fn digital() -> EpubOptions {
-    EpubOptions {
+fn digital() -> ReadingOptions {
+    ReadingOptions {
         language: "pt-BR".into(),
         cover_description: None,
     }
@@ -38,7 +38,7 @@ fn text_files(bytes: &[u8]) -> std::collections::HashMap<String, String> {
 }
 
 #[tokio::test]
-async fn epub_preserves_editor_structure_and_isolates_selected_text() {
+async fn reading_formats_preserve_editor_structure_and_isolate_selected_text() {
     let (fixture, id, first, mut opts) = setup().await;
     let lib = &fixture.library;
     let ms = lib.manuscript(&id).await.unwrap();
@@ -158,6 +158,66 @@ async fn epub_preserves_editor_structure_and_isolates_selected_text() {
         assert!(!full.contains(no), "{no}");
     }
     assert_eq!(full.matches("Atravessou a ponte.").count(), 1);
+    let (doc, word) = lib
+        .prepare_reading(&id, &opts, digital(), ReadingFormat::Docx)
+        .await
+        .unwrap();
+    assert_eq!(doc.words, preview.words);
+    assert!(doc.spine.iter().all(|s| s.word.is_some()));
+    assert_eq!(
+        doc.spine.last().unwrap().word.as_ref().unwrap().name,
+        "Título 2"
+    );
+    let word = word.unwrap();
+    let all = word_xml(word.bytes());
+    for token in [
+        "Heading1",
+        "Heading2",
+        "Heading4",
+        "Heading5",
+        "Heading6",
+        "Quote",
+        "SceneBreak",
+        "ListParagraph",
+    ] {
+        assert!(
+            all.contains(&format!(r#"<w:pStyle w:val="{token}""#)),
+            "{token}"
+        );
+    }
+    for token in [
+        r#"TOC \o "1-2""#,
+        r#"w:startOverride w:val="3""#,
+        r#"w:ilvl w:val="1""#,
+        "<w:b/>",
+        "<w:i/>",
+        r#"<w:u w:val="single""#,
+        "<w:br/>",
+        "Duas  vozes &amp; &lt;script&gt;",
+        "<w:pageBreakBefore/>",
+        "<w:bookmarkStart",
+        "<w:hyperlink",
+        " PAGE ",
+    ] {
+        assert!(all.contains(token), "{token}");
+    }
+    assert_eq!(all.matches("<w:bookmarkStart").count(), 3);
+    assert_eq!(all.matches("<w:hyperlink").count(), 3);
+    assert_eq!(all.matches("Atravessou a ponte.").count(), 1);
+    for token in [
+        "<script>",
+        "SEGREDO-",
+        "652e5d26",
+        &first,
+        &chapter.id,
+        &id,
+        "External",
+        "vbaProject",
+        "comments.xml",
+        "image/png",
+    ] {
+        assert!(!all.contains(token), "{token}");
+    }
     opts.chapters = Some(ChapterRange {
         first: chapter.id.clone(),
         last: chapter.id,
@@ -173,16 +233,54 @@ async fn epub_preserves_editor_structure_and_isolates_selected_text() {
     assert!(excerpt.contains("O fim."));
     assert!(!excerpt.contains("Parte II") && !excerpt.contains("Duas  vozes"));
     assert!(!excerpt.contains("idref=\"nav\""));
+    let (doc, word) = lib
+        .prepare_reading(&id, &opts, digital(), ReadingFormat::Docx)
+        .await
+        .unwrap();
+    assert_eq!(doc.spine.len(), 1);
+    let text = word_xml(word.unwrap().bytes());
+    assert!(text.contains("O fim."));
+    assert!(!text.contains("Parte II") && !text.contains("Duas  vozes") && !text.contains(" TOC "));
+}
+
+fn word_xml(bytes: &[u8]) -> String {
+    let mut archive = ZipArchive::new(Cursor::new(bytes)).unwrap();
+    let mut text = String::new();
+    for index in 0..archive.len() {
+        let mut item = archive.by_index(index).unwrap();
+        assert!(item.name().unwrap().ends_with(".xml") || item.name().unwrap().ends_with(".rels"));
+        item.read_to_string(&mut text).unwrap();
+    }
+    text
+}
+
+#[tokio::test]
+async fn docx_requires_a_current_proof_and_preserves_existing_files() {
+    check_destination(ReadingFormat::Docx).await;
 }
 
 #[tokio::test]
 async fn epub_requires_a_current_proof_and_preserves_existing_files() {
+    check_destination(ReadingFormat::Epub).await;
+}
+
+async fn check_destination(format: ReadingFormat) {
     let (fixture, id, node, opts) = setup().await;
     let lib = &fixture.library;
-    let (_, proof) = lib.prepare_epub(&id, &opts, digital()).await.unwrap();
+    let (_, proof) = lib
+        .prepare_reading(&id, &opts, digital(), format)
+        .await
+        .unwrap();
     let proof = proof.unwrap();
-    let path = fixture.dir.path().join("Edição & revisão.EPUB");
-    let dest = || PublicationTarget::selected_epub(&path).unwrap();
+    let path = fixture.dir.path().join(format!(
+        "Edição & revisão.{}",
+        format.extension().to_ascii_uppercase()
+    ));
+    let select = match format {
+        ReadingFormat::Docx => PublicationTarget::selected_docx,
+        ReadingFormat::Epub => PublicationTarget::selected_epub,
+    };
+    let dest = || select(&path).unwrap();
     assert!(
         lib.export_proof(&id, &opts, &proof, dest(), false, || false)
             .await
@@ -217,8 +315,12 @@ async fn epub_requires_a_current_proof_and_preserves_existing_files() {
             .await
             .is_err()
     );
-    let protected =
-        PublicationTarget::selected_epub(&lib.library_dir().join("interno.epub")).unwrap();
+    let protected = select(
+        &lib.library_dir()
+            .join("interno")
+            .with_extension(format.extension()),
+    )
+    .unwrap();
     assert!(
         lib.export_proof(&id, &opts, &proof, protected, false, || false)
             .await
@@ -233,18 +335,25 @@ async fn epub_requires_a_current_proof_and_preserves_existing_files() {
             .await
             .is_err()
     );
-    let (empty, none) = lib.prepare_epub(&id, &opts, digital()).await.unwrap();
+    let (empty, none) = lib
+        .prepare_reading(&id, &opts, digital(), format)
+        .await
+        .unwrap();
     assert!(!empty.can_export && none.is_none());
     assert_eq!(fs::read_to_string(&path).unwrap(), "original");
     assert_eq!(fs::read_dir(fixture.dir.path()).unwrap().count(), count);
     ms.save_document(&node, 2, &paragraph("a\u{1}b"))
         .await
         .unwrap();
-    assert!(lib.prepare_epub(&id, &opts, digital()).await.is_err());
+    assert!(
+        lib.prepare_reading(&id, &opts, digital(), format)
+            .await
+            .is_err()
+    );
 }
 
 #[tokio::test]
-async fn epub_only_publishes_the_front_and_rechecks_its_image() {
+async fn reading_formats_only_publish_the_front_and_recheck_its_image() {
     use crate::application::files::IncomingFile;
     use sha2::Digest;
     let (f, id, _, opts) = setup().await;
@@ -297,12 +406,33 @@ async fn epub_only_publishes_the_front_and_rechecks_its_image() {
     )
     .await
     .unwrap();
-    let mut config = EpubOptions {
+    let mut config = ReadingOptions {
         language: "pt-PT".into(),
         cover_description: Some(String::new()),
     };
     assert!(lib.prepare_epub(&id, &opts, config.clone()).await.is_err());
     config.cover_description = Some("Pena <dourada> & céu.".into());
+    let (doc, word) = lib
+        .prepare_reading(&id, &opts, config.clone(), ReadingFormat::Docx)
+        .await
+        .unwrap();
+    let word = word.unwrap();
+    let mut archive = ZipArchive::new(Cursor::new(word.bytes())).unwrap();
+    let mut document = String::new();
+    archive
+        .by_name("word/document.xml")
+        .unwrap()
+        .read_to_string(&mut document)
+        .unwrap();
+    assert!(document.contains(r#"descr="Capa de O mar. Pena &lt;dourada&gt; &amp; céu.""#));
+    assert!(!document.contains("SEGREDO-") && !document.contains(&asset));
+    let mut front = Vec::new();
+    archive
+        .by_name("word/media/cover.png")
+        .unwrap()
+        .read_to_end(&mut front)
+        .unwrap();
+    assert_eq!(STANDARD.decode(doc.cover_png.unwrap()).unwrap(), front);
     let (preview, proof) = lib.prepare_epub(&id, &opts, config.clone()).await.unwrap();
     let proof = proof.unwrap();
     let files = text_files(proof.bytes());
@@ -329,6 +459,20 @@ async fn epub_only_publishes_the_front_and_rechecks_its_image() {
     assert_eq!(imagesize::blob_size(&art).unwrap().height, 1920);
     assert_eq!(fs::read(&image).unwrap(), original);
     fs::write(&image, b"alterada").unwrap();
+    let target = f.dir.path().join("livro.docx");
+    assert!(
+        lib.export_proof(
+            &id,
+            &opts,
+            &word,
+            PublicationTarget::selected_docx(&target).unwrap(),
+            false,
+            || false
+        )
+        .await
+        .is_err()
+    );
+    assert!(!target.exists());
     let dest = f.dir.path().join("livro.epub");
     assert!(
         lib.export_proof(

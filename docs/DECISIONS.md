@@ -301,3 +301,23 @@ O processo nativo retém o arquivo final até a troca da prova ou o encerramento
 da sessão. A gravação usa o mesmo protocolo de confirmação, revisão, cancelamento
 e substituição segura aplicado ao PDF. O EPUBCheck é uma ferramenta de teste,
 sem dependência de Java no aplicativo. Não houve migração de banco.
+
+## DOCX local na etapa 5.6
+
+Em 14/12/2026, passamos a gerar um pacote Office Open XML Transitional em Rust
+com o ZIP que já distribuímos. EPUB e DOCX compartilham o instantâneo do livro, o
+recorte, o texto alternativo, a conferência e a gravação. Cada saída interpreta os
+blocos validados diretamente. O arquivo de revisão não contém HTML embutido,
+macros, relações externas, caminhos, comentários do projeto ou o original da capa.
+
+Os estilos de título 1 e 2 identificam partes e capítulos conforme a hierarquia.
+Títulos de cena usam o nível 3 e títulos internos usam 4 a 6. O campo TOC inclui
+apenas os níveis 1 e 2. Os links iniciais usam marcadores distintos mesmo com
+títulos repetidos. O editor calcula as páginas quando o autor atualiza o índice.
+Cada lista tem contador próprio e início explícito. Acima dos nove níveis aceitos
+pelo DOCX, a operação falha sem descartar o restante do texto.
+
+O DOCX usa margens fixas e a frente opcional como uma imagem com descrição.
+Aberturas ímpares viram quebras simples. A numeração opcional é contínua desde
+a primeira página. Fontes ficam por nome. A aparência no destino depende das
+fontes locais e do paginador do editor. A conferência visual de impressão é o PDF.

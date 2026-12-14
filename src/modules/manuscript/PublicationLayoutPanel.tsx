@@ -17,6 +17,7 @@ import { Field, Input, Select } from '@/shared/ui/field';
 interface Props {
   layout: PublicationLayout;
   busy: boolean;
+  revision?: boolean;
   onChange: (next: PublicationLayout) => void;
   onResetPreset: () => void;
 }
@@ -33,7 +34,7 @@ function clampFloat(value: string, fallback: number, min: number, max: number): 
   return Math.min(max, Math.max(min, parsed));
 }
 
-export function PublicationLayoutPanel({ layout, busy, onChange, onResetPreset }: Props) {
+export function PublicationLayoutPanel({ layout, busy, revision, onChange, onResetPreset }: Props) {
   const { t } = useTranslation();
 
   function patch(partial: Partial<PublicationLayout>) {
@@ -336,49 +337,55 @@ export function PublicationLayoutPanel({ layout, busy, onChange, onResetPreset }
         <h3 className="text-xs font-medium text-muted-foreground">
           {t('publication.layout.runningSection')}
         </h3>
-        <Field label={t('publication.layout.runningHeader')}>
-          {(control) => (
-            <Select
-              {...control}
-              value={layout.runningHeader}
-              disabled={busy}
-              onChange={(e) => {
-                patch({ runningHeader: e.target.value as RunningHeader });
-              }}
-            >
-              <option value="none">{t('publication.layout.runningHeaders.none')}</option>
-              <option value="bookAndChapter">
-                {t('publication.layout.runningHeaders.bookAndChapter')}
-              </option>
-              <option value="authorAndBook">
-                {t('publication.layout.runningHeaders.authorAndBook')}
-              </option>
-            </Select>
-          )}
-        </Field>
-        <Field label={t('publication.layout.runningFooter')}>
-          {(control) => (
-            <Select
-              {...control}
-              value={layout.runningFooter}
-              disabled={busy}
-              onChange={(e) => {
-                patch({ runningFooter: e.target.value as RunningFooter });
-              }}
-            >
-              <option value="none">{t('publication.layout.runningFooters.none')}</option>
-              <option value="pageNumberOuter">
-                {t('publication.layout.runningFooters.pageNumberOuter')}
-              </option>
-              <option value="pageNumberCenter">
-                {t('publication.layout.runningFooters.pageNumberCenter')}
-              </option>
-              <option value="bookTitleAndPage">
-                {t('publication.layout.runningFooters.bookTitleAndPage')}
-              </option>
-            </Select>
-          )}
-        </Field>
+        {revision ? (
+          <p className="text-xs text-muted-foreground">{t('publication.docx.layout')}</p>
+        ) : (
+          <>
+            <Field label={t('publication.layout.runningHeader')}>
+              {(control) => (
+                <Select
+                  {...control}
+                  value={layout.runningHeader}
+                  disabled={busy}
+                  onChange={(e) => {
+                    patch({ runningHeader: e.target.value as RunningHeader });
+                  }}
+                >
+                  <option value="none">{t('publication.layout.runningHeaders.none')}</option>
+                  <option value="bookAndChapter">
+                    {t('publication.layout.runningHeaders.bookAndChapter')}
+                  </option>
+                  <option value="authorAndBook">
+                    {t('publication.layout.runningHeaders.authorAndBook')}
+                  </option>
+                </Select>
+              )}
+            </Field>
+            <Field label={t('publication.layout.runningFooter')}>
+              {(control) => (
+                <Select
+                  {...control}
+                  value={layout.runningFooter}
+                  disabled={busy}
+                  onChange={(e) => {
+                    patch({ runningFooter: e.target.value as RunningFooter });
+                  }}
+                >
+                  <option value="none">{t('publication.layout.runningFooters.none')}</option>
+                  <option value="pageNumberOuter">
+                    {t('publication.layout.runningFooters.pageNumberOuter')}
+                  </option>
+                  <option value="pageNumberCenter">
+                    {t('publication.layout.runningFooters.pageNumberCenter')}
+                  </option>
+                  <option value="bookTitleAndPage">
+                    {t('publication.layout.runningFooters.bookTitleAndPage')}
+                  </option>
+                </Select>
+              )}
+            </Field>
+          </>
+        )}
         <label className="flex items-center gap-2 text-xs text-foreground">
           <input
             type="checkbox"
@@ -392,7 +399,7 @@ export function PublicationLayoutPanel({ layout, busy, onChange, onResetPreset }
           />
           {t('publication.layout.numberingEnabled')}
         </label>
-        {layout.pageNumbering.enabled && (
+        {!revision && layout.pageNumbering.enabled && (
           <>
             <Field label={t('publication.layout.numberStart')}>
               {(control) => (

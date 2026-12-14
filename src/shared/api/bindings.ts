@@ -185,11 +185,13 @@ export type PrintMeasures = { bleed: number, spine: number, confirmedPages: numb
 
 export type CoverSpec = { width: number, height: number, front: CoverPanel, back: CoverPanel | null, measures: PrintMeasures | null, };
 
-export type EpubOptions = { language: string, coverDescription: string | null, };
+export type DocxStyle = { name: string, pageBreak: boolean, };
 
-export type EpubSection = { file: string, title: string, level: number, body: string, };
+export type ReadingOptions = { language: string, coverDescription: string | null, };
 
-export type EpubPreview = { reviewId: string, sections: Array<PublicationSection>, emptyElements: Array<EditorialElementKind>, omittedChapters: number, words: number, canExport: boolean, language: string, spine: Array<EpubSection>, coverPng: string | null, };
+export type ReadingSection = { word?: DocxStyle, file: string, title: string, level: number, body: string, };
+
+export type ReadingPreview = { reviewId: string, sections: Array<PublicationSection>, emptyElements: Array<EditorialElementKind>, omittedChapters: number, words: number, canExport: boolean, language: string, spine: Array<ReadingSection>, coverPng: string | null, };
 
 export type PdfOutput = "interior" | "front" | "spread";
 

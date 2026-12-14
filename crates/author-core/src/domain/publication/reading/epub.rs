@@ -1,6 +1,6 @@
 //! EPUB 3 redistribuível. Nomes de arquivo internos são sequenciais, nunca
 //! caminhos, identificadores da biblioteca ou títulos escolhidos pelo usuário.
-use super::{CoreError, CoreResult, Edition, EpubSection, LIMIT, xml};
+use super::{CoreError, CoreResult, Edition, LIMIT, ReadingSection, xml};
 use crate::domain::timestamp::now_iso_utc;
 use std::io::{Cursor, Write};
 use zip::{CompressionMethod, ZipWriter, write::SimpleFileOptions};
@@ -22,7 +22,11 @@ nav ol { list-style-type: none; padding-left: 1em; }
 nav li { margin: .45em 0; }"#;
 
 // O índice NCX oferece os mesmos destinos a leitores com navegação EPUB 2.
-fn navigation(spine: &[EpubSection], title: &str, id: uuid::Uuid) -> CoreResult<(String, String)> {
+fn navigation(
+    spine: &[ReadingSection],
+    title: &str,
+    id: uuid::Uuid,
+) -> CoreResult<(String, String)> {
     let mut nav = String::from(r#"<nav epub:type="toc" id="toc"><h1>Sumário</h1><ol>"#);
     let mut ncx = format!(
         r#"<?xml version="1.0" encoding="UTF-8"?>
@@ -90,7 +94,7 @@ fn entry(zip: &mut ZipWriter<Cursor<Vec<u8>>>, path: &str, data: &[u8]) -> CoreR
 
 pub(super) fn build(
     book: &Edition,
-    spine: &mut [EpubSection],
+    spine: &mut [ReadingSection],
     lang: &str,
     cover: Option<&[u8]>,
 ) -> CoreResult<Vec<u8>> {

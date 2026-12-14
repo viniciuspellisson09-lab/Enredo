@@ -102,6 +102,7 @@ pub fn run() {
             commands::publication::publication_preview,
             commands::publication::publication_pdf,
             commands::publication::publication_epub,
+            commands::publication::publication_docx,
             commands::publication::publication_export,
             commands::publication::publication_cancel,
             commands::publication::publication_reveal,

@@ -550,6 +550,25 @@ export const ptBR = {
   publication: {
     open: 'Publicar',
     title: 'Publicar livro',
+    docx: {
+      prompt:
+        'Gere a prévia para conferir o texto, a estrutura e os estilos antes da revisão no Word ou no LibreOffice.',
+      export: 'Exportar DOCX',
+      preview: 'Prévia do DOCX',
+      mode: 'Visualização do DOCX',
+      structure: 'Estrutura e estilos',
+      page: 'Exemplo de página',
+      start: 'Início do documento',
+      next: 'Nova página',
+      flow: 'Texto contínuo',
+      limits:
+        'O Word e o LibreOffice podem substituir fontes e recalcular as páginas. Para numerar o sumário, selecione-o no Word e pressione F9 ou use Atualizar índice no Writer.',
+      layout:
+        'O DOCX usa margens fixas, sem cabeçalho. A abertura em página ímpar vira uma quebra de página. A numeração opcional começa em 1 e fica no centro do rodapé.',
+      example: 'Exemplo de abertura · {{w}} × {{h}} mm',
+      styles:
+        'Corpo de texto, citações e listas são editáveis. Use ← e → para percorrer as seções.',
+    },
     epub: {
       language: 'Idioma do livro',
       languageHint: 'O idioma e a descrição da imagem valem para esta exportação.',
@@ -585,6 +604,7 @@ export const ptBR = {
     },
     pdf: {
       epub: 'EPUB · Texto adaptável',
+      docx: 'DOCX · Revisão editorial',
       draft: 'Rascunho da capa · Posição aproximada dos textos',
       format: 'Arquivo para exportar',
       txt: 'TXT · Texto simples',
@@ -2621,7 +2641,7 @@ export const ptBR = {
     PUBLICATION_CONTENT:
       'Não foi possível conferir todo o texto. Revise a estrutura e a integridade do manuscrito antes de exportar.',
     PUBLICATION_DESTINATION:
-      'Escolha um arquivo com a extensão correta (.txt, .pdf ou .epub) fora da biblioteca e da pasta de backups. Se o arquivo mudou, confira-o antes de substituir.',
+      'Escolha um arquivo com a extensão correta (.txt, .pdf, .epub ou .docx) fora da biblioteca e da pasta de backups. Se o arquivo mudou, confira-o antes de substituir.',
     AI_AUTHENTICATION: 'Confira a chave do provedor selecionado e tente novamente.',
     AI_CREDENTIAL: 'Não foi possível acessar o Gerenciador de Credenciais do Windows.',
     AI_UNAVAILABLE:

@@ -37,8 +37,8 @@ import type {
   BookOutline,
   PublicationEdition,
   PublicationEditionInput,
-  EpubOptions,
-  EpubPreview,
+  ReadingOptions,
+  ReadingPreview,
   PdfOutput,
   PublicationOptions,
   PublicationPreview,
@@ -257,9 +257,15 @@ export const commands = {
   publicationEpub: (
     projectId: string,
     options: PublicationOptions,
-    epub: EpubOptions,
+    epub: ReadingOptions,
     requestId: string,
-  ) => call<EpubPreview>('publication_epub', { projectId, options, epub, requestId }),
+  ) => call<ReadingPreview>('publication_epub', { projectId, options, epub, requestId }),
+  publicationDocx: (
+    projectId: string,
+    options: PublicationOptions,
+    docx: ReadingOptions,
+    requestId: string,
+  ) => call<ReadingPreview>('publication_docx', { projectId, options, docx, requestId }),
   publicationPdf: (
     projectId: string,
     options: PublicationOptions,

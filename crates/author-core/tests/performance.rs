@@ -860,35 +860,47 @@ async fn publication_preserves_a_book_of_100000_words() {
         proof.print.total_pages,
         pdf.bytes().len()
     );
-    let start = std::time::Instant::now();
-    let (digital, epub) = lib
-        .prepare_epub(
-            &id,
-            &options,
-            author_core::domain::publication::EpubOptions {
-                language: "pt-BR".into(),
-                cover_description: None,
-            },
-        )
-        .await
-        .unwrap();
-    let epub = epub.unwrap();
-    let elapsed = start.elapsed();
-    assert_eq!(digital.words, 100_000);
-    assert_eq!(digital.spine.len(), 51);
-    let dest = data.path().join("Litoral.epub");
-    let target = PublicationTarget::selected_epub(&dest).unwrap();
-    let start = std::time::Instant::now();
-    assert!(
-        lib.export_proof(&id, &options, &epub, target, false, || false)
+    use author_core::domain::publication::{ReadingFormat, ReadingOptions};
+    for format in [ReadingFormat::Epub, ReadingFormat::Docx] {
+        let start = std::time::Instant::now();
+        let (digital, proof) = lib
+            .prepare_reading(
+                &id,
+                &options,
+                ReadingOptions {
+                    language: "pt-BR".into(),
+                    cover_description: None,
+                },
+                format,
+            )
             .await
-            .unwrap()
-    );
-    let write = start.elapsed();
-    assert!(std::fs::read(dest).unwrap() == epub.bytes());
-    println!(
-        "MEDIÇÃO | EPUB de 100.000 palavras | composição {elapsed:?} | gravação {write:?} | {} bytes",
-        epub.bytes().len()
-    );
+            .unwrap();
+        let proof = proof.unwrap();
+        let elapsed = start.elapsed();
+        assert_eq!(digital.words, 100_000);
+        assert_eq!(digital.spine.len(), 51);
+        let dest = data
+            .path()
+            .join("Litoral")
+            .with_extension(format.extension());
+        let target = match format {
+            ReadingFormat::Docx => PublicationTarget::selected_docx(&dest),
+            ReadingFormat::Epub => PublicationTarget::selected_epub(&dest),
+        }
+        .unwrap();
+        let start = std::time::Instant::now();
+        assert!(
+            lib.export_proof(&id, &options, &proof, target, false, || false)
+                .await
+                .unwrap()
+        );
+        let write = start.elapsed();
+        assert!(std::fs::read(dest).unwrap() == proof.bytes());
+        println!(
+            "MEDIÇÃO | {} de 100.000 palavras | composição {elapsed:?} | gravação {write:?} | {} bytes",
+            format.extension().to_uppercase(),
+            proof.bytes().len()
+        );
+    }
     core.close().await;
 }

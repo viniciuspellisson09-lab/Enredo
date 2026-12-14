@@ -2,7 +2,8 @@ import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { createElement, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import type { EpubPreview } from '@/shared/api';
+import { trimSize } from './publication-cover';
+import type { ReadingPreview, PublicationLayout } from '@/shared/api';
 import { Button } from '@/shared/ui/button';
 import { Select } from '@/shared/ui/field';
 
@@ -26,7 +27,7 @@ const elements = new Set([
 
 // Recria apenas os elementos editoriais conhecidos. O XHTML nunca é injetado
 // no documento da aplicação e um link só pode selecionar uma seção local.
-function fragment(body: string, book: EpubPreview) {
+function fragment(body: string, book: ReadingPreview) {
   const xml = new DOMParser().parseFromString(
     `<root xmlns:epub="http://www.idpf.org/2007/ops">${body}</root>`,
     'application/xml',
@@ -75,11 +76,41 @@ function fragment(body: string, book: EpubPreview) {
   return Array.from(xml.documentElement.childNodes, render);
 }
 
-export function PublicationEpubPreview({ book }: { book: EpubPreview }) {
+function exampleStyle(layout: PublicationLayout, zoom: number) {
+  const [w, h] = trimSize(layout);
+  const { innerMm, outerMm, topMm, bottomMm } = layout.margins;
+  const scale = ((zoom / 100) * 96) / 25.4;
+  const fonts = {
+    literata: 'Literata, serif',
+    ibmPlexSans: '"IBM Plex Sans", sans-serif',
+    mono: '"Liberation Mono", monospace',
+  };
+  return {
+    width: w * scale,
+    minHeight: h * scale,
+    padding: [topMm, outerMm, bottomMm, innerMm].map((n) => String(n * scale) + 'px').join(' '),
+    fontFamily: fonts[layout.fontFamily],
+    fontSize: String((layout.fontSizePt * zoom) / 100) + 'pt',
+    lineHeight: layout.lineHeight,
+    textAlign: layout.alignment,
+    '--indent': String(layout.firstLineIndentMm * scale) + 'px',
+    '--spacing': String((layout.paragraphSpacingPt * zoom) / 100) + 'pt',
+  };
+}
+
+export function PublicationReadingPreview({
+  book,
+  layout,
+}: {
+  book: ReadingPreview;
+  layout: PublicationLayout | null;
+}) {
   const { t } = useTranslation();
   const [index, setIndex] = useState(0);
   const [zoom, setZoom] = useState('100');
   const [width, setWidth] = useState('100');
+  const [page, setPage] = useState(false);
+  const [w, h] = layout ? trimSize(layout) : [0, 0];
   const viewport = useRef<HTMLElement>(null);
   const section = book.spine[index];
   function go(next: number) {
@@ -87,6 +118,7 @@ export function PublicationEpubPreview({ book }: { book: EpubPreview }) {
     setIndex(next);
     if (viewport.current) {
       viewport.current.scrollTop = 0;
+      viewport.current.scrollLeft = 0;
       viewport.current.focus({ preventScroll: true });
     }
   }
@@ -147,20 +179,52 @@ export function PublicationEpubPreview({ book }: { book: EpubPreview }) {
             </option>
           ))}
         </Select>
-        <Select
-          aria-label={t('publication.epub.width')}
-          value={width}
-          onChange={(e) => {
-            setWidth(e.target.value);
-          }}
-        >
-          {(['100', '75', '55'] as const).map((n) => (
-            <option key={n} value={n}>
-              {t(`publication.epub.widths.${n}`)}
-            </option>
-          ))}
-        </Select>
+        {layout ? (
+          <Select
+            aria-label={t('publication.docx.mode')}
+            value={page ? 'page' : 'structure'}
+            onChange={(e) => {
+              setPage(e.target.value === 'page');
+              if (viewport.current) {
+                viewport.current.scrollLeft = 0;
+                viewport.current.scrollTop = 0;
+              }
+            }}
+          >
+            <option value="structure">{t('publication.docx.structure')}</option>
+            <option value="page">{t('publication.docx.page')}</option>
+          </Select>
+        ) : (
+          <Select
+            aria-label={t('publication.epub.width')}
+            value={width}
+            onChange={(e) => {
+              setWidth(e.target.value);
+            }}
+          >
+            {(['100', '75', '55'] as const).map((n) => (
+              <option key={n} value={n}>
+                {t(`publication.epub.widths.${n}`)}
+              </option>
+            ))}
+          </Select>
+        )}
       </div>
+      {layout && section?.word && (
+        <p className="text-xs text-muted-foreground">
+          <strong className="text-foreground">{section.word.name}</strong> ·{' '}
+          {t(
+            index === 0
+              ? 'publication.docx.start'
+              : section.word.pageBreak
+                ? 'publication.docx.next'
+                : 'publication.docx.flow',
+          )}
+          {page
+            ? ' · ' + t('publication.docx.example', { w, h })
+            : ' · ' + t('publication.docx.styles')}
+        </p>
+      )}
       <p className="sr-only" role="status">
         {section?.title}
       </p>
@@ -168,7 +232,7 @@ export function PublicationEpubPreview({ book }: { book: EpubPreview }) {
         ref={viewport}
         tabIndex={0}
         lang={book.language}
-        aria-label={t('publication.epub.preview')}
+        aria-label={t(layout ? 'publication.docx.preview' : 'publication.epub.preview')}
         className="min-h-0 flex-1 overflow-auto rounded border-y border-border bg-muted/25 outline-offset-2 focus-visible:outline-2 focus-visible:outline-ring"
         onClick={(e) => {
           if (e.target instanceof HTMLButtonElement && e.target.dataset.section) {
@@ -184,17 +248,23 @@ export function PublicationEpubPreview({ book }: { book: EpubPreview }) {
         }}
       >
         <div
-          className="mx-auto min-h-full [&>div:has(img)]:h-full bg-card px-[5%] py-4 font-serif leading-relaxed break-words [overflow-wrap:anywhere] [&_h1]:mb-5 [&_h1]:text-[1.55em] [&_h1]:leading-tight [&_h1]:font-semibold [&_h2]:my-3 [&_h2]:text-[1.25em] [&_h3]:my-3 [&_h3]:font-semibold [&_h4]:font-semibold [&_h5]:font-semibold [&_blockquote]:my-3 [&_blockquote]:border-l-2 [&_blockquote]:border-primary [&_blockquote]:pl-4 [&_p]:whitespace-pre-wrap [&_p+p]:indent-[1.25em] [&_ul]:list-disc [&_ul]:pl-6 [&_ol]:pl-6 [&_ol]:list-decimal [&_ol[type=a]]:list-[lower-alpha] [&_ol[type=A]]:list-[upper-alpha] [&_ol[type=i]]:list-[lower-roman] [&_ol[type=I]]:list-[upper-roman] [&_nav_ol]:list-none [&_nav>ol]:pl-0"
-          style={{
-            height: section?.file === 'cover.xhtml' ? '100%' : undefined,
-            width: width + '%',
-            fontSize: zoom + '%',
-          }}
+          className="mx-auto min-h-full [&>div:has(img)]:h-full bg-card px-[5%] py-4 font-serif leading-relaxed break-words [overflow-wrap:anywhere] [&_h1]:mb-5 [&_h1]:text-[1.55em] [&_h1]:leading-tight [&_h1]:font-semibold [&_h2]:my-3 [&_h2]:text-[1.25em] [&_h3]:my-3 [&_h3]:font-semibold [&_h4]:font-semibold [&_h5]:font-semibold [&_blockquote]:my-3 [&_blockquote]:border-l-2 [&_blockquote]:border-primary [&_blockquote]:pl-4 [&_p]:whitespace-pre-wrap [&_p+p]:indent-[var(--indent,1.25em)] [&_p]:mb-[var(--spacing,0px)] [&_ul]:list-disc [&_ul]:pl-6 [&_ol]:pl-6 [&_ol]:list-decimal [&_ol[type=a]]:list-[lower-alpha] [&_ol[type=A]]:list-[upper-alpha] [&_ol[type=i]]:list-[lower-roman] [&_ol[type=I]]:list-[upper-roman] [&_nav_ol]:list-none [&_nav>ol]:pl-0"
+          style={
+            layout && page
+              ? exampleStyle(layout, Number(zoom))
+              : {
+                  height: section?.file === 'cover.xhtml' ? '100%' : undefined,
+                  width: width + '%',
+                  fontSize: zoom + '%',
+                }
+          }
         >
           {content}
         </div>
       </article>
-      <p className="text-xs text-muted-foreground">{t('publication.epub.keys')}</p>
+      <p className="text-xs text-muted-foreground">
+        {t(layout ? 'publication.docx.limits' : 'publication.epub.keys')}
+      </p>
     </section>
   );
 }

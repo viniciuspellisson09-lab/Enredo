@@ -3,7 +3,7 @@ use super::backup::{dialog_for, pick};
 use crate::error::{CommandError, CommandResult};
 use crate::state::AppState;
 use author_core::application::library::{PublicationProof, PublicationTarget};
-use author_core::domain::publication::{EpubOptions, EpubPreview, PdfOutput};
+use author_core::domain::publication::{PdfOutput, ReadingFormat, ReadingOptions, ReadingPreview};
 use author_core::domain::publication::{
     PublicationEdition, PublicationEditionInput, PublicationOptions, PublicationPreview,
 };
@@ -153,14 +153,52 @@ pub async fn publication_epub(
     state: State<'_, AppState>,
     project_id: String,
     options: PublicationOptions,
-    epub: EpubOptions,
+    epub: ReadingOptions,
     request_id: String,
-) -> CommandResult<EpubPreview> {
+) -> CommandResult<ReadingPreview> {
+    prepare_reading(
+        state,
+        project_id,
+        options,
+        epub,
+        request_id,
+        ReadingFormat::Epub,
+    )
+    .await
+}
+
+#[tauri::command]
+pub async fn publication_docx(
+    state: State<'_, AppState>,
+    project_id: String,
+    options: PublicationOptions,
+    docx: ReadingOptions,
+    request_id: String,
+) -> CommandResult<ReadingPreview> {
+    prepare_reading(
+        state,
+        project_id,
+        options,
+        docx,
+        request_id,
+        ReadingFormat::Docx,
+    )
+    .await
+}
+
+async fn prepare_reading(
+    state: State<'_, AppState>,
+    project_id: String,
+    options: PublicationOptions,
+    settings: ReadingOptions,
+    request_id: String,
+    format: ReadingFormat,
+) -> CommandResult<ReadingPreview> {
     let operation = state.publication.begin(request_id.clone())?;
     let (preview, proof) = state
         .core()?
         .library()
-        .prepare_epub(&project_id, &options, epub)
+        .prepare_reading(&project_id, &options, settings, format)
         .await
         .map_err(failure)?;
     let mut slot = state.publication.proof.lock().map_err(|_| internal())?;
@@ -201,6 +239,7 @@ pub async fn publication_export(
     let extension = proof.as_ref().map_or("txt", |p| p.extension());
     let (title, name, filter) = match extension {
         "pdf" => ("Exportar a prova em PDF", "Publicação.pdf", "PDF"),
+        "docx" => ("Exportar para revisão", "Livro.docx", "Documento do Word"),
         "epub" => ("Exportar livro em EPUB", "Livro.epub", "EPUB"),
         _ => (
             "Exportar manuscrito em TXT",
@@ -223,6 +262,7 @@ pub async fn publication_export(
     }
     let target = match extension {
         "pdf" => PublicationTarget::selected_pdf(&path),
+        "docx" => PublicationTarget::selected_docx(&path),
         "epub" => PublicationTarget::selected_epub(&path),
         _ => PublicationTarget::selected(&path),
     }

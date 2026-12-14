@@ -12,8 +12,8 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::collections::HashSet;
 
-mod epub;
-pub use epub::{EpubOptions, EpubPreview, EpubSection};
+mod reading;
+pub use reading::{DocxStyle, ReadingFormat, ReadingOptions, ReadingPreview, ReadingSection};
 
 pub use author_print::{CoverCrop, CoverLabel, CoverPanel, CoverSpec, PrintMeasures};
 

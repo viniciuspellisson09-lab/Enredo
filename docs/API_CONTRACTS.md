@@ -1,6 +1,6 @@
 # Contratos entre a interface e o núcleo
 
-Descreve os comandos **implementados** até a etapa 5.5.
+Descreve os comandos **implementados** até a etapa 5.6.
 
 ## Publicação local
 
@@ -8,16 +8,17 @@ Os comandos de publicação usam o projeto aberto. `PublicationOptions` contém 
 `chapters` (nulo para todo o livro ou IDs `first` e `last` inclusivos), `sceneTitles` e listas
 opcionais `opening` e `closing` para sobrescrever elementos em recortes parciais.
 
-| Comando                    | Entrada                                                                                | Resultado                                                                                                                |
-| -------------------------- | -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| `publication_edition_get`  | `projectId`, `bookId`                                                                  | `PublicationEdition` salva para o livro (ou padrões vazios no modelo Romance com diagramação padrão)                     |
-| `publication_edition_save` | `projectId`, `bookId`, `edition` (`PublicationEditionInput`)                           | `PublicationEdition` gravada com `schemaVersion`, modelo, autoria, ordem/inclusão, textos editoriais, `layout` e `cover` |
-| `publication_preview`      | `projectId`, `options`                                                                 | `reviewId`, `text`, `sections`, `toc`, `emptyElements`, `omittedChapters`, `words`, `print` e `canExport`                |
-| `publication_pdf`          | `projectId`, `options`, `reviewId`, `requestId`, `output`, canal `onResolution`        | PDF binário e sinal de imagem abaixo de 300 ppp. Saídas `interior`, `front` e `spread`                                   |
-| `publication_epub`         | `projectId`, `options`, `epub` (`EpubOptions`), `requestId`                            | `EpubPreview` com escopo conferido, idioma, sequência de leitura e frente opcional em PNG base64                         |
-| `publication_export`       | `projectId`, `options`, `reviewId`, `requestId`, canal `onWriting`, `proofId` opcional | Nome do arquivo ou nulo em cancelamento. Sem `proofId`, exporta TXT. Com ele, grava a prova de PDF ou EPUB indicada      |
-| `publication_cancel`       | `requestId`                                                                            | Cancela a operação correspondente até a substituição final                                                               |
-| `publication_reveal`       | `requestId`                                                                            | Revela a última saída concluída no gerenciador de arquivos                                                               |
+| Comando                    | Entrada                                                                                | Resultado                                                                                                                 |
+| -------------------------- | -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `publication_edition_get`  | `projectId`, `bookId`                                                                  | `PublicationEdition` salva para o livro (ou padrões vazios no modelo Romance com diagramação padrão)                      |
+| `publication_edition_save` | `projectId`, `bookId`, `edition` (`PublicationEditionInput`)                           | `PublicationEdition` gravada com `schemaVersion`, modelo, autoria, ordem/inclusão, textos editoriais, `layout` e `cover`  |
+| `publication_preview`      | `projectId`, `options`                                                                 | `reviewId`, `text`, `sections`, `toc`, `emptyElements`, `omittedChapters`, `words`, `print` e `canExport`                 |
+| `publication_pdf`          | `projectId`, `options`, `reviewId`, `requestId`, `output`, canal `onResolution`        | PDF binário e sinal de imagem abaixo de 300 ppp. Saídas `interior`, `front` e `spread`                                    |
+| `publication_epub`         | `projectId`, `options`, `epub` (`ReadingOptions`), `requestId`                         | `ReadingPreview` com escopo conferido, idioma, sequência de leitura e frente opcional em PNG base64                       |
+| `publication_docx`         | `projectId`, `options`, `docx` (`ReadingOptions`), `requestId`                         | `ReadingPreview` com a estrutura, o estilo de abertura e as quebras de seção do documento editável                        |
+| `publication_export`       | `projectId`, `options`, `reviewId`, `requestId`, canal `onWriting`, `proofId` opcional | Nome do arquivo ou nulo em cancelamento. Sem `proofId`, exporta TXT. Com ele, grava a prova de PDF, EPUB ou DOCX indicada |
+| `publication_cancel`       | `requestId`                                                                            | Cancela a operação correspondente até a substituição final                                                                |
+| `publication_reveal`       | `requestId`                                                                            | Revela a última saída concluída no gerenciador de arquivos                                                                |
 
 O seletor nativo e a confirmação ficam no Rust. A interface não fornece caminho nem
 conteúdo a gravar. `PUBLICATION_CHANGED` invalida a conferência. `PUBLICATION_CONTENT`
@@ -25,7 +26,7 @@ impede salvar uma edição vazia ou inválida. `PUBLICATION_DESTINATION` exige n
 Falhas de gravação podem retornar `IO`. Ao mudar de projeto, a casca cancela a operação
 ativa e descarta o destino anterior.
 
-O `requestId` de `publication_pdf` ou `publication_epub` é o `proofId` para exportar. O núcleo retém uma
+O `requestId` de `publication_pdf`, `publication_epub` ou `publication_docx` é o `proofId` para exportar. O núcleo retém uma
 prova por sessão e a descarta em `publication_cancel` com esse ID ou ao trocar de
 projeto. Cada exportação usa outro `requestId`. Antes de gravar, o núcleo confere
 a revisão, o destino e os hashes das imagens usadas. A saída `spread` exige livro
@@ -33,12 +34,15 @@ inteiro, dimensões de corte da diagramação, sangria, lombada e número de pá
 confirmado. Os códigos `PRINT_SIZE`, `PRINT_PAGES`, `PRINT_IMAGE`, `PRINT_OVERFLOW`,
 `PRINT_GLYPH`, `PRINT_STYLE` e `PRINT_LIMIT` identificam falhas na composição.
 
-Em `EpubOptions`, `language` aceita `pt-BR`, `pt-PT`, `en`, `es`, `fr`, `it` e `de`.
+Em `ReadingOptions`, `language` aceita `pt-BR`, `pt-PT`, `en`, `es`, `fr`, `it` e `de`.
 `coverDescription` nulo exclui a capa. Uma string inclui a frente e admite até
 1.000 caracteres, com conteúdo obrigatório para uma imagem do acervo. A prova
 digital dispensa a prévia paginada. Cada item de `spine` tem `file`, `title`,
 `level` e `body` com o fragmento XHTML gerado no núcleo. A interface reconstrói
 apenas os elementos conhecidos e resolve links exclusivamente na sequência.
+Para DOCX, `word.name` indica o estilo da abertura e `word.pageBreak` a existência de uma
+quebra antes dela. O código de geração lê os blocos do editor diretamente. Os fragmentos
+de leitura e os identificadores das seções servem apenas à interface.
 Quando `canExport` é falso, nenhuma prova é retida.
 
 ## Como o contrato é mantido
